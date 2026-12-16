@@ -4,6 +4,20 @@ This directory contains a self-contained Remotion/Three.js renderer for the
 manual Noktebin video workflow. The matching Farid Edge-TTS script is bundled
 in `production-voice/`.
 
+## OpenMotion-inspired production direction
+
+The six-agent workflow now hands each scene an actionable direction record:
+intent, visual brief, main action event, camera move, depth treatment,
+transition, scene sound cue, voice priority and a validation note. This adapts
+the useful OpenMotion Director ideas (Action Script, Motion Craft and Sound
+Narrative) to the existing Remotion renderer rather than replacing it with a
+different engine.
+
+The render props also carry a sound-mix brief and a human QC checklist.
+Narration remains the foreground track; music and effects must not mask Persian
+speech, especially consonants. The workflow never approves or publishes a video
+automatically.
+
 ## Run locally
 
 From the repository root:
@@ -24,8 +38,10 @@ cross-repository token or personal access token is required.
 
 - No paid LLM or search API is configured. The six agents run their local
   deterministic logic unless optional integrations are separately enabled.
-- The script agent now supplies a complete cautious voiceover draft, but
+- The script agent supplies a cautious Persian voiceover draft, but
   topic-specific facts and source claims still require human verification.
-- The current renderer is an initial motion-graphics composition, not a
-  finished library of bespoke illustrations. Review the MP4 before publishing.
-- Publication is never automatic; the workflow only uploads a review artifact.
+- Scene direction metadata is generated, but the current renderer still needs
+  further work to translate every camera/transition cue into unique visual
+  behavior; it remains an initial motion-graphics composition, not a bespoke
+  illustration library.
+- Review the complete MP4 before publishing. Publication is never automatic.
