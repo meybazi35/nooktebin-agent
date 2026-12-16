@@ -60,7 +60,10 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
         "If evidence is missing, state uncertainty and add a verification item. "
         "Write naturally in Persian. Separate confirmed facts from analysis and hypotheses. "
         "For finance-related topics, provide general educational context only, not personal investment advice."
-        "\n\nMANDATORY SHARED AND ROLE INSTRUCTIONS:\n" + agent_instructions
+        "
+
+MANDATORY SHARED AND ROLE INSTRUCTIONS:
+" + agent_instructions
     )
     user_prompt = {
         "agent": agent,
@@ -119,7 +122,8 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
 
     enhanced = dict(draft)
     enhanced["payload"] = revised_payload
-    enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}\n    enhanced["loaded_skills"] = loaded_skills
+    enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}
+    enhanced["loaded_skills"] = loaded_skills
     enhanced["warnings"] = list(enhanced.get("warnings", []))
     enhanced["warnings"].append("پیش‌نویس با مدل زبانی بازنویسی شده و همچنان نیازمند راستی‌آزمایی انسانی است.")
     enhanced["warnings"].extend(claim_warnings)
