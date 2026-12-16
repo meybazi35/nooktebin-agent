@@ -83,8 +83,7 @@ jobs:
           mkdir -p public/audio out
           cp ../voice/narration.mp3 public/audio/farid-narration.mp3
           python -m pip install --upgrade pip
-          python scripts/create_audio.py
-          cp public/audio/bridge-sfx.wav public/audio/scene-sfx.wav
+          python scripts/create_production_audio.py
           cp ../../production-props.json production-props.json
           npm install
           npm run typecheck
