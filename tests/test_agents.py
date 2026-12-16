@@ -108,6 +108,34 @@ class AgentTests(unittest.TestCase):
             with self.assertRaises(llm.LLMConfigurationError):
                 llm.enhance_draft('yt-script', 'topic', {}, {'payload': {}})
 
+    def test_viral_llm_cannot_rewrite_sources_and_claims_are_revalidated(self):
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = json.dumps({
+            'choices': [{'message': {'content': json.dumps({
+                'source_register': [],
+                'claim_ledger': [{'claim_id': 'c1', 'text': 'ادعای بدون منبع', 'type': 'fact'}],
+                'research_question': 'موضوع بهتر'
+            }, ensure_ascii=False)}}]
+        }).encode('utf-8')
+        source = {
+            'source_id': 'source-001', 'url': 'https://example.com',
+            'title': 'منبع', 'publisher': 'example.com', 'published_at': None,
+            'retrieved_at': '2026-12-16T10:00:00+00:00', 'snippet': '',
+            'checked_by_human': False, 'verification_status': 'unverified'
+        }
+        draft = {'agent': 'yt-viral', 'status': 'draft', 'payload': {
+            'source_register': [source], 'claim_ledger': [], 'search_run': {'enabled': True}
+        }, 'warnings': [], 'requires_human_review': True}
+        env = {'NOKTEBIN_LLM_API_KEY': 'test-secret', 'NOKTEBIN_LLM_MODEL': 'test-model',
+               'NOKTEBIN_LLM_BASE_URL': 'https://example.test/v1'}
+        with patch.dict('os.environ', env, clear=True), patch('llm.urlopen', return_value=response):
+            result = llm.enhance_draft('yt-viral', 'موضوع', {}, draft)
+        self.assertEqual(result['payload']['source_register'], [source])
+        self.assertEqual(result['payload']['search_run'], {'enabled': True})
+        self.assertEqual(result['payload']['claim_ledger'][0]['review_status'], 'unsupported_fact')
+
     def test_llm_adapter_parses_json_and_preserves_review_gate(self):
         response = Mock()
         response.__enter__ = Mock(return_value=response)
