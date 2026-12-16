@@ -1,22 +1,6 @@
 {
-  "name": "noktebin-production-renderer",
-  "version": "0.1.0",
-  "private": true,
-  "scripts": {
-    "typecheck": "tsc --noEmit",
-    "render": "remotion render src/index.ts NoktebinProduction out/noktebin-production.mp4"
-  },
-  "dependencies": {
-    "@react-three/fiber": "^8.17.10",
-    "remotion": "^4.0.300",
-    "three": "^0.170.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
-  },
-  "devDependencies": {
-    "@remotion/cli": "^4.0.300",
-    "@types/react": "^18.3.18",
-    "@types/three": "^0.170.0",
-    "typescript": "^5.7.3"
-  }
+ "name":"noktebin-production-renderer","version":"0.1.0","private":true,
+ "scripts":{"typecheck":"tsc --noEmit","render":"remotion render src/index.ts NoktebinProduction out/noktebin-production.mp4"},
+ "dependencies":{"@fontsource/anton":"^5.2.5","@fontsource/inter":"^5.2.5","@fontsource/vazirmatn":"^5.2.6","remotion":"^4.0.300","react":"^18.3.1","react-dom":"^18.3.1"},
+ "devDependencies":{"@remotion/cli":"^4.0.300","@types/react":"^18.3.18","typescript":"^5.7.3"}
 }
