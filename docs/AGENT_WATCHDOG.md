@@ -62,3 +62,16 @@ Recommended sequence for important production work:
 
 All three are on-demand skills in a compatible agent environment; they do not
 run continuously or alter the production pipeline merely by being present.
+
+
+## Frontend Design
+
+A frontend-design skill is available at
+`.agents/skills/frontend-design/SKILL.md`. Use it for Noktebin's future
+operator dashboard and internal control panels: mobile-first responsive UI,
+clear production status, agent/task visibility, verified media preview,
+human approval controls, accessibility, and consistent visual design.
+
+This skill does not change video rendering or the production pipeline. It is
+invoked on demand in a compatible agent environment and does not create a
+dashboard automatically.
