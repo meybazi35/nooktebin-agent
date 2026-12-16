@@ -42,7 +42,9 @@ def run_pipeline(brief):
         ("yt-audit", run_audit),
         ("yt-seo", run_seo),
     )
+    governance_records = []
     for agent_name, runner in stages:
+        _, loaded_skills = load_agent_instructions(agent_name)
         stage_input = dict(base)
         stage_input["upstream"] = {item["agent"]: item for item in outputs}
         result = runner(stage_input)
@@ -54,6 +56,10 @@ def run_pipeline(brief):
                 result["warnings"].append("نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند.")
         if llm_enabled:
             result = enhance_draft(agent_name, topic.strip(), stage_input, result)
+        gate = validate_agent_envelope(agent_name, result)
+        result["loaded_skills"] = loaded_skills
+        result["governance"] = gate
+        governance_records.append(gate)
         outputs.append(result)
 
     return {
