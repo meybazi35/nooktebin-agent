@@ -43,3 +43,22 @@ Example invocation:
 Both are on-demand skills in a compatible agent environment, not always-on
 background services. Neither changes the production pipeline merely by being
 present in the repository.
+
+
+## Verification Before Completion
+
+A third companion skill is available at
+`.agents/skills/verification-before-completion/SKILL.md`. It requires fresh
+verification evidence before any completion or success claim. For video work it
+checks the actual MP4 rather than trusting configured duration, workflow inputs,
+agent messages, or upload success. It also distinguishes verified, failed,
+running, unverified, and blocked states.
+
+Recommended sequence for important production work:
+1. Systematic Debugging: reproduce and identify the root cause.
+2. Agent Watchdog: independently audit the agent's changes and evidence.
+3. Verification Before Completion: check every acceptance criterion against
+   fresh tests and the actual deliverable before reporting completion.
+
+All three are on-demand skills in a compatible agent environment; they do not
+run continuously or alter the production pipeline merely by being present.
