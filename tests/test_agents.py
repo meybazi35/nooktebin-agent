@@ -8,7 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from pipeline import run_pipeline
-from unittest.mock import patch
+from unittest.mock import patch, Mock
+import llm
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 
 BRIEF = {"topic": "امنیت دیجیتال", "takeaway": "بررسی دامنه", "duration_seconds": 30,
@@ -70,6 +71,30 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(mocked.call_count, 6)
         self.assertTrue(all(item['payload']['model_reviewed'] for item in result['outputs']))
         self.assertTrue(all(item['requires_human_review'] for item in result['outputs']))
+
+    def test_llm_adapter_is_disabled_without_api_key(self):
+        with patch.dict('os.environ', {}, clear=True):
+            self.assertFalse(llm.is_enabled())
+            draft = {'agent': 'yt-script', 'payload': {'hook': 'test'}}
+            self.assertIs(llm.enhance_draft('yt-script', 'topic', {}, draft), draft)
+
+    def test_llm_requires_model_when_api_key_is_present(self):
+        with patch.dict('os.environ', {'NOKTEBIN_LLM_API_KEY': 'not-a-real-key'}, clear=True):
+            with self.assertRaises(llm.LLMConfigurationError):
+                llm.enhance_draft('yt-script', 'topic', {}, {'payload': {}})
+
+    def test_llm_adapter_parses_json_and_preserves_review_gate(self):
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = json.dumps({'choices': [{'message': {'content': '{\"hook\": \"نسخه بهتر\"}'}}]}).encode('utf-8')
+        draft = {'agent': 'yt-script', 'status': 'draft', 'payload': {'hook': 'old'}, 'warnings': [], 'requires_human_review': True}
+        env = {'NOKTEBIN_LLM_API_KEY': 'test-secret', 'NOKTEBIN_LLM_MODEL': 'test-model', 'NOKTEBIN_LLM_BASE_URL': 'https://example.test/v1'}
+        with patch.dict('os.environ', env, clear=True), patch('llm.urlopen', return_value=response):
+            result = llm.enhance_draft('yt-script', 'topic', {}, draft)
+        self.assertEqual(result['payload']['hook'], 'نسخه بهتر')
+        self.assertTrue(result['requires_human_review'])
+        self.assertEqual(result['status'], 'draft')
 
     def test_missing_topic_is_rejected(self):
         with self.assertRaises(ValueError):
