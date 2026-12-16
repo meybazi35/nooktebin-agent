@@ -1,0 +1,114 @@
+name: Noktebin Research Run
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "موضوع تحقیق"
+        required: true
+        type: string
+      duration_seconds:
+        description: "مدت سناریو به ثانیه"
+        required: true
+        default: "45"
+        type: string
+      takeaway:
+        description: "پیام اصلی موردنظر (اختیاری)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-research-run
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout this repository only
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Build research brief
+        env:
+          TOPIC: ${{ inputs.topic }}
+          DURATION: ${{ inputs.duration_seconds }}
+          TAKEAWAY: ${{ inputs.takeaway }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          duration = int(os.environ["DURATION"])
+          if duration < 10 or duration > 1800:
+              raise SystemExit("duration_seconds must be between 10 and 1800")
+          brief = {
+              "topic": os.environ["TOPIC"].strip(),
+              "duration_seconds": duration,
+              "takeaway": os.environ.get("TAKEAWAY", "").strip(),
+              "audience": "مخاطبان فارسی‌زبان نکته‌بین",
+              "sources": [],
+              "claims": [],
+              "keywords": [],
+              "metrics": {},
+              "posts_per_week": 2
+          }
+          if not brief["topic"]:
+              raise SystemExit("topic is required")
+          with open("brief.json", "w", encoding="utf-8") as handle:
+              json.dump(brief, handle, ensure_ascii=False, indent=2)
+          PY
+
+      - name: Run six-agent pipeline
+        env:
+          NOKTEBIN_SEARCH_API_KEY: ${{ secrets.NOKTEBIN_SEARCH_API_KEY }}
+          NOKTEBIN_SEARCH_PROVIDER: brave
+          NOKTEBIN_SEARCH_COUNT: "8"
+          NOKTEBIN_SEARCH_COUNTRY: ALL
+          NOKTEBIN_SEARCH_LANG: fa
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+        run: python tools/run_pipeline.py brief.json output.json
+
+      - name: Summarize run
+        run: |
+          python - <<'PY'
+          import json
+          with open("output.json", encoding="utf-8") as handle:
+              result = json.load(handle)
+          viral = result["outputs"][0]
+          search = result.get("search_run", {})
+          lines = [
+              "# Noktebin research result",
+              "",
+              f"- Topic: {result['topic']}",
+              f"- Search enabled: {result.get('search_enabled', False)}",
+              f"- Search results: {search.get('result_count', 0)}",
+              f"- LLM enabled: {result.get('llm_enabled', False)}",
+              f"- Human review required: {viral.get('requires_human_review', True)}",
+              "",
+              "The full JSON output is available in the workflow artifact."
+          ]
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+              handle.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload research output
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-research-output
+          path: |
+            output.json
+            brief.json
+          if-no-files-found: error
+          retention-days: 7
