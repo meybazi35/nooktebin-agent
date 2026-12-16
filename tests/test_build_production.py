@@ -56,6 +56,39 @@ class BuildProductionTests(unittest.TestCase):
         self.assertIn("script_agent_did_not_supply_full_voiceover", props["reviewWarnings"])
         self.assertFalse(props["publicationApproved"])
 
+    def test_director_and_editor_outputs_become_timed_camera_cuts(self):
+        data = {
+            "topic": "موضوع",
+            "duration_seconds": 20,
+            "outputs": [
+                {"agent": "yt-hook", "payload": {"hook_options": [{"id": "H1", "text": "هوک"}], "selected_hook": {"id": "H1", "text": "هوک"}}},
+                {"agent": "yt-script", "payload": {
+                    "hook": "هوک", "voiceover": "هوک و روایت آزمایشی",
+                    "beats": [
+                        {"time": "0-50%", "heading": "شروع", "purpose": "نمایش موضوع"},
+                        {"time": "50-100%", "heading": "نتیجه", "purpose": "جمع‌بندی"}
+                    ]
+                }},
+                {"agent": "yt-director", "payload": {"scene_plans": [{"coverage": []}, {"coverage": []}]}},
+                {"agent": "yt-editor", "payload": {"cut_list": [
+                    {"shot_id":"A","start":0,"end":2,"shot_size":"wide","camera_angle":"eye_level","camera_move":"locked"},
+                    {"shot_id":"B","start":2,"end":5,"shot_size":"medium","camera_angle":"three_quarter","camera_move":"slow_push_in"},
+                    {"shot_id":"C","start":5,"end":7,"shot_size":"close_up","camera_angle":"low_angle","camera_move":"micro_orbit_left"},
+                    {"shot_id":"D","start":7,"end":10,"shot_size":"insert","camera_angle":"top_down","camera_move":"quick_dolly_in"},
+                    {"shot_id":"E","start":10,"end":12,"shot_size":"wide","camera_angle":"eye_level","camera_move":"locked"},
+                    {"shot_id":"F","start":12,"end":15,"shot_size":"medium","camera_angle":"three_quarter","camera_move":"slow_push_in"},
+                    {"shot_id":"G","start":15,"end":17,"shot_size":"close_up","camera_angle":"low_angle","camera_move":"micro_orbit_left"},
+                    {"shot_id":"H","start":17,"end":20,"shot_size":"insert","camera_angle":"top_down","camera_move":"quick_dolly_in"}
+                ]}}
+            ]
+        }
+        props = self.run_builder(data)
+        self.assertEqual(props["directorShotCount"], 8)
+        self.assertEqual(props["scenes"][0]["shots"][0]["shot_id"], "A")
+        self.assertEqual(props["scenes"][1]["shots"][-1]["shot_id"], "H")
+        self.assertEqual(props["hookText"], "هوک")
+        self.assertFalse(props["publicationApproved"])
+
     def test_prefers_full_script_when_present(self):
         data = {
             "topic": "موضوع",
