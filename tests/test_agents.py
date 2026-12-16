@@ -181,7 +181,7 @@ class AgentTests(unittest.TestCase):
             src.write_text(json.dumps(BRIEF), encoding="utf-8")
             subprocess.run([sys.executable, str(ROOT / "tools" / "run_pipeline.py"), str(src), str(dst)], check=True)
             data = json.loads(dst.read_text(encoding="utf-8"))
-            self.assertEqual(len(data["outputs"]), 6)
+            self.assertEqual(len(data["outputs"]), 9)
             self.assertEqual(data["handoff_mode"], "sequential_full_output")
 
 
