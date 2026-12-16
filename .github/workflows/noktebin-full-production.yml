@@ -46,6 +46,10 @@ jobs:
           TOPIC: ${{ inputs.topic }}
           DURATION: ${{ inputs.duration_seconds }}
           TAKEAWAY: ${{ inputs.takeaway }}
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_FREE_ONLY: "true"
         run: |
           python - <<'PY'
           import json,os
@@ -89,6 +93,7 @@ jobs:
         run: |
           echo "## Noktebin video draft" >> "$GITHUB_STEP_SUMMARY"
           echo "- Six-agent workflow: completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- OmniRoute: optional free-only guarded text-model routing" >> "$GITHUB_STEP_SUMMARY"
           echo "- Farid narration: generated" >> "$GITHUB_STEP_SUMMARY"
           echo "- Audio layers: narration + scene SFX + background music" >> "$GITHUB_STEP_SUMMARY"
           echo "- Publication: NOT approved; human review required" >> "$GITHUB_STEP_SUMMARY"
