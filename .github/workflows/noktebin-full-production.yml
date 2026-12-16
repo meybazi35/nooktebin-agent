@@ -34,14 +34,6 @@ jobs:
           repository: meybazi35/nooktebin-voice
           ref: main
           path: external/voice
-          token: ${{ secrets.NOKTEBIN_CROSS_REPO_TOKEN }}
-      - name: Checkout motion graphics studio
-        uses: actions/checkout@v4
-        with:
-          repository: meybazi35/nooktebin-studio
-          ref: feature/noktebin-production-integration
-          path: external/studio
-          token: ${{ secrets.NOKTEBIN_CROSS_REPO_TOKEN }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -77,18 +69,17 @@ jobs:
           open("narration.txt","w",encoding="utf-8").write(p["narrationText"])
           PY
           python tts.py
-      - name: Prepare studio assets and three audio layers
-        working-directory: external/studio
+      - name: Prepare bundled renderer and three audio layers
+        working-directory: production-studio
         run: |
           mkdir -p public/audio out
-          cp ../voice/narration.mp3 public/audio/farid-narration.mp3
-          python -m pip install --upgrade pip
+          cp ../external/voice/narration.mp3 public/audio/farid-narration.mp3
+          cp ../production-props.json production-props.json
           python scripts/create_production_audio.py
-          cp ../../production-props.json production-props.json
           npm install
           npm run typecheck
       - name: Render vertical MP4
-        working-directory: external/studio
+        working-directory: production-studio
         run: |
           DURATION=${{ inputs.duration_seconds }}
           npx remotion render src/index.ts NoktebinProduction out/noktebin-production.mp4 --props=production-props.json --duration-in-frames=$((DURATION * 30))
@@ -103,8 +94,8 @@ jobs:
         with:
           name: noktebin-full-video-draft
           path: |
-            external/studio/out/noktebin-production.mp4
-            external/studio/production-props.json
+            production-studio/out/noktebin-production.mp4
+            production-studio/production-props.json
             external/voice/narration.mp3
           if-no-files-found: error
           retention-days: 7
