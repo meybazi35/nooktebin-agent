@@ -1,4 +1,4 @@
-"""Allow-listed tools exposed to agents; no shell or arbitrary URL execution."""
+"""Allow-listed tools exposed to agents; no shell, approval or arbitrary URL execution."""
 class ToolRegistry:
     def __init__(self, store, project_id):
         self.store = store
@@ -19,7 +19,11 @@ class ToolRegistry:
         return self._tools[name](arguments)
 
     def _search_resources(self, args):
-        return self.store.search_resources(str(args.get("query", "")), args.get("kind"))
+        return self.store.search_resources(
+            query=str(args.get("query", "")), kind=args.get("kind"),
+            project_id=self.project_id, topics=args.get("topics"), tags=args.get("tags"),
+            limit=args.get("limit", 30)
+        )
 
     def _request_asset(self, args):
         request = dict(args)
