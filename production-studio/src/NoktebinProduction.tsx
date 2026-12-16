@@ -3,8 +3,9 @@ import {AbsoluteFill, Audio, interpolate, staticFile, useCurrentFrame, useVideoC
 import {Canvas, useFrame, useThree} from "@react-three/fiber";
 import type {Mesh} from "three";
 
-type SceneBeat = {start:number;end:number;heading:string;caption:string;direction?:{cameraMove?:string;depthTreatment?:string;actionEvent?:string}};
-export type ProductionProps = {title:string;durationSeconds:number;scenes:SceneBeat[];narrationText:string};
+type Shot = {shot_id:string;start:number;end:number;shot_size?:string;camera_angle?:string;camera_move?:string;visual_focus?:string};
+type SceneBeat = {start:number;end:number;heading:string;caption:string;shots?:Shot[];direction?:{cameraMove?:string;depthTreatment?:string;actionEvent?:string}};
+export type ProductionProps = {title:string;durationSeconds:number;scenes:SceneBeat[];narrationText:string;hookText?:string};
 
 const FloatingShape: React.FC<{position:[number,number,number];color:string;speed:number;scale:number}> = ({position,color,speed,scale}) => {
   const ref = useRef<Mesh>(null);
@@ -21,22 +22,31 @@ const FloatingShape: React.FC<{position:[number,number,number];color:string;spee
   </mesh>;
 };
 
-const SceneCamera: React.FC<{sceneIndex:number;progress:number}> = ({sceneIndex,progress}) => {
+const SceneCamera: React.FC<{sceneIndex:number;progress:number;shot?:Shot}> = ({sceneIndex,progress,shot}) => {
   const {camera} = useThree();
   useFrame(() => {
-    const direction = sceneIndex % 4;
-    const targetX = [0,-.34,.34,0][direction];
-    const targetY = [0,.16,-.12,0][direction] + Math.sin(progress*Math.PI)*.12;
-    const targetZ = 8 - (progress < .55 ? progress*.65 : (1-progress)*.65);
-    camera.position.x += (targetX-camera.position.x)*.035;
-    camera.position.y += (targetY-camera.position.y)*.035;
-    camera.position.z += (targetZ-camera.position.z)*.035;
+    const size = shot?.shot_size ?? "medium";
+    const angle = shot?.camera_angle ?? "eye_level";
+    const move = shot?.camera_move ?? "slow_push_in";
+    const distance = size==="wide" ? 9.2 : size==="close_up" || size==="insert" ? 6.4 : 7.8;
+    const angleX = angle==="three_quarter" ? .95 : angle==="over_shoulder" ? -1.05 : 0;
+    const angleY = angle==="low_angle" ? -.62 : angle==="top_down" ? 1.15 : .08;
+    const orbit = move==="micro_orbit_left" ? -0.48*progress : move==="micro_orbit_right" ? 0.48*progress : 0;
+    const push = move==="slow_push_in" || move==="quick_dolly_in" ? (move==="quick_dolly_in" ? 1.0 : .65)*progress : 0;
+    const pull = move==="slow_pull_back" ? .75*progress : 0;
+    const lateral = move==="lateral_slide" ? -.65 + 1.3*progress : 0;
+    const targetX = angleX + lateral + Math.sin(orbit)*.65 + [0,-.22,.22,0][sceneIndex%4];
+    const targetY = angleY + (move==="tilt_up" ? -.35*progress : 0);
+    const targetZ = distance - push + pull;
+    camera.position.x += (targetX-camera.position.x)*.11;
+    camera.position.y += (targetY-camera.position.y)*.11;
+    camera.position.z += (targetZ-camera.position.z)*.11;
     camera.lookAt(0,0,0);
   });
   return null;
 };
 
-const MotionWorld: React.FC<{sceneIndex:number;progress:number}> = ({sceneIndex,progress}) => {
+const MotionWorld: React.FC<{sceneIndex:number;progress:number;shot?:Shot}> = ({sceneIndex,progress,shot}) => {
   const accent = ["#17c6d3","#f4b84b","#5977aa","#b17be8","#37c995"][sceneIndex % 5];
   return <>
     <ambientLight intensity={1.3}/>
@@ -49,7 +59,7 @@ const MotionWorld: React.FC<{sceneIndex:number;progress:number}> = ({sceneIndex,
       <torusGeometry args={[1.15,.035,12,80]}/>
       <meshStandardMaterial color={accent} metalness={.55} roughness={.3}/>
     </mesh>
-    <SceneCamera sceneIndex={sceneIndex} progress={progress}/>
+    <SceneCamera sceneIndex={sceneIndex} progress={progress} shot={shot}/>
   </>;
 };
 
@@ -62,12 +72,15 @@ export const NoktebinProduction: React.FC<ProductionProps> = (props) => {
   const durationFrames = Math.max(1,Math.round(((active?.end ?? props.durationSeconds)-(active?.start ?? 0))*fps));
   const localFrame = Math.max(0, Math.round((seconds-(active?.start ?? 0))*fps));
   const sceneProgress = Math.min(1, localFrame/durationFrames);
+  const shot = active?.shots?.find(s => seconds>=s.start && seconds<s.end) ?? active?.shots?.[0];
+  const shotDuration = shot ? Math.max(1,shot.end-shot.start) : 1;
+  const shotProgress = shot ? Math.min(1,Math.max(0,(seconds-shot.start)/shotDuration)) : sceneProgress;
   const fadeInEnd = Math.min(8, Math.max(1, Math.floor(durationFrames/4)));
   const fadeOutStart = Math.max(fadeInEnd+1, durationFrames-fadeInEnd);
   const opacity = interpolate(localFrame,[0,fadeInEnd,fadeOutStart,durationFrames],[0,1,1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
   return <AbsoluteFill style={{backgroundColor:"#101a31"}}>
     <Canvas dpr={1} camera={{position:[0,0,8],fov:42}} gl={{antialias:true,alpha:false}}>
-      <MotionWorld sceneIndex={sceneIndex} progress={sceneProgress}/>
+      <MotionWorld sceneIndex={sceneIndex} progress={shotProgress} shot={shot}/>
     </Canvas>
     <AbsoluteFill style={{padding:"12% 8%",justifyContent:"space-between",pointerEvents:"none"}}>
       <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
