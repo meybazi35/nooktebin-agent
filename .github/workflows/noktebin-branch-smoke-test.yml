@@ -103,6 +103,21 @@ jobs:
         run: |
           npx remotion render src/index.ts NoktebinProduction out/noktebin-test-15s.mp4 --props=production-props.json --duration-in-frames=450 --codec=h264 --crf=23 --concurrency=2
 
+      - name: Verify actual MP4 duration and stream properties
+        working-directory: production-studio
+        run: |
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate -of json out/noktebin-test-15s.mp4 | tee out/ffprobe.json
+          python - <<'PY'
+          import json
+          p = json.load(open("out/ffprobe.json", encoding="utf-8"))
+          duration = float(p["format"]["duration"])
+          video = next(s for s in p["streams"] if s["codec_type"] == "video")
+          assert abs(duration - 15.0) <= 1/30, f"Expected 15 seconds, got {duration}"
+          assert (video["width"], video["height"]) == (1080, 1920), video
+          assert video["r_frame_rate"] == "30/1", video
+          print(f"PASS: duration={duration:.3f}s, 1080x1920, 30fps")
+          PY
+
       - name: Upload test video and production evidence
         uses: actions/upload-artifact@v4
         with:
