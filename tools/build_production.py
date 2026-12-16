@@ -27,7 +27,7 @@ def _full_narration(script):
 
 def _percent_range(value, fallback_start, fallback_end):
     if isinstance(value, str):
-        match = re.fullmatch(r"\\s*(\\d+(?:\\.\\d+)?)\\s*[-–]\\s*(\\d+(?:\\.\\d+)?)\\s*%\\s*", value)
+        match = re.fullmatch(r"\s*(\d+(?:\.\d+)?)\s*[-–]\s*(\d+(?:\.\d+)?)\s*%\s*", value)
         if match:
             a, b = map(float, match.groups())
             return max(0.0, min(1.0, a / 100)), max(0.0, min(1.0, b / 100))
