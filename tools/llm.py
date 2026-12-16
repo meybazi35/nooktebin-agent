@@ -27,7 +27,7 @@ def is_enabled():
 def _configuration():
     api_key = os.getenv("NOKTEBIN_LLM_API_KEY", "").strip()
     model = os.getenv("NOKTEBIN_LLM_MODEL", "").strip()
-    base_url = os.getenv("NOKTEBIN_LLM_BASE_URL", "https://api.openai.com/v1").strip().rstrip("/")
+    base_url = (os.getenv("NOKTEBIN_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
     if not api_key:
         return None
     if not model:
