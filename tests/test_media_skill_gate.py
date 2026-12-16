@@ -15,7 +15,7 @@ from skill_registry import SkillRegistryError, load_task_skills
 class MediaSkillGateTests(unittest.TestCase):
     def test_video_render_profile_loads_all_required_skills(self):
         records, instructions = load_task_skills("video-render")
-        self.assertEqual(len(records), 9)
+        self.assertEqual(len(records), 12)
         self.assertTrue(all(item["status"] == "loaded" for item in records))
         self.assertTrue(all(len(item["sha256"]) == 64 for item in records))
         self.assertIn("Independent Video QA", instructions)
