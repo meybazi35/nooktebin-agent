@@ -1,6 +1,8 @@
 name: Noktebin Media Skill-Gated Render Test
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       topic:
@@ -45,7 +47,7 @@ jobs:
 
       - name: Create brief, run editorial agents and build render props
         env:
-          TOPIC: ${{ inputs.topic }}
+          TOPIC: ${{ inputs.topic || 'چطور وعده‌های ساخت ویدئو با هوش مصنوعی می‌توانند گمراه‌کننده باشند؟' }}
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
           NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
