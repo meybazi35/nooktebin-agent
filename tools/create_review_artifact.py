@@ -21,7 +21,7 @@ def scrub(value):
         return [scrub(item) for item in value]
     if isinstance(value, str):
         # Avoid accidentally publishing bearer/API-key shaped strings.
-        value = re.sub(r"(?i)bearer\\s+[A-Za-z0-9._~+/-]+=*", "[REDACTED]", value)
+        value = re.sub(r"(?i)bearer\s+[A-Za-z0-9._~+/-]+=*", "[REDACTED]", value)
         return value
     return value
 
@@ -43,7 +43,7 @@ def main():
         "requires_human_review": True,
     }
     Path(sys.argv[2]).write_text(
-        json.dumps(review, ensure_ascii=False, indent=2) + "\\n",
+        json.dumps(review, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
     )
 
