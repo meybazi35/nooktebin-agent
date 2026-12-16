@@ -108,6 +108,17 @@ jobs:
               handle.write("\n".join(lines) + "\n")
           PY
 
+      - name: Build redacted review copy
+        run: python tools/create_review_artifact.py output.json review-output.json
+
+      - name: Upload review copy for connected GitHub access
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-review-output
+          path: review-output.json
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Encrypt research files and remove plaintext
         env:
           NOKTEBIN_ARTIFACT_ENCRYPTION_KEY: ${{ secrets.NOKTEBIN_ARTIFACT_ENCRYPTION_KEY }}
