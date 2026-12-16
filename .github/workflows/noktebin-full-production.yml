@@ -28,12 +28,6 @@ jobs:
     steps:
       - name: Checkout agent repository
         uses: actions/checkout@v4
-      - name: Checkout Farid voice engine
-        uses: actions/checkout@v4
-        with:
-          repository: meybazi35/nooktebin-voice
-          ref: main
-          path: external/voice
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -58,11 +52,11 @@ jobs:
           python -m unittest discover -s tests -v
           python tools/run_pipeline.py brief.json output.json
           python tools/build_production.py output.json production-props.json
-      - name: Generate Farid Persian narration
-        working-directory: external/voice
+      - name: Generate Farid Persian narration (bundled, no external checkout)
+        working-directory: production-voice
         run: |
           python -m pip install --upgrade pip edge-tts
-          cp ../../production-props.json /tmp/production-props.json
+          cp ../production-props.json /tmp/production-props.json
           python - <<'PY'
           import json
           p=json.load(open("/tmp/production-props.json",encoding="utf-8"))
@@ -73,7 +67,7 @@ jobs:
         working-directory: production-studio
         run: |
           mkdir -p public/audio out
-          cp ../external/voice/narration.mp3 public/audio/farid-narration.mp3
+          cp ../production-voice/narration.mp3 public/audio/farid-narration.mp3
           cp ../production-props.json production-props.json
           python scripts/create_production_audio.py
           npm install
@@ -96,6 +90,6 @@ jobs:
           path: |
             production-studio/out/noktebin-production.mp4
             production-studio/production-props.json
-            external/voice/narration.mp3
+            production-voice/narration.mp3
           if-no-files-found: error
           retention-days: 7
