@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Noktebin Visual Asset Record",
+  "type": "object",
+  "required": ["asset_id", "title", "category", "status", "version", "provenance", "license"],
+  "properties": {
+    "asset_id": {"type": "string"},
+    "title": {"type": "string"},
+    "category": {"enum": ["character", "environment", "vfx", "typography", "audio", "icon", "template", "other"]},
+    "status": {"enum": ["specification", "pending_review", "approved", "rejected", "archived"]},
+    "version": {"type": "string"},
+    "file_uri": {"type": ["string", "null"]},
+    "source_url": {"type": ["string", "null"]},
+    "creator": {"type": ["string", "null"]},
+    "license": {"type": "string"},
+    "attribution": {"type": ["string", "null"]},
+    "provenance": {"type": "object"},
+    "tags": {"type": "array", "items": {"type": "string"}},
+    "topics": {"type": "array", "items": {"type": "string"}},
+    "parent_asset_id": {"type": ["string", "null"]},
+    "reviewed_by": {"type": ["string", "null"]},
+    "reviewed_at": {"type": ["string", "null"], "format": "date-time"}
+  },
+  "additionalProperties": true
+}
