@@ -2,6 +2,7 @@
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import enhance_draft, is_enabled
 from search import search_topic, is_enabled as search_is_enabled
+from firecrawl import enrich_sources as firecrawl_enrich_sources
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
 
@@ -30,8 +31,10 @@ def run_pipeline(brief):
     search_enabled = search_is_enabled()
     search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
     search_sources = []
+    firecrawl_metadata = {"enabled": False, "provider": None, "pages_attempted": 0, "pages_enriched": 0, "warning": None}
     if search_enabled:
         search_sources, search_metadata = search_topic(topic.strip())
+        search_sources, firecrawl_metadata = firecrawl_enrich_sources(search_sources)
         base["sources"] = _merge_sources(base.get("sources", []), search_sources)
 
     stages = (
@@ -52,6 +55,8 @@ def run_pipeline(brief):
             result["payload"]["search_run"] = search_metadata
             if search_enabled:
                 result["warnings"].append("نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند.")
+            if firecrawl_metadata.get("warning"):
+                result["warnings"].append(firecrawl_metadata["warning"])
         if llm_enabled:
             result = enhance_draft(agent_name, topic.strip(), stage_input, result)
         outputs.append(result)
@@ -65,7 +70,8 @@ def run_pipeline(brief):
         "llm_enabled": llm_enabled,
         "search_enabled": search_enabled,
         "search_run": search_metadata,
+        "firecrawl_run": firecrawl_metadata,
         "outputs": outputs,
         "publication_approved": False,
-        "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود؛ نتایج جست‌وجو نیازمند بازبینی انسانی‌اند. اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
+        "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود؛ استخراج عمیق صفحات به‌صورت اختیاری با FIRECRAWL_API_KEY انجام می‌شود. نتایج و محتوای استخراج‌شده نیازمند بازبینی انسانی‌اند. اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
     }
