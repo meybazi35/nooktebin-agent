@@ -63,7 +63,9 @@ def load_task_skills(task_type: str) -> tuple[list[dict], str]:
         if not path.is_file():
             raise SkillRegistryError(f"Required skill missing: {skill_id}")
         content = path.read_text(encoding="utf-8").strip()
-        if not content.startswith("---") or "\n# " not in content:
+        # Accept both Agent Skills frontmatter documents and the repository's
+        # existing plain-Markdown QA skills; both must contain a real heading.
+        if not content or not any(line.startswith("# ") for line in content.splitlines()):
             raise SkillRegistryError(f"Malformed skill document: {skill_id}")
         digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
         records.append({
