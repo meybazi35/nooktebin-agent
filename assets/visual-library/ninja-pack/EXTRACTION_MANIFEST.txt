@@ -1,0 +1,17 @@
+Extracted non-weapon visual assets from the uploaded archive.
+Weapon-related paths and unsafe archive paths were excluded.
+
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/00_README/asset_manifest.txt
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/00_README/character_consistency_guide.txt
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/00_README/usage_notes.txt
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/09_COLOR_PALETTES/blue_ninja_palette.png
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/09_COLOR_PALETTES/fire_environment_palette.png
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/09_COLOR_PALETTES/ice_environment_palette.png
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/09_COLOR_PALETTES/red_ninja_palette.png
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/09_COLOR_PALETTES/shadow_ninja_palette.png
+assets/visual-library/ninja-pack/Noktebin_Ninja_Visual_Asset_Library/09_COLOR_PALETTES/shadow_temple_palette.png
+
+Excluded entries:
+Noktebin_Ninja_Visual_Asset_Library/04_FANTASY_WEAPON_PROPS/BLUE_NINJA/
+Noktebin_Ninja_Visual_Asset_Library/04_FANTASY_WEAPON_PROPS/RED_NINJA/
+Noktebin_Ninja_Visual_Asset_Library/04_FANTASY_WEAPON_PROPS/SHADOW_NINJA/

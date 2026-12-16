@@ -1,0 +1,5 @@
+NOKTEBIN — PRODUCTION USAGE NOTES
+==================================
+- Characters must always remain flat 2D vector/cel-shaded silhouettes; never extrude into 3D meshes.
+- When compositing 2D characters onto 3D background plates, apply soft ground contact shadows and subtle colored rim light matching each character's elemental aura.
+- Generated image assets delivered in chat can be saved directly into their corresponding folders in this archive structure.
