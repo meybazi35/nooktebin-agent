@@ -60,8 +60,10 @@ class AgentTests(unittest.TestCase):
         }]
         meta = {"enabled": True, "provider": "brave", "query": "امنیت دیجیتال",
                 "result_count": 1, "performed_at": "2026-12-16T10:00:00+00:00"}
-        with patch("pipeline.search_is_enabled", return_value=True), \\
-             patch("pipeline.search_topic", return_value=(found, meta)):
+        with (
+            patch("pipeline.search_is_enabled", return_value=True),
+            patch("pipeline.search_topic", return_value=(found, meta)),
+        ):
             result = run_pipeline(BRIEF)
         viral = result["outputs"][0]
         self.assertTrue(result["search_enabled"])
@@ -70,8 +72,10 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result["outputs"][1]["payload"]["research_handoff"]["source_count"], 2)
 
     def test_pipeline_does_not_search_when_search_is_disabled(self):
-        with patch("pipeline.search_is_enabled", return_value=False), \\
-             patch("pipeline.search_topic") as mocked:
+        with (
+            patch("pipeline.search_is_enabled", return_value=False),
+            patch("pipeline.search_topic") as mocked,
+        ):
             result = run_pipeline(BRIEF)
         self.assertFalse(result["search_enabled"])
         mocked.assert_not_called()
