@@ -6,6 +6,7 @@ from .roles import ROLES, PROJECT_MANAGER
 from .store import StudioStore
 from .provider import OpenAICompatibleProvider, ProviderConfigurationError, ProviderRequestError
 from .tool_registry import ToolRegistry
+from .visual_library import build_visual_library_plan
 
 
 class StudioEngine:
@@ -40,6 +41,9 @@ class StudioEngine:
         return (
             "You are an independent specialist agent in Noktebin's Persian content studio. "
             "Read the shared discussion and consult the shared resource hub before requesting new assets. "
+            "Use the supplied visual_library_plan to identify approved reusable assets and missing categories. "
+            "Search the shared library before requesting; request only genuinely missing items. "
+            "Consolidate duplicate or overlapping asset requests into one precise package with filename, dimensions, aspect ratio, format, transparency, style and continuity constraints. "
             "Only resources with status=approved may be treated as reusable assets. "
             "Pending resources are leads for human review, not cleared assets. "
             "Check the recorded license and provenance; do not claim independent verification. "
@@ -84,6 +88,7 @@ class StudioEngine:
                         for m in messages[-40:]
                     ],
                     "shared_resources": resources,
+                    "visual_library_plan": build_visual_library_plan(self.store, project_id, state["topic"]),
                     "open_asset_requests": self.store.list_asset_requests(project_id, "open"),
                     "tool_allowlist": tools.names(),
                 }
