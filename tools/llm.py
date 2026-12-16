@@ -20,6 +20,11 @@ class LLMRequestError(RuntimeError):
     pass
 
 
+# Provider namespaces documented by OmniRoute as free routes. In free-only mode,
+# unqualified model names and the "auto" router are deliberately rejected.
+FREE_MODEL_PREFIXES = ("oc/", "felo/", "pollinations/")
+
+
 def is_enabled():
     return bool(os.getenv("NOKTEBIN_LLM_API_KEY", "").strip())
 
@@ -27,11 +32,24 @@ def is_enabled():
 def _configuration():
     api_key = os.getenv("NOKTEBIN_LLM_API_KEY", "").strip()
     model = os.getenv("NOKTEBIN_LLM_MODEL", "").strip()
-    base_url = (os.getenv("NOKTEBIN_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
+    free_only = os.getenv("NOKTEBIN_LLM_FREE_ONLY", "").strip().lower() in ("1", "true", "yes")
+    configured_base = os.getenv("NOKTEBIN_LLM_BASE_URL", "").strip()
     if not api_key:
         return None
     if not model:
         raise LLMConfigurationError("NOKTEBIN_LLM_MODEL is required when an API key is configured")
+    if free_only:
+        if not configured_base:
+            raise LLMConfigurationError(
+                "Free-only mode requires NOKTEBIN_LLM_BASE_URL; the paid OpenAI default is disabled"
+            )
+        if not model.startswith(FREE_MODEL_PREFIXES):
+            raise LLMConfigurationError(
+                "Free-only mode accepts only explicit OmniRoute free model IDs: "
+                + ", ".join(FREE_MODEL_PREFIXES)
+                + " (the auto router and unqualified model IDs are blocked)"
+            )
+    base_url = (configured_base or "https://api.openai.com/v1").rstrip("/")
     parsed = urlparse(base_url)
     local_http = parsed.hostname in ("localhost", "127.0.0.1") and parsed.scheme == "http"
     if parsed.scheme != "https" and not local_http:
@@ -116,7 +134,11 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
 
     enhanced = dict(draft)
     enhanced["payload"] = revised_payload
-    enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}
+    enhanced["llm"] = {
+        "enabled": True,
+        "model": model,
+        "provider_mode": "omniroute-free-only" if os.getenv("NOKTEBIN_LLM_FREE_ONLY", "").lower() in ("1", "true", "yes") else "openai-compatible"
+    }
     enhanced["warnings"] = list(enhanced.get("warnings", []))
     enhanced["warnings"].append("پیش‌نویس با مدل زبانی بازنویسی شده و همچنان نیازمند راستی‌آزمایی انسانی است.")
     enhanced["warnings"].extend(claim_warnings)
