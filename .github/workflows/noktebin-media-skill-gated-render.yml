@@ -1,0 +1,139 @@
+name: Noktebin Media Skill-Gated Render Test
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "موضوع تست ۱۵ ثانیه‌ای"
+        required: true
+        default: "چطور وعده‌های ساخت ویدئو با هوش مصنوعی می‌توانند گمراه‌کننده باشند؟"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-media-skill-gated-render
+  cancel-in-progress: false
+
+jobs:
+  render-and-qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout selected isolated media branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production-studio/package.json
+
+      - name: Run unit tests and compile checks
+        run: |
+          python -m compileall -q tools production-voice tests
+          python -m unittest discover -s tests -v
+
+      - name: Create brief, run editorial agents and build render props
+        env:
+          TOPIC: ${{ inputs.topic || 'چطور وعده‌های ساخت ویدئو با هوش مصنوعی می‌توانند گمراه‌کننده باشند؟' }}
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+        run: |
+          python - <<'PY'
+          import json, os
+          brief = {
+            "topic": os.environ["TOPIC"],
+            "duration_seconds": 15,
+            "takeaway": "پیش از باور وعده‌های بزرگ، شرایط و محدودیت‌های واقعی را بررسی کن.",
+            "audience": "مخاطبان فارسی‌زبان نکته‌بین",
+            "sources": [],
+            "claims": [],
+            "keywords": [],
+            "metrics": {},
+            "posts_per_week": 2
+          }
+          with open("brief.json", "w", encoding="utf-8") as f:
+              json.dump(brief, f, ensure_ascii=False, indent=2)
+          PY
+          python tools/run_pipeline.py brief.json output.json
+          python tools/build_production.py output.json production-props.json
+
+      - name: Enforce media skill preflight
+        run: |
+          python tools/media_skill_gate.py preflight --props production-props.json --output production-studio/out/media-preflight.json
+
+      - name: Generate Persian narration with Farid
+        working-directory: production-voice
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location edge-tts
+          cp ../production-props.json /tmp/production-props.json
+          python - <<'PY'
+          import json
+          p = json.load(open("/tmp/production-props.json", encoding="utf-8"))
+          open("narration.txt", "w", encoding="utf-8").write(p["narrationText"])
+          PY
+          python tts.py
+
+      - name: Prepare renderer and audio layers
+        working-directory: production-studio
+        run: |
+          mkdir -p public/audio out
+          cp ../production-voice/narration.mp3 public/audio/farid-narration.mp3
+          cp ../production-props.json production-props.json
+          python scripts/create_production_audio.py
+          npm install --no-audit --no-fund
+          npm run typecheck
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version
+
+      - name: Render 15-second vertical MP4
+        working-directory: production-studio
+        run: |
+          npx remotion render src/index.ts NoktebinProduction out/noktebin-test-15s.mp4 --props=production-props.json --duration-in-frames=450 --codec=h264 --crf=23 --concurrency=2
+
+      - name: Probe actual MP4
+        working-directory: production-studio
+        run: |
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,codec_name,width,height,r_frame_rate -of json out/noktebin-test-15s.mp4 | tee out/ffprobe.json
+
+      - name: Enforce media skill postflight and create review frames
+        run: |
+          python tools/media_skill_gate.py postflight --video production-studio/out/noktebin-test-15s.mp4 --probe production-studio/out/ffprobe.json --output production-studio/out/media-qa-report.json --frames-dir production-studio/out/review-frames
+
+      - name: Upload video and QA evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-media-skill-gated-test
+          path: |
+            production-studio/out/noktebin-test-15s.mp4
+            production-studio/out/ffprobe.json
+            production-studio/out/media-preflight.json
+            production-studio/out/media-qa-report.json
+            production-studio/out/review-frames/review-contact-sheet.png
+            production-studio/production-props.json
+            production-voice/narration.mp3
+            output.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Record human-review boundary
+        run: |
+          echo "Technical media checks completed; human visual review and Persian listening review remain UNVERIFIED until a person inspects the artifact." >> "$GITHUB_STEP_SUMMARY"
+          echo "No publishing or merge was performed." >> "$GITHUB_STEP_SUMMARY"

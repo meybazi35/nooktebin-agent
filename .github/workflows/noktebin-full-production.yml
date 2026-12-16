@@ -1,0 +1,108 @@
+name: Noktebin Full Video Production
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "موضوع ویدئو"
+        required: true
+        type: string
+      duration_seconds:
+        description: "مدت ویدئو (ثانیه)"
+        required: true
+        default: "15"
+        type: string
+      takeaway:
+        description: "پیام پایانی اختیاری"
+        required: false
+        default: ""
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: noktebin-full-production
+  cancel-in-progress: false
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout agent repository
+        uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: production-voice/tts.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Cache renderer dependencies
+        uses: actions/cache@v4
+        with:
+          path: production-studio/node_modules
+          key: ${{ runner.os }}-node22-${{ hashFiles('production-studio/package.json') }}
+      - name: Run six-agent pipeline
+        env:
+          TOPIC: ${{ inputs.topic }}
+          DURATION: ${{ inputs.duration_seconds }}
+          TAKEAWAY: ${{ inputs.takeaway }}
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_FREE_ONLY: "true"
+        run: |
+          python - <<'PY'
+          import json,os
+          d=int(os.environ["DURATION"])
+          if not 10 <= d <= 180:
+              raise SystemExit("Full video duration must be between 10 and 180 seconds.")
+          b={"topic":os.environ["TOPIC"].strip(),"duration_seconds":d,"takeaway":os.environ.get("TAKEAWAY","").strip(),"audience":"مخاطبان فارسی‌زبان نکته‌بین","sources":[],"claims":[],"keywords":[],"metrics":{},"posts_per_week":2}
+          if not b["topic"]: raise SystemExit("topic is required")
+          json.dump(b,open("brief.json","w",encoding="utf-8"),ensure_ascii=False,indent=2)
+          PY
+          python -m unittest discover -s tests -v
+          python tools/run_pipeline.py brief.json output.json
+          python tools/build_production.py output.json production-props.json
+      - name: Generate Farid Persian narration (bundled, no external checkout)
+        working-directory: production-voice
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location edge-tts
+          cp ../production-props.json /tmp/production-props.json
+          python - <<'PY'
+          import json
+          p=json.load(open("/tmp/production-props.json",encoding="utf-8"))
+          open("narration.txt","w",encoding="utf-8").write(p["narrationText"])
+          PY
+          python tts.py
+      - name: Prepare bundled renderer and three audio layers
+        working-directory: production-studio
+        run: |
+          mkdir -p public/audio out
+          cp ../production-voice/narration.mp3 public/audio/farid-narration.mp3
+          cp ../production-props.json production-props.json
+          python scripts/create_production_audio.py
+          if [ ! -d node_modules ]; then
+            npm install --prefer-offline --no-audit --no-fund
+          fi
+      - name: Render vertical MP4
+        working-directory: production-studio
+        run: |
+          DURATION=${{ inputs.duration_seconds }}
+          npx remotion render src/index.ts NoktebinProduction out/noktebin-production.mp4 --props=production-props.json --duration-in-frames=$((DURATION * 30)) --codec=h264 --crf=23 --concurrency=2
+      - name: Human review required
+        run: |
+          echo "## Noktebin video draft" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Six-agent workflow: completed" >> "$GITHUB_STEP_SUMMARY"
+          echo "- OmniRoute: optional free-only guarded text-model routing" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Farid narration: generated" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Audio layers: narration + scene SFX + background music" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Publication: NOT approved; human review required" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-full-video-draft
+          path: |
+            production-studio/out/noktebin-production.mp4
+            production-studio/production-props.json
+            production-voice/narration.mp3
+          if-no-files-found: error
+          retention-days: 7

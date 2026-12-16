@@ -10,7 +10,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 from pipeline import run_pipeline
 from unittest.mock import patch, Mock
 import llm
-from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
+from agents import run_viral, run_hook, run_script, run_director, run_editor, run_package, run_plan, run_audit, run_seo
 
 BRIEF = {"topic": "امنیت دیجیتال", "takeaway": "بررسی دامنه", "duration_seconds": 30,
          "posts_per_week": 2, "sources": [{"url": "https://example.com/security"}],
@@ -18,20 +18,25 @@ BRIEF = {"topic": "امنیت دیجیتال", "takeaway": "بررسی دامن�
 
 
 class AgentTests(unittest.TestCase):
-    def test_six_agents_return_named_reviewable_drafts(self):
-        funcs = [run_viral, run_script, run_package, run_plan, run_audit, run_seo]
-        expected = ["yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo"]
-        for fn, name in zip(funcs, expected):
+    def test_nine_agents_return_named_reviewable_drafts(self):
+        viral = run_viral(BRIEF)
+        hook = run_hook(BRIEF)
+        script = run_script({**BRIEF, "upstream": {"yt-viral": viral, "yt-hook": hook}})
+        director = run_director({**BRIEF, "upstream": {"yt-script": script}})
+        editor = run_editor({**BRIEF, "upstream": {"yt-script": script, "yt-director": director}})
+        funcs = [run_viral, run_hook, run_package, run_plan, run_audit, run_seo]
+        results = [viral, hook, script, director, editor] + [fn(BRIEF) for fn in funcs[2:]]
+        expected = ["yt-viral", "yt-hook", "yt-script", "yt-director", "yt-editor", "yt-package", "yt-plan", "yt-audit", "yt-seo"]
+        for result, name in zip(results, expected):
             with self.subTest(agent=name):
-                result = fn(BRIEF)
                 self.assertEqual(result["agent"], name)
                 self.assertEqual(result["status"], "draft")
                 self.assertTrue(result["requires_human_review"])
 
     def test_pipeline_runs_all_six_in_order_and_never_approves_publication(self):
         result = run_pipeline(BRIEF)
-        self.assertEqual(len(result["outputs"]), 6)
-        self.assertEqual(result["agent_order"], ["yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo"])
+        self.assertEqual(len(result["outputs"]), 9)
+        self.assertEqual(result["agent_order"], ["yt-viral", "yt-hook", "yt-script", "yt-director", "yt-editor", "yt-package", "yt-plan", "yt-audit", "yt-seo"])
         self.assertEqual(result["handoff_mode"], "sequential_full_output")
         self.assertFalse(result["publication_approved"])
 
@@ -50,6 +55,11 @@ class AgentTests(unittest.TestCase):
         self.assertIn("yt-script", audit["upstream_agents_received"])
         self.assertEqual(seo["title_reference"], package["title_options"][0])
         self.assertIn("yt-script", seo["handoff_sources"])
+        self.assertEqual(script["hook"], outputs["yt-hook"]["payload"]["selected_hook"]["text"])
+        self.assertGreaterEqual(len(outputs["yt-hook"]["payload"]["hook_options"]), 5)
+        self.assertEqual(len(outputs["yt-director"]["payload"]["scene_plans"]), len(script["beats"]))
+        self.assertTrue(outputs["yt-editor"]["payload"]["cut_list"])
+        self.assertTrue(all(item["task_skill_trace"] for item in result["outputs"]))
 
     def test_pipeline_injects_search_results_only_when_search_is_enabled(self):
         found = [{
@@ -69,7 +79,7 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(result["search_enabled"])
         self.assertEqual(viral["payload"]["search_run"]["result_count"], 1)
         self.assertEqual(viral["payload"]["source_register"][-1]["url"], found[0]["url"])
-        self.assertEqual(result["outputs"][1]["payload"]["research_handoff"]["source_count"], 2)
+        self.assertEqual(result["outputs"][2]["payload"]["research_handoff"]["source_count"], 2)
 
     def test_pipeline_does_not_search_when_search_is_disabled(self):
         with (
@@ -87,7 +97,7 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn('llm', result['outputs'][0])
 
     def test_pipeline_calls_model_for_each_stage_when_enabled(self):
-        def fake_enhance(agent, topic, stage_input, draft):
+        def fake_enhance(agent, topic, stage_input, draft, **kwargs):
             revised = dict(draft)
             revised['llm'] = {'enabled': True, 'model': 'test-model'}
             revised['payload'] = dict(draft['payload'])
@@ -97,7 +107,7 @@ class AgentTests(unittest.TestCase):
         with patch('pipeline.is_enabled', return_value=True), patch('pipeline.enhance_draft', side_effect=fake_enhance) as mocked:
             result = run_pipeline(BRIEF)
         self.assertTrue(result['llm_enabled'])
-        self.assertEqual(mocked.call_count, 6)
+        self.assertEqual(mocked.call_count, 9)
         self.assertTrue(all(item['payload']['model_reviewed'] for item in result['outputs']))
         self.assertTrue(all(item['requires_human_review'] for item in result['outputs']))
 
@@ -171,7 +181,7 @@ class AgentTests(unittest.TestCase):
             src.write_text(json.dumps(BRIEF), encoding="utf-8")
             subprocess.run([sys.executable, str(ROOT / "tools" / "run_pipeline.py"), str(src), str(dst)], check=True)
             data = json.loads(dst.read_text(encoding="utf-8"))
-            self.assertEqual(len(data["outputs"]), 6)
+            self.assertEqual(len(data["outputs"]), 9)
             self.assertEqual(data["handoff_mode"], "sequential_full_output")
 
 
