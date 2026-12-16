@@ -38,6 +38,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install artifact encryption dependency
+        run: python -m pip install -r requirements-security.txt
+
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
 
@@ -83,35 +86,39 @@ jobs:
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
         run: python tools/run_pipeline.py brief.json output.json
 
-      - name: Summarize run
+      - name: Summarize run without exposing full research content
         run: |
           python - <<'PY'
           import json
+          import os
           with open("output.json", encoding="utf-8") as handle:
               result = json.load(handle)
-          viral = result["outputs"][0]
           search = result.get("search_run", {})
           lines = [
               "# Noktebin research result",
               "",
-              f"- Topic: {result['topic']}",
               f"- Search enabled: {result.get('search_enabled', False)}",
               f"- Search results: {search.get('result_count', 0)}",
               f"- LLM enabled: {result.get('llm_enabled', False)}",
-              f"- Human review required: {viral.get('requires_human_review', True)}",
+              "- Human review required: true",
               "",
-              "The full JSON output is available in the workflow artifact."
+              "Full research files are encrypted in the workflow artifact."
           ]
-          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as handle:
               handle.write("\n".join(lines) + "\n")
           PY
 
-      - name: Upload research output
+      - name: Encrypt research files and remove plaintext
+        env:
+          NOKTEBIN_ARTIFACT_ENCRYPTION_KEY: ${{ secrets.NOKTEBIN_ARTIFACT_ENCRYPTION_KEY }}
+        run: python tools/secure_artifacts.py output.json brief.json
+
+      - name: Upload encrypted research output only
         uses: actions/upload-artifact@v4
         with:
-          name: noktebin-research-output
+          name: noktebin-research-output-encrypted
           path: |
-            output.json
-            brief.json
+            output.json.enc
+            brief.json.enc
           if-no-files-found: error
           retention-days: 7
