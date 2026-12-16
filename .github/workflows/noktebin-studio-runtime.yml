@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Compile
-        run: python -m compileall -q tools/studio tools/run_studio.py
+        run: python -m compileall -q tools/studio tools/run_studio.py tools/verify_live_studio.py
       - name: Run all tests without API credentials
         run: python -m unittest discover -s tests -v
 
@@ -45,3 +45,25 @@ jobs:
           assert result["result"]["publication_approved"] is False
           print("PASS: LangGraph graph executes and preserves the human-review gate")
           PY
+
+  live-provider-13-agent:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+      NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+      NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+      NOKTEBIN_LLM_TIMEOUT: "60"
+      NOKTEBIN_LLM_MAX_RETRIES: "2"
+      NOKTEBIN_LLM_MAX_TOKENS: "1800"
+      NOKTEBIN_STUDIO_MAX_MODEL_CALLS: "13"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install LangGraph
+        run: python -m pip install -r requirements-agent-runtime.txt
+      - name: Run real 13-agent provider conversation
+        run: python tools/verify_live_studio.py

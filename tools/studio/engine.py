@@ -4,7 +4,7 @@ import json
 import re
 from .roles import ROLES, PROJECT_MANAGER
 from .store import StudioStore
-from .provider import OpenAICompatibleProvider, ProviderConfigurationError
+from .provider import OpenAICompatibleProvider, ProviderConfigurationError, ProviderRequestError
 from .tool_registry import ToolRegistry
 
 
@@ -46,6 +46,7 @@ class StudioEngine:
             "Respond to other agents directly when useful; challenge weak claims and avoid repetition. Use Persian. "
             "Do not invent facts, sources, analytics, licenses, or claim verification. Mark assumptions. "
             "Return exactly one JSON object with keys: content, intent, recipient, asset_requests, tool_calls, decisions. "
+            "Keep content focused and concise. Return empty arrays when there are no requests or tool calls. "
             "Allowed tools: search_shared_resources(query, kind), request_missing_asset(title, kind, prompt, specs). "
             "Never ask for passwords, tokens, private data, or paid services. "
             f"Round {round_no}: first contribute; later critique and improve the team's work.\n\n"
@@ -61,13 +62,16 @@ class StudioEngine:
             self.store.update_project(project_id, state, "blocked_provider_not_configured")
             return self.result(project_id)
         roles = [r for r in ROLES if r["id"] in state["selected_roles"]]
-        limit = min(self.max_rounds, int(rounds or self.max_rounds))
+        limit = min(self.max_rounds, max(1, int(rounds or self.max_rounds)))
         tools = ToolRegistry(self.store, project_id)
         calls = 0
+        completed_rounds = 0
         for round_no in range(1, limit + 1):
+            round_completed = True
             for role in roles:
                 if calls >= self.max_calls:
                     state["model_call_limit_reached"] = True
+                    round_completed = False
                     break
                 messages = self.store.list_messages(project_id)
                 resources = self.store.search_resources(query=state["topic"], limit=20, project_id=project_id)
@@ -88,6 +92,18 @@ class StudioEngine:
                 except ProviderConfigurationError:
                     self.store.update_project(project_id, state, "blocked_provider_not_configured")
                     return self.result(project_id)
+                except ProviderRequestError as exc:
+                    state["provider_error"] = str(exc)
+                    state["model_calls"] = calls
+                    state["rounds_completed"] = completed_rounds
+                    self.store.update_project(project_id, state, "provider_error")
+                    return self.result(project_id)
+                if not isinstance(answer, dict):
+                    state["provider_error"] = "Provider returned a non-object response"
+                    state["model_calls"] = calls
+                    state["rounds_completed"] = completed_rounds
+                    self.store.update_project(project_id, state, "provider_error")
+                    return self.result(project_id)
                 content = str(answer.get("content", "")).strip() or "پاسخ خالی بود؛ این نقش نیازمند اجرای دوباره است."
                 intent = str(answer.get("intent", "contribution"))
                 recipient = str(answer.get("recipient", "team"))
@@ -106,7 +122,11 @@ class StudioEngine:
                         except (ValueError, TypeError) as exc:
                             self.store.append_message(project_id, round_no, "tool-registry", role["id"], "tool_error", str(exc))
                 calls += 1
-        state["rounds_completed"] = limit
+            if round_completed:
+                completed_rounds = round_no
+            if not round_completed:
+                break
+        state["rounds_completed"] = completed_rounds
         state["model_calls"] = calls
         state["shared_context"]["discussion_message_count"] = len(self.store.list_messages(project_id))
         self.store.update_project(project_id, state, "awaiting_assets_or_review")
@@ -117,10 +137,8 @@ class StudioEngine:
                      retrieved_at=None, reliability="unverified", provenance=None, tags=None, topics=None):
         if project_id is not None and not self.store.get_project(project_id):
             raise ValueError("unknown project_id")
-        return self.store.add_resource(
-            title, kind, uri, description, source, license, status, project_id, metadata,
-            added_by, retrieved_at, reliability, provenance, tags, topics
-        )
+        return self.store.add_resource(title, kind, uri, description, source, license, status, project_id,
+                                       metadata, added_by, retrieved_at, reliability, provenance, tags, topics)
 
     def review_resource(self, resource_id, status, reviewer):
         return self.store.review_resource(resource_id, status, reviewer)
