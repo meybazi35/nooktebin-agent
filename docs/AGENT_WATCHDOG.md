@@ -25,3 +25,21 @@ For a 15-second deliverable, the watchdog checks the actual MP4 duration,
 1080x1920 dimensions, 30 fps, audio presence, scene distinction, repetition,
 and audio/video alignment. Any unavailable check must be reported as
 unverified rather than assumed successful.
+
+
+## Systematic Debugging
+
+A companion skill is available at
+`.agents/skills/systematic-debugging/SKILL.md`. Use it first when a defect
+appears: reproduce, gather evidence across pipeline boundaries, compare with a
+known-good case, test one root-cause hypothesis at a time, then add a regression
+test and verify the actual artifact. Agent Watchdog can then independently audit
+the fix and its completion evidence.
+
+Example invocation:
+- "Use systematic-debugging to investigate why the requested 15-second render is longer."
+- "After the fix, use agent-watchdog to audit the PR and MP4 evidence."
+
+Both are on-demand skills in a compatible agent environment, not always-on
+background services. Neither changes the production pipeline merely by being
+present in the repository.
