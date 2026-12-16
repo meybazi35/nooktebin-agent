@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 from pipeline import run_pipeline
+from unittest.mock import patch
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 
 BRIEF = {"topic": "امنیت دیجیتال", "takeaway": "بررسی دامنه", "duration_seconds": 30,
@@ -48,6 +49,27 @@ class AgentTests(unittest.TestCase):
         self.assertIn("yt-script", audit["upstream_agents_received"])
         self.assertEqual(seo["title_reference"], package["title_options"][0])
         self.assertIn("yt-script", seo["handoff_sources"])
+
+    def test_pipeline_reports_llm_disabled_without_api_key(self):
+        with patch('pipeline.is_enabled', return_value=False):
+            result = run_pipeline(BRIEF)
+        self.assertFalse(result['llm_enabled'])
+        self.assertNotIn('llm', result['outputs'][0])
+
+    def test_pipeline_calls_model_for_each_stage_when_enabled(self):
+        def fake_enhance(agent, topic, stage_input, draft):
+            revised = dict(draft)
+            revised['llm'] = {'enabled': True, 'model': 'test-model'}
+            revised['payload'] = dict(draft['payload'])
+            revised['payload']['model_reviewed'] = True
+            return revised
+
+        with patch('pipeline.is_enabled', return_value=True), patch('pipeline.enhance_draft', side_effect=fake_enhance) as mocked:
+            result = run_pipeline(BRIEF)
+        self.assertTrue(result['llm_enabled'])
+        self.assertEqual(mocked.call_count, 6)
+        self.assertTrue(all(item['payload']['model_reviewed'] for item in result['outputs']))
+        self.assertTrue(all(item['requires_human_review'] for item in result['outputs']))
 
     def test_missing_topic_is_rejected(self):
         with self.assertRaises(ValueError):
