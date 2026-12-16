@@ -1,8 +1,20 @@
-"""Six-agent Noktebin editorial pipeline with optional model-backed drafting."""
+"""Six-agent Noktebin editorial pipeline with optional search and model drafting."""
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import enhance_draft, is_enabled
+from search import search_topic, is_enabled as search_is_enabled
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
+
+
+def _merge_sources(user_sources, search_sources):
+    merged = []
+    seen = set()
+    for item in list(user_sources or []) + list(search_sources or []):
+        url = item if isinstance(item, str) else item.get("url") if isinstance(item, dict) else None
+        if isinstance(url, str) and url not in seen:
+            seen.add(url)
+            merged.append(item)
+    return merged
 
 
 def run_pipeline(brief):
@@ -15,6 +27,13 @@ def run_pipeline(brief):
     base = dict(brief)
     outputs = []
     llm_enabled = is_enabled()
+    search_enabled = search_is_enabled()
+    search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
+    search_sources = []
+    if search_enabled:
+        search_sources, search_metadata = search_topic(topic.strip())
+        base["sources"] = _merge_sources(base.get("sources", []), search_sources)
+
     stages = (
         ("yt-viral", run_viral),
         ("yt-script", run_script),
@@ -29,6 +48,10 @@ def run_pipeline(brief):
         result = runner(stage_input)
         if result.get("agent") != agent_name:
             raise RuntimeError(f"{agent_name} returned an unexpected agent identity")
+        if agent_name == "yt-viral":
+            result["payload"]["search_run"] = search_metadata
+            if search_enabled:
+                result["warnings"].append("نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند.")
         if llm_enabled:
             result = enhance_draft(agent_name, topic.strip(), stage_input, result)
         outputs.append(result)
@@ -40,7 +63,9 @@ def run_pipeline(brief):
         "agent_order": list(AGENT_ORDER),
         "handoff_mode": "sequential_full_output",
         "llm_enabled": llm_enabled,
+        "search_enabled": search_enabled,
+        "search_run": search_metadata,
         "outputs": outputs,
         "publication_approved": False,
-        "note": "در صورت تنظیم API، هر مرحله با مدل زبانی بازنویسی می‌شود؛ وب‌گردی زنده، اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
+        "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود؛ نتایج جست‌وجو نیازمند بازبینی انسانی‌اند. اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
     }
