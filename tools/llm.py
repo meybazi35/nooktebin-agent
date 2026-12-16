@@ -9,6 +9,8 @@ from urllib.error import HTTPError, URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
+from evidence import normalize_claims
+
 
 class LLMConfigurationError(RuntimeError):
     pass
@@ -96,11 +98,28 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
     if not isinstance(revised_payload, dict):
         raise LLMRequestError("LLM response payload must be a JSON object")
 
+    if agent == "yt-viral":
+        original_payload = draft.get("payload", {})
+        # Search results and source metadata are immutable evidence inputs.
+        revised_payload["source_register"] = original_payload.get("source_register", [])
+        if "search_run" in original_payload:
+            revised_payload["search_run"] = original_payload["search_run"]
+        try:
+            revised_payload["claim_ledger"], claim_warnings = normalize_claims(
+                revised_payload.get("claim_ledger", original_payload.get("claim_ledger", [])),
+                revised_payload["source_register"],
+            )
+        except ValueError:
+            raise LLMRequestError("LLM returned claims with invalid source references or fields") from None
+    else:
+        claim_warnings = []
+
     enhanced = dict(draft)
     enhanced["payload"] = revised_payload
     enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}
     enhanced["warnings"] = list(enhanced.get("warnings", []))
     enhanced["warnings"].append("پیش‌نویس با مدل زبانی بازنویسی شده و همچنان نیازمند راستی‌آزمایی انسانی است.")
+    enhanced["warnings"].extend(claim_warnings)
     enhanced["requires_human_review"] = True
     enhanced["status"] = "draft"
     return enhanced
