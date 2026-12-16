@@ -49,9 +49,13 @@ jobs:
           python -m compileall -q tools production-voice tests
           python -m unittest discover -s tests -v
 
-      - name: Create 15-second test brief
+      - name: Create 15-second test brief and run six agents
         env:
           TOPIC: ${{ inputs.topic || 'چطور تبلیغات هوش مصنوعی می‌توانند گمراه‌کننده باشند؟' }}
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_FREE_ONLY: "true"
         run: |
           python - <<'PY'
           import json, os
@@ -114,5 +118,6 @@ jobs:
       - name: Record human-review gate
         run: |
           echo "15-second MP4 generated for review only." >> "$GITHUB_STEP_SUMMARY"
+          echo "OmniRoute model drafting is optional and guarded to explicit free-route IDs only." >> "$GITHUB_STEP_SUMMARY"
           echo "No publishing or merge was performed." >> "$GITHUB_STEP_SUMMARY"
           echo "Synthetic music and SFX are prototype placeholders, not licensed production assets." >> "$GITHUB_STEP_SUMMARY"
