@@ -50,6 +50,7 @@ jobs:
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
           NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
           NOKTEBIN_LLM_FREE_ONLY: "true"
+          FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
         run: |
           python - <<'PY'
           import json,os
