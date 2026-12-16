@@ -49,6 +49,10 @@ class BuildProductionTests(unittest.TestCase):
         self.assertEqual(len(props["scenes"]), 3)
         self.assertEqual(props["scenes"][1]["start"], 4.5)
         self.assertEqual(props["scenes"][1]["end"], 33.75)
+        self.assertEqual(props["scenes"][1]["direction"]["cameraMove"], "parallax_drift")
+        self.assertEqual(props["scenes"][1]["direction"]["soundCue"], "subtle_data_tick")
+        self.assertEqual(props["soundNarrative"]["voiceTrack"], "Farid narration; primary foreground track")
+        self.assertTrue(any("complete MP4" in item for item in props["productionQc"]))
         self.assertIn("script_agent_did_not_supply_full_voiceover", props["reviewWarnings"])
         self.assertFalse(props["publicationApproved"])
 
@@ -67,6 +71,7 @@ class BuildProductionTests(unittest.TestCase):
         props = self.run_builder(data)
         self.assertTrue(props["narrationIsCompleteScript"])
         self.assertEqual(props["narrationText"], "متن کامل گویندگی آزمایشی.")
+        self.assertIn("actionEvent", props["scenes"][0]["direction"])
 
 
 if __name__ == "__main__":
