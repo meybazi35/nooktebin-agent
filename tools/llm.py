@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from evidence import normalize_claims
+from governance import load_agent_instructions
 
 
 class LLMConfigurationError(RuntimeError):
@@ -116,7 +117,7 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
 
     enhanced = dict(draft)
     enhanced["payload"] = revised_payload
-    enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}
+    enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}\n    enhanced["loaded_skills"] = loaded_skills
     enhanced["warnings"] = list(enhanced.get("warnings", []))
     enhanced["warnings"].append("پیش‌نویس با مدل زبانی بازنویسی شده و همچنان نیازمند راستی‌آزمایی انسانی است.")
     enhanced["warnings"].extend(claim_warnings)
