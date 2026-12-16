@@ -1,4 +1,4 @@
-"""Persian script structure agent."""
+"""Persian script structure agent with a complete, cautious narration draft."""
 from .common import envelope, require_text, source_list
 
 
@@ -19,22 +19,38 @@ def run(data):
     if not sources and isinstance(research_sources, list):
         sources = [item for item in research_sources if isinstance(item, dict) and item.get("url")]
 
-    warnings = ["متن زیر چارچوب سناریو است و باید با منابع واقعی تکمیل و بازبینی شود."]
+    final_takeaway = takeaway or "اگر شواهد کافی نداریم، صادقانه بگوییم هنوز پاسخ قطعی نداریم."
+    hook = f"امروز در نکته‌بین سراغ این پرسش می‌رویم: {topic}."
+    voiceover = " ".join([
+        hook,
+        "قبل از پذیرفتن هر ادعا، سه چیز را بررسی می‌کنیم: منبع اولیه چیست، شواهد قابل راستی‌آزمایی کدام‌اند، و چه شرط یا محدودیتی ممکن است از قلم افتاده باشد؟",
+        "اول، خود ادعا را از برداشت‌ها و تفسیرها جدا می‌کنیم.",
+        "بعد، تاریخ انتشار، اعتبار منبع و امکان بررسی مستقل اطلاعات را می‌سنجیم.",
+        "در قدم بعد، نتیجه را فقط به اندازه شواهد بیان می‌کنیم؛ نه بیشتر و نه با قطعیت ساختگی.",
+        final_takeaway,
+        "اگر مدرک کافی در دسترس نباشد، پاسخ درست این است که هنوز نمی‌دانیم. اینجا در نکته‌بین، قبل از بازنشر بررسی می‌کنیم."
+    ])
+
+    warnings = [
+        "این سناریو چارچوب تحلیلی است؛ جزئیات اختصاصی موضوع باید با منابع واقعی تکمیل شود.",
+        "هیچ ادعای واقعی بدون منبع تأییدشده برای انتشار آماده نیست."
+    ]
     if not sources:
-        warnings.append("منبعی ارائه نشده؛ هیچ ادعای factual را بدون بررسی منتشر نکنید.")
+        warnings.append("منبعی ارائه نشده؛ ادعاها و مثال‌های موضوعی باید پیش از انتشار بررسی شوند.")
     if research:
         warnings.append("این مرحله خروجی تحقیق yt-viral را دریافت کرده؛ منابع همچنان نیازمند بررسی انسانی‌اند.")
 
     return envelope("yt-script", topic, {
         "duration_seconds": duration,
-        "takeaway": takeaway or "پیام اصلی را پیش از نگارش نهایی مشخص کنید.",
-        "hook": f"تا حالا به این سؤال فکر کرده‌اید: {topic}؟",
+        "takeaway": final_takeaway,
+        "hook": hook,
+        "voiceover": voiceover,
         "beats": [
-            {"time": "0-10%", "purpose": "هوک و طرح پرسش"},
-            {"time": "10-30%", "purpose": "زمینه و توضیح مسئله"},
-            {"time": "30-75%", "purpose": "سه نکته اصلی با تفکیک واقعیت از تحلیل"},
-            {"time": "75-90%", "purpose": "جمع‌بندی و پاسخ"},
-            {"time": "90-100%", "purpose": "دعوت کوتاه به تعامل"}
+            {"time": "0-15%", "heading": "پرسش اصلی", "purpose": "نمایش پرسش اصلی موضوع", "caption": topic, "visual": "تیتر بزرگ و شکل سه‌بعدی پرسش"},
+            {"time": "15-38%", "heading": "منبع", "purpose": "تفکیک ادعا از منبع اولیه", "caption": "منبع اولیه کجاست؟", "visual": "سند و ذره‌بین"},
+            {"time": "38-65%", "heading": "شواهد", "purpose": "بررسی شواهد و امکان راستی‌آزمایی", "caption": "شواهد قابل بررسی", "visual": "نمودار و کارت‌های شواهد"},
+            {"time": "65-85%", "heading": "محدودیت‌ها", "purpose": "بررسی شرط‌ها و محدودیت‌های ادعا", "caption": "چه چیزی جا افتاده؟", "visual": "لایه‌های اطلاعاتی و علامت هشدار"},
+            {"time": "85-100%", "heading": "جمع‌بندی", "purpose": "بیان نتیجه متناسب با شواهد", "caption": final_takeaway, "visual": "جمع‌بندی مینیمال با نشان نکته‌بین"}
         ],
         "fact_check_queue": [s["url"] for s in sources],
         "research_handoff": {
