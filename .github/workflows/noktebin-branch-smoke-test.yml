@@ -1,0 +1,118 @@
+name: Noktebin 15s Branch Smoke Test
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/noktebin-branch-smoke-test.yml
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "موضوع تست"
+        required: true
+        default: "چطور تبلیغات هوش مصنوعی می‌توانند گمراه‌کننده باشند؟"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-15s-smoke-test
+  cancel-in-progress: false
+
+jobs:
+  render-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout isolated production feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/noktebin-production-integration
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production-studio/package.json
+
+      - name: Run unit tests and compile checks
+        run: |
+          python -m compileall -q tools production-voice tests
+          python -m unittest discover -s tests -v
+
+      - name: Create 15-second test brief
+        env:
+          TOPIC: ${{ inputs.topic || 'چطور تبلیغات هوش مصنوعی می‌توانند گمراه‌کننده باشند؟' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          brief = {
+            "topic": os.environ["TOPIC"],
+            "duration_seconds": 15,
+            "takeaway": "قبل از باور کردن وعده‌های بزرگ، محدودیت‌ها و شرایط واقعی را بررسی کن.",
+            "audience": "مخاطبان فارسی‌زبان نکته‌بین",
+            "sources": [],
+            "claims": [],
+            "keywords": [],
+            "metrics": {},
+            "posts_per_week": 2
+          }
+          with open("brief.json", "w", encoding="utf-8") as f:
+              json.dump(brief, f, ensure_ascii=False, indent=2)
+          PY
+          python tools/run_pipeline.py brief.json output.json
+          python tools/build_production.py output.json production-props.json
+
+      - name: Generate Persian narration with Farid
+        working-directory: production-voice
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location edge-tts
+          cp ../production-props.json /tmp/production-props.json
+          python - <<'PY'
+          import json
+          p = json.load(open("/tmp/production-props.json", encoding="utf-8"))
+          open("narration.txt", "w", encoding="utf-8").write(p["narrationText"])
+          PY
+          python tts.py
+
+      - name: Prepare renderer and audio layers
+        working-directory: production-studio
+        run: |
+          mkdir -p public/audio out
+          cp ../production-voice/narration.mp3 public/audio/farid-narration.mp3
+          cp ../production-props.json production-props.json
+          python scripts/create_production_audio.py
+          npm install --no-audit --no-fund
+          npm run typecheck
+
+      - name: Render 15-second vertical MP4
+        working-directory: production-studio
+        run: |
+          npx remotion render src/index.ts NoktebinProduction out/noktebin-test-15s.mp4 --props=production-props.json --duration-in-frames=450 --codec=h264 --crf=23 --concurrency=2
+
+      - name: Upload test video and production evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-15s-smoke-test
+          path: |
+            production-studio/out/noktebin-test-15s.mp4
+            production-studio/production-props.json
+            production-voice/narration.mp3
+            output.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Record human-review gate
+        run: |
+          echo "15-second MP4 generated for review only." >> "$GITHUB_STEP_SUMMARY"
+          echo "No publishing or merge was performed." >> "$GITHUB_STEP_SUMMARY"
+          echo "Synthetic music and SFX are prototype placeholders, not licensed production assets." >> "$GITHUB_STEP_SUMMARY"
