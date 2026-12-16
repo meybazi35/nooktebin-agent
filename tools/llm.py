@@ -48,6 +48,7 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
     if config is None:
         return draft
     api_key, model, base_url = config
+    agent_instructions, loaded_skills = load_agent_instructions(agent)
     system_prompt = (
         "You are one specialist in the Persian-language Noktebin editorial workflow. "
         "Return exactly one valid JSON object, with no markdown fences or commentary. "
@@ -59,6 +60,7 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
         "If evidence is missing, state uncertainty and add a verification item. "
         "Write naturally in Persian. Separate confirmed facts from analysis and hypotheses. "
         "For finance-related topics, provide general educational context only, not personal investment advice."
+        "\n\nMANDATORY SHARED AND ROLE INSTRUCTIONS:\n" + agent_instructions
     )
     user_prompt = {
         "agent": agent,
