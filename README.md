@@ -13,7 +13,7 @@ This repository is intentionally independent. It does not import, modify, or tri
 - `yt-audit` — analytics review framework
 - `yt-seo` — description, keywords, and hashtags
 
-The agents run through `tools/pipeline.py`. The `yt-viral` agent also validates supplied source metadata and links claims to source IDs; see [docs/RESEARCH_EVIDENCE.md](docs/RESEARCH_EVIDENCE.md). Optional model-backed drafting is available through an OpenAI-compatible endpoint; see [docs/LLM_SETUP.md](docs/LLM_SETUP.md) and [docs/AGENTS.md](docs/AGENTS.md).
+The agents run through `tools/pipeline.py`. The `yt-viral` agent validates supplied source metadata, links claims to source IDs, and can optionally collect live search results through Brave Search; see [docs/RESEARCH_EVIDENCE.md](docs/RESEARCH_EVIDENCE.md) and [docs/SEARCH_SETUP.md](docs/SEARCH_SETUP.md). Optional model-backed drafting is available through an OpenAI-compatible endpoint; see [docs/LLM_SETUP.md](docs/LLM_SETUP.md) and [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Quick start
 
@@ -26,7 +26,7 @@ python -m unittest discover -s tests -v
 
 ## Important limits
 
-Without an API key, this is an executable deterministic workflow engine. With `NOKTEBIN_LLM_API_KEY` and `NOKTEBIN_LLM_MODEL` configured, each agent can use an OpenAI-compatible model to improve its draft. Live web research, source credibility checks, YouTube Analytics, and automatic publishing are not included. Evidence validation checks structure and references only; it does not fetch or verify source content. No content is published automatically. Every output requires human review.
+Without an API key, this is an executable deterministic workflow engine. With `NOKTEBIN_LLM_API_KEY` and `NOKTEBIN_LLM_MODEL` configured, each agent can use an OpenAI-compatible model to improve its draft. Live web research is optional and requires a separate `NOKTEBIN_SEARCH_API_KEY`. Search results are unverified leads: the pipeline does not open pages, establish claim support, or assess source credibility. YouTube Analytics and automatic publishing are not included. No content is published automatically. Every output requires human review.
 
 ## Editorial and safety rules
 
