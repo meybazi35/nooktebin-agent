@@ -1,29 +1,20 @@
-"""Hook strategist: create distinct, evidence-safe openings before scriptwriting."""
+"""Hook strategist: force a specific audience problem and a visible open loop."""
 from .common import envelope, require_text
 
 def run(data):
-    topic = require_text(data, "topic")
-    audience = str(data.get("audience", "مخاطب فارسی‌زبان نکته‌بین")).strip()
-    takeaway = str(data.get("takeaway", "")).strip()
-    verified_surprise = str(data.get("verified_surprise", "")).strip()
-    audience_problem = str(data.get("audience_problem", "")).strip()
-    core = verified_surprise or audience_problem or takeaway or topic
-    options = [
-        {"id":"H1","type":"پیامد مستقیم","text":f"اگر درباره «{topic}» اشتباه برداشت کرده باشیم، چه چیزی را از دست می‌دهیم؟","visual":"شروع با یک تضاد تصویری واضح و مکث کوتاه","purpose":"ایجاد ارتباط با پیامد موضوع بدون ادعای ساختگی"},
-        {"id":"H2","type":"شکستن تصور رایج","text":f"قبل از اینکه «{topic}» را باور کنی، این یک نکته را بررسی کن.","visual":"نمای نزدیک از یک ادعا؛ سپس توقف و آشکارشدن شرط پنهان","purpose":"دعوت به بررسی به‌جای وعده هیجانی"},
-        {"id":"H3","type":"جزئیات غافلگیرکننده","text":f"نکته مهم درباره «{topic}» شاید همان چیزی باشد که معمولاً نادیده می‌گیریم: {core}","visual":"نمای جزئیات با حرکت سریع دوربین به سمت بخش مهم","purpose":"ساخت کنجکاوی بر پایه اطلاعات ورودی"},
-        {"id":"H4","type":"چالش سریع","text":f"در چند ثانیه مشخص کنیم کدام بخش «{topic}» واقعیت است و کدام فقط برداشت.","visual":"دو قاب متضاد که به یک قاب بررسی شواهد تبدیل می‌شوند","purpose":"تعریف یک مأموریت روشن برای مخاطب"},
-        {"id":"H5","type":"سؤال باز","text":f"یک سؤال ساده درباره «{topic}» هست که جوابش می‌تواند برداشت ما را عوض کند؛ آن سؤال چیست؟","visual":"شروع با سؤال روی تصویر و reveal تدریجی نشانه‌ها","purpose":"بازکردن حلقه کنجکاوی بدون لو دادن نتیجه"},
-    ]
-    # The agent does not fabricate performance scores. Human/model selection is explicit.
-    preferred = "H3" if verified_surprise else ("H1" if audience_problem else "H2")
-    chosen = next(item for item in options if item["id"] == preferred)
-    return envelope("yt-hook", topic, {
-        "audience": audience,
-        "creative_brief": {"verified_surprise": verified_surprise or None, "audience_problem": audience_problem or None},
-        "hook_options": options,
-        "selected_hook": chosen,
-        "selection_status": "provisional_rule_based_needs_editorial_review",
-        "evaluation_rubric": ["وضوح در ۲ ثانیه اول", "ارتباط مستقیم با نیاز مخاطب", "کنجکاوی بدون ابهام", "وعده‌ای که ویدئو واقعاً پاسخ می‌دهد", "عدم طرح ادعای بی‌منبع"],
-        "rejection_rule": "اگر هوک در آزمون وضوح، ارتباط، صداقت یا قابلیت پاسخ‌گویی رد شود، سناریو وارد مرحله نگارش نمی‌شود."
-    }, ["هوک‌ها نسخه اولیه‌اند؛ امتیاز عملکرد یا نرخ نگهداشت بدون داده واقعی اعلام نمی‌شود."])
+    topic=require_text(data,"topic")
+    audience=str(data.get("audience","مخاطب فارسی‌زبان نکته‌بین")).strip()
+    problem=str(data.get("audience_problem","")).strip()
+    claim=str(data.get("specific_claim",data.get("claim",""))).strip()
+    surprise=str(data.get("verified_surprise","")).strip()
+    consequence=str(data.get("consequence","")).strip()
+    if claim and consequence:
+        chosen={"id":"H1","type":"ادعا و پیامد","text":f"این وعده را دیدی: «{claim}»؟ سؤال مهم این است: {consequence}","visual":"ادعا تمام صفحه؛ واژه کلیدی با ضربه بصری جدا می‌شود و علامت سؤال وارد قاب می‌شود."}
+    elif surprise:
+        chosen={"id":"H2","type":"جزئیات مستند","text":f"این جزئیات را از دست نده: {surprise}","visual":"نمای بسیار نزدیک جزئیات واقعی؛ عقب‌کشیدن سریع برای آشکارشدن زمینه."}
+    elif problem:
+        chosen={"id":"H3","type":"مسئله مخاطب","text":f"{problem}؟ قبل از اینکه تصمیم بگیری، این نکته را ببین.","visual":"نمایش یک انتخاب واقعی و دو مسیر متضاد؛ توقف روی نقطه تصمیم."}
+    else:
+        chosen={"id":"H4","type":"سؤال مشخص","text":f"درباره «{topic}» یک سؤال تعیین‌کننده داریم: دقیقاً چه چیزی را باید بررسی کنیم؟","visual":"سؤال بزرگ و تمام‌صفحه؛ سه کلمه کلیدی با کات‌های سریع وارد قاب می‌شوند."}
+    alternatives=[{"id":"A1","text":f"اگر «{topic}» را همین‌طور که تبلیغ می‌شود بپذیریم، چه چیزی را هنوز بررسی نکرده‌ایم؟","style":"شکستن تصور"},{"id":"A2","text":"یک ادعا، یک منبع، یک تصمیم: کدام بخش واقعاً قابل اثبات است؟","style":"چالش سه‌مرحله‌ای"},{"id":"A3","text":f"قبل از انتخاب درباره «{topic}»، این سؤال را بی‌جواب نگذار.","style":"ریسک تصمیم"}]
+    return envelope("yt-hook",topic,{"audience":audience,"selected_hook":chosen,"hook_options":[chosen]+alternatives,"selection_status":"problem_led_hook_requires_editorial_review","hook_visual_plan":chosen["visual"],"must_change_from_previous":"No generic intro, no floating abstract shapes, no logo-first opening.","evaluation_rubric":["موضوع یا مسئله در دو ثانیه اول روشن باشد","یک سؤال باز مشخص بسازد","وعده ویدئو در پایان پاسخ داده شود","هیچ واقعیت یا عدد بی‌منبعی نسازد"]},["اگر ادعای دقیق یا پیامد مستند به ورودی داده نشود، هوک پرسشی می‌ماند و نباید ادعای ساختگی بسازد."])
