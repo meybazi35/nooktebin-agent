@@ -15,6 +15,10 @@ This repository is intentionally independent. It does not import, modify, or tri
 
 The agents run through `tools/pipeline.py`. The `yt-viral` agent validates supplied source metadata, links claims to source IDs, and can optionally collect live search results through Brave Search; see [docs/RESEARCH_EVIDENCE.md](docs/RESEARCH_EVIDENCE.md) and [docs/SEARCH_SETUP.md](docs/SEARCH_SETUP.md). Optional model-backed drafting is available through an OpenAI-compatible endpoint; see [docs/LLM_SETUP.md](docs/LLM_SETUP.md) and [docs/AGENTS.md](docs/AGENTS.md).
 
+## Run from a phone
+
+A manual GitHub Actions workflow is available for running the six-agent pipeline without a local computer. Follow [docs/PHONE_RUN.md](docs/PHONE_RUN.md) to configure optional secrets and start a run from the Actions tab.
+
 ## Quick start
 
 Requires Python 3.11+; no third-party packages:
