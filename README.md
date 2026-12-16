@@ -13,7 +13,7 @@ This repository is intentionally independent. It does not import, modify, or tri
 - `yt-audit` — analytics review framework
 - `yt-seo` — description, keywords, and hashtags
 
-The agents run through `tools/pipeline.py`. See [docs/AGENTS.md](docs/AGENTS.md) for capabilities and setup.
+The agents run through `tools/pipeline.py`. Optional model-backed drafting is available through an OpenAI-compatible endpoint; see [docs/LLM_SETUP.md](docs/LLM_SETUP.md) and [docs/AGENTS.md](docs/AGENTS.md).
 
 ## Quick start
 
@@ -26,7 +26,7 @@ python -m unittest discover -s tests -v
 
 ## Important limits
 
-This release is an executable, deterministic workflow engine that validates a brief and generates structured starter drafts. It is not yet connected to an LLM, live web research, YouTube Analytics, or automatic publishing. No content is published automatically. Every output requires human review.
+Without an API key, this is an executable deterministic workflow engine. With `NOKTEBIN_LLM_API_KEY` and `NOKTEBIN_LLM_MODEL` configured, each agent can use an OpenAI-compatible model to improve its draft. Live web research, YouTube Analytics, and automatic publishing are not included. No content is published automatically. Every output requires human review.
 
 ## Editorial and safety rules
 
