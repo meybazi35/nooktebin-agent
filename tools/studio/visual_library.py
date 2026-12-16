@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 VISUAL_CATEGORIES = [
-    {"key":"characters","kind":"image","query":"character design reference sheet turnaround expressions poses","purpose":"Reusable character identity, proportions, palette and pose references"},
-    {"key":"environments","kind":"image","query":"motion graphics environment background scene","purpose":"Scene-specific backgrounds and environment plates"},
-    {"key":"vfx","kind":"motion_template","query":"motion graphics visual effects particles glow energy transitions","purpose":"Reusable transitions, particles, light, smoke and impact effects"},
-    {"key":"typography","kind":"font","query":"Persian Latin typography font","purpose":"Licensed Persian and Latin font families and font pairing"},
-    {"key":"audio","kind":"audio","query":"sound effects music motion graphics","purpose":"Licensed sound effects, ambience and music"},
+    {"key":"characters","kind":"image","query":"character","purpose":"Reusable character identity, proportions, palette and pose references"},
+    {"key":"environments","kind":"image","query":"environment","purpose":"Scene-specific backgrounds and environment plates"},
+    {"key":"vfx","kind":"motion_template","query":"visual effects","purpose":"Reusable transitions, particles, light, smoke and impact effects"},
+    {"key":"typography","kind":"font","query":"font","purpose":"Licensed Persian and Latin font families and font pairing"},
+    {"key":"audio","kind":"audio","query":"audio","purpose":"Licensed sound effects, ambience and music"},
 ]
 
 def build_visual_library_plan(store, project_id, topic, limit_per_category=8):
