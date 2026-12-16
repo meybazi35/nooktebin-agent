@@ -9,8 +9,10 @@
 - [x] Added command-line runner and example JSON brief.
 - [x] Added standard-library tests for each agent, pipeline ordering, validation, and CLI.
 - [ ] Verify the new GitHub Actions run after this implementation commit.
-- [ ] Add live web research and model-backed reasoning behind the existing interfaces.
+- [x] Add an optional provider-neutral OpenAI-compatible LLM adapter behind the existing pipeline interfaces.
+- [ ] Configure a real provider and run a controlled end-to-end model test.
+- [ ] Add live web research and source verification behind the existing interfaces.
 - [ ] Add real YouTube Analytics integration (requires explicit setup and permissions).
 
 ## Capability boundary
-The current six agents are executable deterministic workflow agents. They create structured drafts and hand off a shared brief; they are not yet autonomous LLM agents and do not fetch live trends, call paid models, read channel analytics, or publish. Human review is required for every output.
+Without provider credentials, the six agents remain deterministic. With the optional adapter configured, each stage makes a model request and receives prior-stage outputs. No provider is configured in the repository; live web research, channel analytics, and publishing are still unavailable. Human review is required for every output.
