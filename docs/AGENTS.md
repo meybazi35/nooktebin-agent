@@ -3,11 +3,15 @@
 The six selected roles are implemented as separate Python modules under `tools/agents/`:
 
 1. `yt-viral`: turns a topic and supplied sources into a research brief. It does not claim to measure live virality.
-2. `yt-script`: creates a Persian script structure, hook, timing beats, and fact-check queue.
-3. `yt-package`: drafts title and thumbnail directions.
-4. `yt-plan`: proposes a publishing cadence and production order.
-5. `yt-audit`: organizes supplied analytics and proposes review questions; it never invents metrics.
-6. `yt-seo`: drafts descriptions, keywords, and hashtags.
+2. `yt-script`: consumes the research brief and creates a Persian script structure, hook, timing beats, and fact-check queue.
+3. `yt-package`: consumes the script hook and duration to draft title and thumbnail directions.
+4. `yt-plan`: consumes script and packaging outputs to propose a publishing cadence and production order.
+5. `yt-audit`: receives the prior stage outputs plus supplied analytics and proposes review questions; it never invents metrics.
+6. `yt-seo`: consumes script and packaging outputs to draft descriptions, keywords, and hashtags.
+
+## Sequential handoff
+
+The pipeline now passes each complete, reviewable agent envelope to every subsequent stage under `upstream`. Agents explicitly read the relevant prior payloads; the output records handoff metadata so tests can verify that the chain is working.
 
 ## Run locally
 
@@ -22,4 +26,4 @@ Run from the repository root. Each output is a draft and has `requires_human_rev
 
 ## Important capability boundary
 
-This first executable release is a deterministic workflow engine, not six autonomous LLMs. It validates briefs and produces structured starter drafts without a paid API, live web research, YouTube Analytics connection, or publishing credentials. Real model-backed reasoning and source retrieval can be integrated later behind the same agent interfaces. Human approval remains mandatory.
+This release is a deterministic workflow engine with explicit sequential data handoffs, not six autonomous LLMs. It validates briefs and produces structured starter drafts without a paid API, live web research, YouTube Analytics connection, or publishing credentials. Real model-backed reasoning and source retrieval can be integrated later behind the same agent interfaces. Human approval remains mandatory.
