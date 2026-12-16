@@ -75,3 +75,14 @@ human approval controls, accessibility, and consistent visual design.
 This skill does not change video rendering or the production pipeline. It is
 invoked on demand in a compatible agent environment and does not create a
 dashboard automatically.
+
+
+## Read the Damn Docs
+
+A documentation-first skill is available at
+`.agents/skills/read-the-damn-docs/SKILL.md`. It requires agents to identify
+the exact dependency version, consult authoritative version-matched docs, map
+documented behavior to the code, and verify changes with focused tests.
+
+Use it before implementing unfamiliar APIs or changing dependency-specific
+behavior. It does not add a dependency or change the production pipeline.
