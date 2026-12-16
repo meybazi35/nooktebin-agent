@@ -18,12 +18,17 @@ BRIEF = {"topic": "امنیت دیجیتال", "takeaway": "بررسی دامن�
 
 
 class AgentTests(unittest.TestCase):
-    def test_six_agents_return_named_reviewable_drafts(self):
-        funcs = [run_viral, run_hook, run_script, run_director, run_editor, run_package, run_plan, run_audit, run_seo]
+    def test_nine_agents_return_named_reviewable_drafts(self):
+        viral = run_viral(BRIEF)
+        hook = run_hook(BRIEF)
+        script = run_script({**BRIEF, "upstream": {"yt-viral": viral, "yt-hook": hook}})
+        director = run_director({**BRIEF, "upstream": {"yt-script": script}})
+        editor = run_editor({**BRIEF, "upstream": {"yt-script": script, "yt-director": director}})
+        funcs = [run_viral, run_hook, run_package, run_plan, run_audit, run_seo]
+        results = [viral, hook, script, director, editor] + [fn(BRIEF) for fn in funcs[2:]]
         expected = ["yt-viral", "yt-hook", "yt-script", "yt-director", "yt-editor", "yt-package", "yt-plan", "yt-audit", "yt-seo"]
-        for fn, name in zip(funcs, expected):
+        for result, name in zip(results, expected):
             with self.subTest(agent=name):
-                result = fn(BRIEF)
                 self.assertEqual(result["agent"], name)
                 self.assertEqual(result["status"], "draft")
                 self.assertTrue(result["requires_human_review"])
