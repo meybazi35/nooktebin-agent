@@ -114,7 +114,7 @@ def main():
         "reviewWarnings": list(dict.fromkeys(warnings)),
         "agentOutputs": data.get("outputs", []),
     }
-    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(
         f"Prepared {len(scenes)} scenes / {duration}s; "
         f"narration chars={len(narration)}; complete_script={complete}"
