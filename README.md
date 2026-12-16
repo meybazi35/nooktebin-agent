@@ -19,6 +19,10 @@ The agents run through `tools/pipeline.py`. The `yt-viral` agent validates suppl
 
 A manual GitHub Actions workflow is available for running the six-agent pipeline without a local computer. Follow [docs/PHONE_RUN.md](docs/PHONE_RUN.md) to configure optional secrets and start a run from the Actions tab.
 
+## Security and encrypted outputs
+
+API keys are supplied through GitHub Actions Secrets and are never committed to source files. The phone workflow encrypts `output.json` and `brief.json` before upload and publishes only encrypted artifacts. Configure `NOKTEBIN_ARTIFACT_ENCRYPTION_KEY` once as a repository secret; see [docs/ENCRYPTED_ARTIFACTS.md](docs/ENCRYPTED_ARTIFACTS.md). Local plaintext outputs and common key files are excluded by `.gitignore`.
+
 ## Quick start
 
 Requires Python 3.11+; no third-party packages:
