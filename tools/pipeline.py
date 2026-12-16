@@ -2,6 +2,7 @@
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import enhance_draft, is_enabled
 from search import search_topic, is_enabled as search_is_enabled
+from governance import load_agent_instructions, validate_agent_envelope
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
 
@@ -42,7 +43,9 @@ def run_pipeline(brief):
         ("yt-audit", run_audit),
         ("yt-seo", run_seo),
     )
+    governance_records = []
     for agent_name, runner in stages:
+        _, loaded_skills = load_agent_instructions(agent_name)
         stage_input = dict(base)
         stage_input["upstream"] = {item["agent"]: item for item in outputs}
         result = runner(stage_input)
@@ -54,6 +57,10 @@ def run_pipeline(brief):
                 result["warnings"].append("نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند.")
         if llm_enabled:
             result = enhance_draft(agent_name, topic.strip(), stage_input, result)
+        gate = validate_agent_envelope(agent_name, result)
+        result["loaded_skills"] = loaded_skills
+        result["governance"] = gate
+        governance_records.append(gate)
         outputs.append(result)
 
     return {
@@ -62,6 +69,9 @@ def run_pipeline(brief):
         "pipeline_status": "draft_ready_for_human_review",
         "agent_order": list(AGENT_ORDER),
         "handoff_mode": "sequential_full_output",
+        "governance_status": "passed",
+        "governance_agents_checked": len(governance_records),
+        "mandatory_skills": ["systematic-debugging", "agent-watchdog", "verification-before-completion"],
         "llm_enabled": llm_enabled,
         "search_enabled": search_enabled,
         "search_run": search_metadata,
