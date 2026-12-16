@@ -103,6 +103,12 @@ jobs:
         run: |
           npx remotion render src/index.ts NoktebinProduction out/noktebin-test-15s.mp4 --props=production-props.json --duration-in-frames=450 --codec=h264 --crf=23 --concurrency=2
 
+      - name: Install FFmpeg for MP4 validation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -version
+
       - name: Verify actual MP4 duration and stream properties
         working-directory: production-studio
         run: |
