@@ -1,0 +1,32 @@
+name: Extract visual asset studio archive
+
+on:
+  push:
+    branches:
+      - temp/extract-visual-asset-studio
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract archive
+        run: |
+          test -f "MeelliToon-Visual-Asset-Studio.zip"
+          mkdir -p extracted
+          unzip -q "MeelliToon-Visual-Asset-Studio.zip" -d extracted
+          find extracted -maxdepth 4 -type f | sort > extracted-file-list.txt
+          cat extracted-file-list.txt
+      - name: Package extracted files
+        run: zip -qr visual-asset-studio-extracted.zip extracted extracted-file-list.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-asset-studio-extracted
+          path: |
+            visual-asset-studio-extracted.zip
+            extracted-file-list.txt
+          retention-days: 2
