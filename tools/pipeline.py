@@ -1,9 +1,19 @@
-"""Six-agent Noktebin editorial pipeline with optional search and model drafting."""
+"""Six-agent Noktebin editorial pipeline with fail-closed task skill loading."""
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import enhance_draft, is_enabled
 from search import search_topic, is_enabled as search_is_enabled
+from governance import load_agent_instructions, validate_agent_envelope
+from skill_registry import load_task_skills
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
+TASK_PROFILE_BY_AGENT = {
+    "yt-viral": "research",
+    "yt-script": "editorial",
+    "yt-package": "editorial",
+    "yt-plan": "editorial",
+    "yt-audit": "editorial",
+    "yt-seo": "editorial",
+}
 
 
 def _merge_sources(user_sources, search_sources):
@@ -42,7 +52,14 @@ def run_pipeline(brief):
         ("yt-audit", run_audit),
         ("yt-seo", run_seo),
     )
+    governance_records = []
+    skill_trace = []
     for agent_name, runner in stages:
+        # Required task skills are loaded at runtime. Missing or malformed files
+        # raise SkillRegistryError and stop the pipeline before this stage runs.
+        task_profile = TASK_PROFILE_BY_AGENT[agent_name]
+        task_skill_records, task_skill_instructions = load_task_skills(task_profile)
+        _, legacy_loaded_skills = load_agent_instructions(agent_name)
         stage_input = dict(base)
         stage_input["upstream"] = {item["agent"]: item for item in outputs}
         result = runner(stage_input)
@@ -53,7 +70,22 @@ def run_pipeline(brief):
             if search_enabled:
                 result["warnings"].append("نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند.")
         if llm_enabled:
-            result = enhance_draft(agent_name, topic.strip(), stage_input, result)
+            result = enhance_draft(
+                agent_name, topic.strip(), stage_input, result,
+                task_skill_instructions=task_skill_instructions,
+                task_skill_records=task_skill_records,
+            )
+        gate = validate_agent_envelope(agent_name, result)
+        result["loaded_skills"] = legacy_loaded_skills
+        result["task_skill_profile"] = task_profile
+        result["task_skill_trace"] = task_skill_records
+        result["governance"] = gate
+        skill_trace.append({
+            "agent": agent_name,
+            "profile": task_profile,
+            "loaded_skill_ids": [item["skill_id"] for item in task_skill_records],
+        })
+        governance_records.append(gate)
         outputs.append(result)
 
     return {
@@ -62,10 +94,14 @@ def run_pipeline(brief):
         "pipeline_status": "draft_ready_for_human_review",
         "agent_order": list(AGENT_ORDER),
         "handoff_mode": "sequential_full_output",
+        "governance_status": "passed",
+        "governance_agents_checked": len(governance_records),
+        "mandatory_skills": ["systematic-debugging", "agent-watchdog", "verification-before-completion"],
+        "task_skill_trace": skill_trace,
         "llm_enabled": llm_enabled,
         "search_enabled": search_enabled,
         "search_run": search_metadata,
         "outputs": outputs,
         "publication_approved": False,
-        "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود؛ نتایج جست‌وجو نیازمند بازبینی انسانی‌اند. اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
+        "note": "مهارت‌های پروفایل هر مرحله در زمان اجرا بارگذاری و اثرانگشت آن‌ها ثبت می‌شود. جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود؛ نتایج جست‌وجو نیازمند بازبینی انسانی‌اند. اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
     }

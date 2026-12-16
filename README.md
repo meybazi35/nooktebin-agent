@@ -48,3 +48,8 @@ Without an API key, this is an executable deterministic workflow engine. With `N
 ## Repository isolation
 
 All work stays inside this repository. No cross-repository workflows or permissions are used.
+
+
+## Shared agent governance (draft)
+
+The `AGENTS.md` contract and `tools/governance.py` apply shared rules and mandatory QA skill gates to the six editorial agents. Each stage records loaded skills, validates its output envelope, and retains human approval as a hard gate. See draft PR #5 for implementation and verification status.

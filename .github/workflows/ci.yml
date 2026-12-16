@@ -2,7 +2,7 @@ name: Validate Nooktebin Agent
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/noktebin-unified-agent-governance, feature/noktebin-skill-enforcement-v1]
   pull_request:
     branches: [main]
   workflow_dispatch:

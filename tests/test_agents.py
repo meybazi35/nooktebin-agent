@@ -11,6 +11,7 @@ from pipeline import run_pipeline
 from unittest.mock import patch, Mock
 import llm
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
+from skill_registry import SkillRegistryError
 
 BRIEF = {"topic": "امنیت دیجیتال", "takeaway": "بررسی دامنه", "duration_seconds": 30,
          "posts_per_week": 2, "sources": [{"url": "https://example.com/security"}],
@@ -34,6 +35,16 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result["agent_order"], ["yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo"])
         self.assertEqual(result["handoff_mode"], "sequential_full_output")
         self.assertFalse(result["publication_approved"])
+        self.assertEqual(len(result["task_skill_trace"]), 6)
+        self.assertEqual(result["task_skill_trace"][0]["profile"], "research")
+        self.assertIn("research-source-verification", result["task_skill_trace"][0]["loaded_skill_ids"])
+        self.assertEqual(result["task_skill_trace"][1]["profile"], "editorial")
+        self.assertTrue(all(item["task_skill_trace"] for item in result["outputs"]))
+
+    def test_pipeline_fails_closed_when_required_task_skill_is_missing(self):
+        with patch("pipeline.load_task_skills", side_effect=SkillRegistryError("missing required skill")):
+            with self.assertRaises(SkillRegistryError):
+                run_pipeline(BRIEF)
 
     def test_pipeline_handoffs_are_consumed_by_downstream_agents(self):
         result = run_pipeline(BRIEF)
@@ -87,7 +98,7 @@ class AgentTests(unittest.TestCase):
         self.assertNotIn('llm', result['outputs'][0])
 
     def test_pipeline_calls_model_for_each_stage_when_enabled(self):
-        def fake_enhance(agent, topic, stage_input, draft):
+        def fake_enhance(agent, topic, stage_input, draft, **kwargs):
             revised = dict(draft)
             revised['llm'] = {'enabled': True, 'model': 'test-model'}
             revised['payload'] = dict(draft['payload'])

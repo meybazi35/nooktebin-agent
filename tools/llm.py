@@ -10,6 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 from evidence import normalize_claims
+from governance import load_agent_instructions
 
 
 class LLMConfigurationError(RuntimeError):
@@ -41,12 +42,15 @@ def _configuration():
     return api_key, model, base_url
 
 
-def enhance_draft(agent, topic, stage_input, draft, timeout=60):
+def enhance_draft(agent, topic, stage_input, draft, timeout=60,
+                  task_skill_instructions=None, task_skill_records=None):
     """Ask a configured compatible model to improve only the draft payload."""
     config = _configuration()
     if config is None:
         return draft
     api_key, model, base_url = config
+    agent_instructions, legacy_loaded_skills = load_agent_instructions(agent)
+    task_skill_instructions = task_skill_instructions or ""
     system_prompt = (
         "You are one specialist in the Persian-language Noktebin editorial workflow. "
         "Return exactly one valid JSON object, with no markdown fences or commentary. "
@@ -58,6 +62,8 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
         "If evidence is missing, state uncertainty and add a verification item. "
         "Write naturally in Persian. Separate confirmed facts from analysis and hypotheses. "
         "For finance-related topics, provide general educational context only, not personal investment advice."
+        "\n\nMANDATORY SHARED AND ROLE INSTRUCTIONS:\n" + agent_instructions
+        + "\n\nMANDATORY TASK-PROFILE SKILLS (loaded by the runtime):\n" + task_skill_instructions
     )
     user_prompt = {
         "agent": agent,
@@ -100,7 +106,6 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
 
     if agent == "yt-viral":
         original_payload = draft.get("payload", {})
-        # Search results and source metadata are immutable evidence inputs.
         revised_payload["source_register"] = original_payload.get("source_register", [])
         if "search_run" in original_payload:
             revised_payload["search_run"] = original_payload["search_run"]
@@ -117,6 +122,8 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
     enhanced = dict(draft)
     enhanced["payload"] = revised_payload
     enhanced["llm"] = {"enabled": True, "model": model, "provider_mode": "openai-compatible"}
+    enhanced["loaded_skills"] = legacy_loaded_skills
+    enhanced["task_skill_trace"] = task_skill_records or []
     enhanced["warnings"] = list(enhanced.get("warnings", []))
     enhanced["warnings"].append("پیش‌نویس با مدل زبانی بازنویسی شده و همچنان نیازمند راستی‌آزمایی انسانی است.")
     enhanced["warnings"].extend(claim_warnings)
