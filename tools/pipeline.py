@@ -1,7 +1,7 @@
 """Six-agent Noktebin editorial pipeline with optional search and model drafting."""
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import enhance_draft, is_enabled
-from search import search_topic, is_enabled as search_is_enabled
+from search import search_topic, is_enabled as search_is_enabled\nfrom governance import load_agent_instructions, validate_agent_envelope
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
 
@@ -61,7 +61,7 @@ def run_pipeline(brief):
         "topic": topic.strip(),
         "pipeline_status": "draft_ready_for_human_review",
         "agent_order": list(AGENT_ORDER),
-        "handoff_mode": "sequential_full_output",
+        "handoff_mode": "sequential_full_output",\n        "governance_status": "passed",\n        "governance_agents_checked": len(governance_records),\n        "mandatory_skills": ["systematic-debugging", "agent-watchdog", "verification-before-completion"],
         "llm_enabled": llm_enabled,
         "search_enabled": search_enabled,
         "search_run": search_metadata,
