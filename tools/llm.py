@@ -60,10 +60,7 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
         "If evidence is missing, state uncertainty and add a verification item. "
         "Write naturally in Persian. Separate confirmed facts from analysis and hypotheses. "
         "For finance-related topics, provide general educational context only, not personal investment advice."
-        "
-
-MANDATORY SHARED AND ROLE INSTRUCTIONS:
-" + agent_instructions
+        "\n\nMANDATORY SHARED AND ROLE INSTRUCTIONS:\n" + agent_instructions
     )
     user_prompt = {
         "agent": agent,
