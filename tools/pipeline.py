@@ -1,7 +1,7 @@
 """Six-agent Noktebin pipeline with automatic external-to-offline fallback."""
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import (
-    enhance_draft, is_enabled as llm_is_enabled,
+    enhance_draft, is_enabled,
     LLMConfigurationError, LLMRequestError,
 )
 from search import (
@@ -43,7 +43,7 @@ def run_pipeline(brief):
 
     base = dict(brief)
     outputs = []
-    llm_configured = llm_is_enabled()
+    llm_configured = is_enabled()
     search_configured = search_is_enabled()
     llm_active = llm_configured
     search_active = search_configured
