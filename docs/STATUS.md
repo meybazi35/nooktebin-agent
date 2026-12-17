@@ -10,9 +10,10 @@
 - [x] Added optional provider-neutral OpenAI-compatible LLM adapter.
 - [x] Added optional Brave Search adapter; live search remains disabled until configured.
 - [x] Added provenance-aware resource storage and approval states.
-- [x] Added fail-closed production-room coordinator: research handoff -> 13 specialist turns -> one editor-in-chief synthesis -> human approval draft.
-- [x] Added tests for explicit external-usage opt-in, live-search gate, 13-role discussion, final synthesis validation, and no automatic publication.
-- [ ] Verify the production-room coordinator in CI.
+- [x] Added fail-closed production-room coordinator: research handoff -> 26 specialist turns across two rounds -> one editor-in-chief synthesis -> human approval draft.
+- [x] Added tests for explicit external-usage opt-in, live-search gate, 13-role, two-round discussion, final synthesis validation, and no automatic publication.
+- [x] Verify the production-room coordinator and two-round studio integration in CI.
+- [x] Add an explicit evidence handoff summary separating structural checks from factual verification.
 - [ ] Confirm a genuinely free/zero-billing search and model route before any live run.
 - [ ] Run one controlled end-to-end live research + studio test after cost and quota confirmation.
 - [ ] Extend the shared orchestration contract to MeelliToon with its own roles, creative rules, assets, and production pipeline.
@@ -22,4 +23,4 @@
 - [ ] Add real platform analytics integration only with explicit permissions.
 
 ## Capability boundary
-The production-room coordinator is code, not proof of a completed live production run. It is scoped to Noktebin in this first iteration. It requires explicit `NOKTEBIN_ALLOW_EXTERNAL_USAGE=true`, a configured live search provider, and a configured model provider. A full run may make up to 33 model calls (6 research, 26 specialist discussion turns, 1 synthesis) plus web search; costs and quotas depend on the configured services. No live run has been started by this change. The 13-role room does not by itself prove a factual claim or that a topic is trending. Search snippets and sources still need review. The coordinator produces a draft for human approval only; it cannot approve publication, upload, or publish a video. MeelliToon routing and the video-rendering studio are subsequent integration stages.
+The production-room coordinator is code, not proof of a completed live production run. It is scoped to Noktebin in this first iteration. It requires explicit `NOKTEBIN_ALLOW_EXTERNAL_USAGE=true`, a configured live search provider, and a configured model provider. A full run may make up to 33 model calls (6 research, 26 specialist discussion turns, 1 synthesis) plus web search; costs and quotas depend on the configured services. No live run has been started by this change. The 13-role room does not by itself prove a factual claim or that a topic is trending. The handoff reports source and claim review counts, but search snippets and sources still need substantive review. The coordinator produces a draft for human approval only; it cannot approve publication, upload, or publish a video. MeelliToon routing and the video-rendering studio are subsequent integration stages.
