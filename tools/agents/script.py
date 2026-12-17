@@ -34,8 +34,8 @@ def run(data):
         hook = "اگه یه ویدئو همه‌جا پخش شد، یعنی حتماً درسته؟"
         script_text = [
             {"time": "0-3s", "dialogue": hook, "purpose": "هوک پرسشی"},
-            {"time": "3-7s", "dialogue": "صبر کن! قبل از باور یا بازنشر، یک لحظه بررسی کن.", "purpose": "هوک میانی و ایجاد مکث"},
-            {"time": "7-10s", "dialogue": "نکته‌بین؛ برای نگاه دقیق‌تر به چیزهایی که می‌بینی.", "purpose": "معرفی ارزش صفحه"},
+            {"time": "3-7s", "dialogue": "قبل از باورش، مکث کن و بررسی کن.", "purpose": "هوک میانی و ایجاد مکث"},
+            {"time": "7-10s", "dialogue": "نکته‌بین؛ جایی برای نگاه دقیق‌تر.", "purpose": "معرفی ارزش صفحه"},
             {"time": "10-12s", "dialogue": "نکته‌بین رو دنبال کن.", "purpose": "دعوت روشن به دنبال‌کردن"}
         ]
         shots = [
@@ -63,7 +63,7 @@ def run(data):
         "hook": hook,
         "script_text": script_text,
         "shot_list": shots,
-        "mid_video_hook": "صبر کن! قبل از باور یا بازنشر، یک لحظه بررسی کن." if is_noktebin_promo else None,
+        "mid_video_hook": "قبل از باورش، مکث کن و بررسی کن." if is_noktebin_promo else None,
         "cta": "نکته‌بین رو دنبال کن." if is_noktebin_promo else None,
         "creative_notes": creative_notes,
         "beats": [
