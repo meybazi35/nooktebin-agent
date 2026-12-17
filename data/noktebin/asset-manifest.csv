@@ -1,0 +1,6 @@
+asset_id,category,name,relative_path,status,version,source_or_method,rights,notes
+NK-BRAND-001,brand,official_logo,assets/noktebin/brand/,NEEDS_SOURCE,0.1,user-supplied,owner-provided,Do not recreate without source
+NK-TPL-001,template,editorial_opener,assets/noktebin/templates/,PLANNED,0.1,original-design,original,Reusable opener
+NK-TPL-002,template,source_card,assets/noktebin/templates/,PLANNED,0.1,original-design,original,Source and citation card
+NK-INFO-001,infographic,timeline,assets/noktebin/infographics/,PLANNED,0.1,original-design,original,Timeline template
+NK-CHART-001,chart,bar_line_comparison,assets/noktebin/charts/,PLANNED,0.1,original-design,original,Chart templates must retain source data
