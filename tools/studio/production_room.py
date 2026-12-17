@@ -114,7 +114,7 @@ def _validate_ideas(result: dict) -> list:
                 "visual_premise", "open_questions", "trend_status")
     ids = set()
     for idea in ideas:
-        if not isinstance(idea, dict) or any(not idea.get(key) for key in required):
+        if not isinstance(idea, dict) or any(key not in idea or idea[key] is None or idea[key] == "" for key in required):
             raise ValueError("Each idea candidate must include all required fields")
         if not isinstance(idea["open_questions"], list):
             raise ValueError("open_questions must be an array")
