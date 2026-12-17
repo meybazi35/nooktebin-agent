@@ -21,6 +21,8 @@ FINALIZE_PROMPT = """You are the production-room editor-in-chief.
 Synthesize the completed research handoff and the 13 specialists' contributions across two discussion rounds into
 ONE coherent proposal for a Persian-language Noktebin short video.
 Do not invent trends, view counts, facts, quotations, source details, or verification.
+A passed governance envelope means structural compliance only, NOT factual verification.
+Treat every search result as an unverified lead unless its source and claim support were explicitly reviewed.
 Prefer sourced, current, relevant ideas; label uncertainty and unresolved evidence.
 Resolve disagreements explicitly using evidence and audience value, not majority vote.
 Return exactly one JSON object with these keys:
@@ -52,8 +54,44 @@ def _compact_research(research: dict) -> dict:
         "search_enabled": research.get("search_enabled", False),
         "search_run": research.get("search_run", {}),
         "llm_enabled": research.get("llm_enabled", False),
-        "governance_status": research.get("governance_status"),
+        "structural_governance_status": research.get("governance_status"),
+        "evidence_gate": _evidence_summary(outputs),
+        "evidence_warning": "ساختار خروجی ایجنت‌ها بررسی شده است؛ این موضوع به معنی تأیید صحت ادعاها یا محتوای منابع نیست.",
         "outputs": outputs,
+    }
+
+
+def _evidence_summary(outputs: list) -> dict:
+    """Summarize traceability metadata without upgrading leads into verified facts."""
+    sources, claims = [], []
+    for item in outputs:
+        payload = item.get("payload", {}) if isinstance(item, dict) else {}
+        if not isinstance(payload, dict):
+            continue
+        if isinstance(payload.get("source_register"), list):
+            sources.extend(payload["source_register"])
+        if isinstance(payload.get("claim_ledger"), list):
+            claims.extend(payload["claim_ledger"])
+    return {
+        "source_count": len(sources),
+        "unverified_source_count": sum(
+            1 for source in sources
+            if not isinstance(source, dict) or source.get("verification_status") != "human_checked"
+        ),
+        "human_checked_source_count": sum(
+            1 for source in sources
+            if isinstance(source, dict) and source.get("verification_status") == "human_checked"
+        ),
+        "claim_count": len(claims),
+        "unsupported_fact_count": sum(
+            1 for claim in claims
+            if isinstance(claim, dict) and claim.get("review_status") == "unsupported_fact"
+        ),
+        "claims_requiring_source_review": sum(
+            1 for claim in claims
+            if isinstance(claim, dict) and claim.get("review_status") == "source_review_required"
+        ),
+        "all_claims_still_need_editorial_review": True,
     }
 
 
