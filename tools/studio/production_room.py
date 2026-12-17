@@ -1,0 +1,228 @@
+"""End-to-end Noktebin research -> shared studio -> human approval draft.
+
+This coordinator is intentionally fail-closed: it never calls external providers
+unless the caller explicitly opts in, and it never approves publication.
+"""
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+from typing import Callable
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from studio.engine import StudioEngine  # noqa: E402
+
+
+FINALIZE_PROMPT = """You are the production-room editor-in-chief.
+Synthesize the completed research handoff and all 13 specialist contributions into
+ONE coherent proposal for a Persian-language Noktebin short video.
+Do not invent trends, view counts, facts, quotations, source details, or verification.
+Prefer sourced, current, relevant ideas; label uncertainty and unresolved evidence.
+Resolve disagreements explicitly using evidence and audience value, not majority vote.
+Return exactly one JSON object with these keys:
+selected_idea, rationale, script, storyboard, edit_plan, source_notes,
+team_consensus, unresolved_questions, approval_status.
+The script must be one complete spoken Persian script suitable for the requested
+duration. storyboard and edit_plan must be actionable arrays.
+approval_status must be "awaiting_human_approval".
+Do not write a second alternative script. Do not approve publication.
+"""
+
+
+def _compact_research(research: dict) -> dict:
+    """Keep the useful research handoff bounded and preserve evidence metadata."""
+    outputs = []
+    for item in research.get("outputs", []):
+        if not isinstance(item, dict):
+            continue
+        outputs.append({
+            "agent": item.get("agent"),
+            "status": item.get("status"),
+            "payload": item.get("payload", {}),
+            "warnings": item.get("warnings", []),
+            "governance": item.get("governance", {}),
+        })
+    return {
+        "project": research.get("project"),
+        "topic": research.get("topic"),
+        "search_enabled": research.get("search_enabled", False),
+        "search_run": research.get("search_run", {}),
+        "llm_enabled": research.get("llm_enabled", False),
+        "governance_status": research.get("governance_status"),
+        "outputs": outputs,
+    }
+
+
+def _validate_final_package(package: dict) -> None:
+    required = (
+        "selected_idea", "rationale", "script", "storyboard", "edit_plan",
+        "source_notes", "team_consensus", "unresolved_questions", "approval_status",
+    )
+    missing = [key for key in required if key not in package]
+    if missing:
+        raise ValueError("Final package is missing required fields: " + ", ".join(missing))
+    if not isinstance(package["script"], str) or not package["script"].strip():
+        raise ValueError("Final package must contain one non-empty Persian script")
+    if not isinstance(package["storyboard"], list) or not package["storyboard"]:
+        raise ValueError("Final package storyboard must be a non-empty array")
+    if not isinstance(package["edit_plan"], list) or not package["edit_plan"]:
+        raise ValueError("Final package edit_plan must be a non-empty array")
+    if package["approval_status"] != "awaiting_human_approval":
+        raise ValueError("The production room cannot approve publication")
+
+
+def run_production_room(
+    brief: dict,
+    *,
+    allow_external_usage: bool = False,
+    research_runner: Callable | None = None,
+    engine: StudioEngine | None = None,
+) -> dict:
+    """Run research, a shared 13-role room, then one editor-in-chief synthesis.
+
+    Expected live usage: up to 6 research-agent model requests, 13 room turns,
+    and 1 synthesis request. Live web search is a separate provider request.
+    The caller must explicitly opt in; this function never triggers on import.
+    """
+    if not allow_external_usage:
+        return {
+            "status": "blocked_external_usage_not_authorized",
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+    if not isinstance(brief, dict) or not str(brief.get("topic", "")).strip():
+        raise ValueError("brief.topic is required")
+    if brief.get("project", "Noktebin") != "Noktebin":
+        raise ValueError("This first production-room integration is scoped to Noktebin")
+
+    if research_runner is None:
+        from pipeline import run_pipeline
+        research_runner = run_pipeline
+
+    research = research_runner(brief)
+    if not research.get("search_enabled"):
+        return {
+            "status": "blocked_live_research_not_configured",
+            "research": research,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+    if not research.get("llm_enabled"):
+        return {
+            "status": "blocked_research_llm_not_configured",
+            "research": research,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+    if research.get("governance_status") != "passed":
+        return {
+            "status": "blocked_research_governance",
+            "research": research,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+
+    room = engine or StudioEngine(max_rounds=1, max_calls=13)
+    if not getattr(room.provider, "enabled", False):
+        return {
+            "status": "blocked_studio_provider_not_configured",
+            "research": research,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+
+    duration = brief.get("duration_seconds", 45)
+    project_id = room.create_project(brief["topic"], duration, mode="full")
+    handoff = _compact_research(research)
+    room.store.append_message(
+        project_id, 0, "research_pipeline", "all_specialists", "research_handoff",
+        json.dumps(handoff, ensure_ascii=False)[:24000],
+        {"source_status": "unverified_until_human_review"},
+    )
+
+    discussion = room.deliberate(project_id, rounds=1)
+    role_messages = [
+        message for message in discussion.get("messages", [])
+        if message.get("round_no") == 1 and message.get("sender") != "tool-registry"
+    ]
+    if discussion.get("status") != "awaiting_assets_or_review" or len(role_messages) != 13:
+        return {
+            "status": "blocked_incomplete_studio_discussion",
+            "project_id": project_id,
+            "research": research,
+            "studio": discussion,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+
+    try:
+        package = room.provider.complete(
+            FINALIZE_PROMPT,
+            {
+                "project": {
+                    "project": "Noktebin",
+                    "topic": brief["topic"],
+                    "duration_seconds": duration,
+                    "audience": brief.get("audience", "مخاطبان فارسی‌زبان نکته‌بین"),
+                },
+                "research_handoff": handoff,
+                "all_specialist_messages": discussion.get("messages", []),
+                "asset_requests": discussion.get("asset_requests", []),
+            },
+        )
+        _validate_final_package(package)
+    except Exception as exc:
+        return {
+            "status": "blocked_final_synthesis",
+            "error": str(exc)[:300],
+            "project_id": project_id,
+            "research": research,
+            "studio": discussion,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+
+    room.store.append_message(
+        project_id, 2, "editor_in_chief", "human_owner", "single_proposal_ready",
+        json.dumps(package, ensure_ascii=False),
+        {"approval_status": "awaiting_human_approval"},
+    )
+    return {
+        "status": "draft_ready_for_human_approval",
+        "project_id": project_id,
+        "research": handoff,
+        "studio": discussion,
+        "final_package": package,
+        "model_call_budget": {
+            "research_pipeline": "up to 6",
+            "specialist_room": 13,
+            "editor_in_chief_synthesis": 1,
+            "total_model_calls": "up to 20, excluding web search",
+        },
+        "requires_human_review": True,
+        "publication_approved": False,
+    }
+
+
+def main() -> int:
+    if len(sys.argv) not in (2, 3):
+        raise SystemExit("Usage: python tools/studio/production_room.py brief.json [output.json]")
+    brief = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+    result = run_production_room(
+        brief,
+        allow_external_usage=os.getenv("NOKTEBIN_ALLOW_EXTERNAL_USAGE", "").lower() == "true",
+    )
+    rendered = json.dumps(result, ensure_ascii=False, indent=2)
+    if len(sys.argv) == 3:
+        Path(sys.argv[2]).write_text(rendered + "\n", encoding="utf-8")
+    else:
+        print(rendered)
+    return 0 if result.get("status") == "draft_ready_for_human_approval" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
