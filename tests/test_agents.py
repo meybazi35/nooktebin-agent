@@ -72,6 +72,7 @@ class AgentTests(unittest.TestCase):
         meta = {"enabled": True, "provider": "brave", "query": "امنیت دیجیتال",
                 "result_count": 1, "performed_at": "2026-12-16T10:00:00+00:00"}
         with (
+            patch.dict("os.environ", {"NOKTEBIN_SEARCH_USE_BRAVE": "true"}),
             patch("pipeline.search_is_enabled", return_value=True),
             patch("pipeline.search_topic", return_value=(found, meta)),
         ):
