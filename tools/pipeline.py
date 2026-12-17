@@ -138,6 +138,12 @@ def run_pipeline(brief):
             "اطلاعات روز و ادعاهای نیازمند منبع باید جداگانه راستی‌آزمایی شوند."
         ),
         "outputs": outputs,
+        "production_gate": {
+            "status": "awaiting_script_approval",
+            "required_final_artifact": "mp4",
+            "video_rendered": False,
+            "reason": "سناریو باید ابتدا توسط کاربر تأیید شود؛ اجرای این پایپ‌لاین به‌تنهایی تولید ویدیو نیست.",
+        },
         "publication_approved": False,
         "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود. نتایج جست‌وجو سرنخ‌اند، نه مدرک تأییدشده. انتشار خودکار انجام نمی‌شود و همه خروجی‌ها نیازمند بازبینی انسانی‌اند.",
     }
