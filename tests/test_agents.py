@@ -140,6 +140,44 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result['payload']['search_run'], {'enabled': True})
         self.assertEqual(result['payload']['claim_ledger'][0]['review_status'], 'unsupported_fact')
 
+    def test_invalid_model_claims_fall_back_to_original_and_warn(self):
+        response = Mock()
+        response.__enter__ = Mock(return_value=response)
+        response.__exit__ = Mock(return_value=False)
+        response.read.return_value = json.dumps({
+            'choices': [{'message': {'content': json.dumps({
+                'claim_ledger': [{
+                    'claim_id': 'bad-claim', 'text': 'ادعای دارای منبع ناشناخته',
+                    'type': 'fact', 'source_ids': ['made-up-source'], 'confidence': 'high'
+                }],
+                'research_question': 'موضوع بازبینی‌شده'
+            }, ensure_ascii=False)}}]
+        }).encode('utf-8')
+        source = {
+            'source_id': 'source-001', 'url': 'https://example.com',
+            'title': 'منبع', 'publisher': 'example.com', 'published_at': None,
+            'retrieved_at': '2026-12-16T10:00:00+00:00', 'snippet': '',
+            'checked_by_human': False, 'verification_status': 'unverified'
+        }
+        original_claims = [{
+            'claim_id': 'baseline-1', 'text': 'ادعای پیش‌نویس اولیه',
+            'type': 'analysis', 'source_ids': [], 'confidence': 'low',
+            'review_status': 'needs_editorial_review'
+        }]
+        draft = {'agent': 'yt-viral', 'status': 'draft', 'payload': {
+            'source_register': [source], 'claim_ledger': original_claims
+        }, 'warnings': [], 'requires_human_review': True}
+        env = {'NOKTEBIN_LLM_API_KEY': 'test-secret', 'NOKTEBIN_LLM_MODEL': 'test-model',
+               'NOKTEBIN_LLM_BASE_URL': 'https://example.test/v1'}
+        with patch.dict('os.environ', env, clear=True), patch('llm.urlopen', return_value=response):
+            result = llm.enhance_draft('yt-viral', 'موضوع', {}, draft)
+
+        self.assertEqual(result['payload']['claim_ledger'][0]['claim_id'], 'baseline-1')
+        self.assertTrue(any('کنار گذاشته شدند' in warning for warning in result['warnings']))
+        self.assertTrue(result['requires_human_review'])
+        self.assertEqual(result['status'], 'draft')
+        self.assertEqual(result['payload']['research_question'], 'موضوع بازبینی‌شده')
+
     def test_llm_adapter_parses_json_and_preserves_review_gate(self):
         response = Mock()
         response.__enter__ = Mock(return_value=response)
