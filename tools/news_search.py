@@ -38,7 +38,7 @@ def _published_at(value):
 
 def search_news(query=None, *, timespan="7d", max_records=30, timeout=25):
     """Fetch recent GDELT article metadata and normalize it as unverified sources."""
-    query = query or DEFAULT_NOKTEBIN_QUERY
+    if query is None:\n        query = DEFAULT_NOKTEBIN_QUERY
     if not isinstance(query, str) or not query.strip():
         raise ValueError("query must be a non-empty string")
     if timespan not in ALLOWED_TIMESPANS:
