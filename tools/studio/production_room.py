@@ -18,7 +18,7 @@ from studio.engine import StudioEngine  # noqa: E402
 
 
 FINALIZE_PROMPT = """You are the production-room editor-in-chief.
-Synthesize the completed research handoff and all 13 specialist contributions into
+Synthesize the completed research handoff and the 13 specialists' contributions across two discussion rounds into
 ONE coherent proposal for a Persian-language Noktebin short video.
 Do not invent trends, view counts, facts, quotations, source details, or verification.
 Prefer sourced, current, relevant ideas; label uncertainty and unresolved evidence.
@@ -84,8 +84,8 @@ def run_production_room(
 ) -> dict:
     """Run research, a shared 13-role room, then one editor-in-chief synthesis.
 
-    Expected live usage: up to 6 research-agent model requests, 13 room turns,
-    and 1 synthesis request. Live web search is a separate provider request.
+    Expected live usage: up to 6 research-agent model requests, 26 room turns
+    (13 initial contributions plus 13 critique/refinement turns), and 1 synthesis request. Live web search is a separate provider request.
     The caller must explicitly opt in; this function never triggers on import.
     """
     if not allow_external_usage:
@@ -126,7 +126,7 @@ def run_production_room(
             "publication_approved": False,
         }
 
-    room = engine or StudioEngine(max_rounds=1, max_calls=13)
+    room = engine or StudioEngine(max_rounds=2, max_calls=26)
     if not getattr(room.provider, "enabled", False):
         return {
             "status": "blocked_studio_provider_not_configured",
@@ -144,12 +144,12 @@ def run_production_room(
         {"source_status": "unverified_until_human_review"},
     )
 
-    discussion = room.deliberate(project_id, rounds=1)
+    discussion = room.deliberate(project_id, rounds=2)
     role_messages = [
         message for message in discussion.get("messages", [])
-        if message.get("round_no") == 1 and message.get("sender") != "tool-registry"
+        if message.get("round_no") in (1, 2) and message.get("sender") != "tool-registry"
     ]
-    if discussion.get("status") != "awaiting_assets_or_review" or len(role_messages) != 13:
+    if discussion.get("status") != "awaiting_assets_or_review" or len(role_messages) != 26:
         return {
             "status": "blocked_incomplete_studio_discussion",
             "project_id": project_id,
@@ -187,7 +187,7 @@ def run_production_room(
         }
 
     room.store.append_message(
-        project_id, 2, "editor_in_chief", "human_owner", "single_proposal_ready",
+        project_id, 3, "editor_in_chief", "human_owner", "single_proposal_ready",
         json.dumps(package, ensure_ascii=False),
         {"approval_status": "awaiting_human_approval"},
     )
@@ -199,9 +199,9 @@ def run_production_room(
         "final_package": package,
         "model_call_budget": {
             "research_pipeline": "up to 6",
-            "specialist_room": 13,
+            "specialist_room": 26,
             "editor_in_chief_synthesis": 1,
-            "total_model_calls": "up to 20, excluding web search",
+            "total_model_calls": "up to 33, excluding web search",
         },
         "requires_human_review": True,
         "publication_approved": False,
