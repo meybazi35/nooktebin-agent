@@ -1,0 +1,51 @@
+name: Extract Ninja Visual Asset Library
+
+on:
+  push:
+    branches:
+      - feature/noktebin-langgraph-studio
+    paths:
+      - "Noktebin_Ninja_Visual_Asset_Library.zip"
+      - ".github/workflows/extract-ninja-visual-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  extract-assets:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/noktebin-langgraph-studio
+
+      - name: Install unzip
+        run: sudo apt-get update && sudo apt-get install -y unzip
+
+      - name: Verify uploaded archive
+        run: test -s Noktebin_Ninja_Visual_Asset_Library.zip
+
+      - name: Extract zip file
+        run: |
+          mkdir -p assets/visual-library/ninja
+          unzip -o Noktebin_Ninja_Visual_Asset_Library.zip -d assets/visual-library/ninja
+
+      - name: Verify extracted files
+        run: |
+          FILE_COUNT=$(find assets/visual-library/ninja -type f | wc -l)
+          echo "Extracted files: $FILE_COUNT"
+          test "$FILE_COUNT" -gt 0
+          find assets/visual-library/ninja -maxdepth 3 -type f | sort | head -200
+
+      - name: Commit extracted assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/visual-library/ninja
+          if git diff --cached --quiet; then
+            echo "No extracted asset changes to commit."
+          else
+            git commit -m "Extract Ninja visual asset library"
+            git push origin HEAD:feature/noktebin-langgraph-studio
+          fi

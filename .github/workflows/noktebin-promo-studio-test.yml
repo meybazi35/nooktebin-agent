@@ -1,0 +1,105 @@
+name: Noktebin Promo Studio Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_free_provider:
+        description: "I confirm the configured model endpoint is free for this test"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-promo-studio-test
+  cancel-in-progress: false
+
+jobs:
+  blocked-unless-free-confirmed:
+    if: inputs.confirm_free_provider != true
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain safety gate
+        run: |
+          echo "No model calls were made."
+          echo "Confirm the configured provider is free, then run this workflow again."
+
+  promo-studio:
+    if: inputs.confirm_free_provider == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install LangGraph runtime
+        run: python -m pip install -r requirements-agent-runtime.txt
+      - name: Run offline tests
+        run: python -m unittest discover -s tests -v
+      - name: Prepare Noktebin promo brief
+        run: |
+          python - <<'PY'
+          import json
+          brief = {
+              "project": "Noktebin",
+              "topic": "ساخت ویدئوی تبلیغاتی ۱۲ ثانیه‌ای برای معرفی صفحه نکته‌بین و ترغیب مخاطب به دنبال‌کردن آن",
+              "duration_seconds": 12,
+              "audience": "مخاطبان فارسی‌زبان شبکه‌های اجتماعی",
+              "takeaway": "نکته‌بین به مخاطب کمک می‌کند ویدئوها و ادعاهای مشکوک را با نگاه نقادانه بررسی کند.",
+              "sources": [],
+              "claims": [],
+              "keywords": ["نکته‌بین", "هوک", "تشخیص محتوای مشکوک", "دنبال‌کردن"],
+              "metrics": {},
+              "posts_per_week": 2,
+              "skip_news_discovery": True,
+              "studio_rounds": 1
+          }
+          with open("promo-brief.json", "w", encoding="utf-8") as f:
+              json.dump(brief, f, ensure_ascii=False, indent=2)
+          PY
+      - name: Run research, independent ideation and 13-role studio
+        env:
+          NOKTEBIN_ALLOW_EXTERNAL_USAGE: "true"
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_MAX_RETRIES: "0"
+          NOKTEBIN_LLM_MAX_TOKENS: "900"
+          NOKTEBIN_STUDIO_MAX_MODEL_CALLS: "21"
+        run: python tools/studio/production_room.py promo-brief.json promo-proposal.json
+      - name: Publish review summary
+        run: |
+          python - <<'PY'
+          import json, os
+          p = json.load(open("promo-proposal.json", encoding="utf-8"))
+          package = p.get("final_package", {})
+          lines = [
+              "# Noktebin promo studio result",
+              "",
+              f"- Status: {p.get('status')}",
+              f"- Project ID: {p.get('project_id', 'not created')}",
+              f"- Approval: {package.get('approval_status', 'not ready')}",
+              f"- Duration: 12 seconds",
+              f"- Model-call budget: {p.get('model_call_budget', {}).get('total_model_calls', 'up to 21')}",
+              "",
+              "## Script",
+              package.get("script", "No script produced."),
+              "",
+              "## Team consensus",
+              str(package.get("team_consensus", "Not available")),
+              "",
+              "Human approval is required. No video was rendered or published."
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("\n".join(lines) + "\n")
+          PY
+      - name: Upload full proposal and agent discussion
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-promo-studio-proposal
+          path: promo-proposal.json
+          if-no-files-found: error
+          retention-days: 7

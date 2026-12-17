@@ -1,0 +1,49 @@
+NOKTEBIN — ASSET MANIFEST
+=========================
+
+[./]
+[00_README/]
+  - character_consistency_guide.txt
+  - usage_notes.txt
+[01_CHARACTERS/]
+[01_CHARACTERS/BLUE_NINJA/]
+[01_CHARACTERS/RED_NINJA/]
+[01_CHARACTERS/SHADOW_NINJA/]
+[02_COSTUMES/]
+[02_COSTUMES/BLUE_NINJA/]
+[02_COSTUMES/RED_NINJA/]
+[02_COSTUMES/SHADOW_NINJA/]
+[03_HEADGEAR_AND_MASKS/]
+[03_HEADGEAR_AND_MASKS/BLUE_NINJA/]
+[03_HEADGEAR_AND_MASKS/RED_NINJA/]
+[03_HEADGEAR_AND_MASKS/SHADOW_NINJA/]
+[04_FANTASY_WEAPON_PROPS/]
+[04_FANTASY_WEAPON_PROPS/BLUE_NINJA/]
+[04_FANTASY_WEAPON_PROPS/RED_NINJA/]
+[04_FANTASY_WEAPON_PROPS/SHADOW_NINJA/]
+[05_VFX/]
+[05_VFX/BLUE_NINJA/]
+[05_VFX/RED_NINJA/]
+[05_VFX/SHADOW_NINJA/]
+[05_VFX/SHARED/]
+[06_3D_ENVIRONMENTS/]
+[07_CAMERA_AND_LIGHTING_REFERENCES/]
+[08_COMPOSITING_EXAMPLES/]
+[09_COLOR_PALETTES/]
+  - blue_ninja_palette.png
+  - fire_environment_palette.png
+  - ice_environment_palette.png
+  - red_ninja_palette.png
+  - shadow_ninja_palette.png
+  - shadow_temple_palette.png
+[10_MASTER_REFERENCE_SHEETS/]
+
+[CHAT_DELIVERED_HIGH_RES_VISUAL_ASSETS (Batch 1)]
+  - 10_MASTER_REFERENCE_SHEETS/red_ninja_master_sheet_9x16.jpg
+  - 10_MASTER_REFERENCE_SHEETS/blue_ninja_master_sheet_9x16.jpg
+  - 10_MASTER_REFERENCE_SHEETS/shadow_ninja_master_sheet_9x16.jpg
+  - 10_MASTER_REFERENCE_SHEETS/combined_ninjas_scale_lineup_9x16.jpg
+  - 06_3D_ENVIRONMENTS/env_01_mountain_top_arena_dusk_9x16.jpg
+  - 06_3D_ENVIRONMENTS/env_07_frozen_lake_battlefield_9x16.jpg
+  - 06_3D_ENVIRONMENTS/env_04_abandoned_temple_courtyard_9x16.jpg
+  - 08_COMPOSITING_EXAMPLES/comp_all_three_ninjas_mountain_arena_9x16.jpg

@@ -1,0 +1,6 @@
+NOKTEBIN — CHARACTER CONSISTENCY GUIDE
+======================================
+1. CORE STYLE: Flat 2D minimalist stickman characters composited onto realistic 3D environments (9:16 vertical target).
+2. RED NINJA: Jet-black 2D silhouette (#0A0A0D), glowing crimson-red eyes (#FF1E27), crimson headband with twin tails (#E61919), fiery orange-red aura (#FF5500), mythical flame sword.
+3. BLUE NINJA: Jet-black 2D silhouette (#0A0A0D), glowing electric-cyan eyes (#00E5FF), cobalt-blue headband & neck scarf (#0077FF), icy electric lightning aura (#33CCFF), mythical lightning spear.
+4. SHADOW NINJA: Pure obsidian silhouette (#050508), glowing violet-purple eyes (#B026FF), tattered dark shadow hood & cloak (#1C1626), dark smoke/portal aura (#6A0DAD), crescent shadow artifact.

@@ -1,0 +1,2 @@
+# Optional orchestration runtime. Core pipeline and tests remain stdlib-only.
+langgraph>=1.0,<2.0
