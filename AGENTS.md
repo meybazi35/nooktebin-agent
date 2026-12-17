@@ -7,16 +7,16 @@ This is the repository-wide contract for every human, coding agent, editorial ag
 - Preserve repository and brand isolation. Do not modify sibling repositories or unrelated branches.
 - Make the smallest change that satisfies the request. Do not silently change architecture, story, voice, rendering engine, or user-approved scope.
 - Never expose secrets. Never add credentials to files or logs.
-- No paid API, paid compute, subscription, merge, publishing, or destructive operation without explicit user approval.
+- No paid API, paid compute, paid storage, subscription, merge, publishing, or destructive operation without explicit user approval.
 
 ## 2. Multi-project routing and content ownership
 - Read `docs/PROJECT_CONTENT_MAP.md` before locating, creating, editing, or selecting project content.
-- MeelliToon / children's animation → use ONLY `assets/meellitoon/` and `data/meellitoon/`.
-- Noktebin / research, news, explainers, editorial work → use ONLY `assets/noktebin/` and `data/noktebin/`.
-- Ninja visual library → `assets/visual-library/ninja/Noktebin_Ninja_Visual_Asset_Library/`; it is a separate Noktebin collection, never MeelliToon.
+- MeelliToon → ONLY `assets/meellitoon/` and `data/meellitoon/`.
+- Noktebin → ONLY `assets/noktebin/` and `data/noktebin/`.
+- The Ninja library at `assets/visual-library/ninja/Noktebin_Ninja_Visual_Asset_Library/` is a source/reference collection. Ninja assets intended for MeelliToon must be adapted, rights-checked, owner-approved, then stored/indexed under MeelliToon. It is not a Noktebin visual style.
 - Shared agent code, skills, tests, and orchestration → `tools/`, `skills/`, `tests/`, and `.github/`.
 - Never copy, move, or reuse content across project roots unless the user explicitly requests it and the destination is recorded.
-- Search the project's asset manifest and approved library before generating new assets. Drafts must not overwrite approved/canonical files.
+- Search the project's asset manifest and approved library before acquiring or creating assets. Drafts must not overwrite approved/canonical files.
 - If the project or destination is ambiguous, ask instead of guessing.
 
 ## 3. Evidence and truth
@@ -47,18 +47,21 @@ This is the repository-wide contract for every human, coding agent, editorial ag
 - Agents cannot mark assets APPROVED or CANONICAL; human review is mandatory.
 
 ## 6. Noktebin production invariants
+- Noktebin is a premium, dynamic editorial motion-graphics project, not a children's cartoon and not merely static slides with basic transitions.
+- Use layered compositions, parallax/depth, purposeful camera movement, kinetic typography, animated diagrams, timelines, maps, and data visualizations.
+- Effects and transitions must support comprehension; preserve mobile legibility and evidence/source trails.
 - Remotion remains the primary renderer; OpenCut is supplementary.
 - Optional research/provider failures must not break the core pipeline.
 - No automatic publishing. Human review remains mandatory.
 - For a 15-second vertical video: target 450 frames, 1080x1920, 30 fps, measured duration within one frame, valid video and audio streams, and inspected content.
 
 ## 7. MeelliToon production invariants
+- MeelliToon uses a deliberate 2D-on-3D / 2.5D visual language: 2D/cel-shaded characters staged in polished 3D-looking environments.
 - Preserve approved character identity, proportions, colors, and accessories.
-- Default illustration style is polished, bright 2D children's-cartoon artwork.
-- Use the supplied official logo; never invent or approximate the logo.
-- Default social format is vertical 9:16.
-- Do not add Persian text/subtitles to generated artwork unless requested.
-- For video prompts, default to dialogue and sound effects only; no generated background music unless requested.
+- Use cinematic readable lighting, contact/cast shadows, rim light, sword trails, impact flashes, sparks, dust, and controlled energy effects where suitable.
+- The ninja reference/sticker library is a source collection; adapt and approve assets before placing them in MeelliToon.
+- Use the supplied official logo; never invent or approximate it.
+- Default social format is vertical 9:16. No Persian text/subtitles in generated artwork unless requested. Video prompts default to dialogue and sound effects only; no generated background music unless requested.
 
 ## 8. Status vocabulary
 Use only: VERIFIED, RUNNING, FAILED, BLOCKED, or UNVERIFIED. Do not say done/fixed/ready/successful unless fresh evidence proves the exact claim.
