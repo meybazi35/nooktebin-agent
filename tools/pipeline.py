@@ -37,12 +37,23 @@ def run_pipeline(brief):
     base = dict(brief)
     outputs = []
     llm_enabled = is_enabled()
-    search_enabled = search_is_enabled()
+    brave_search_enabled = search_is_enabled()
+    supplied_sources = list(base.get("sources", []) or [])
+    search_enabled = brave_search_enabled or bool(supplied_sources)
     search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
     search_sources = []
-    if search_enabled:
+    if brave_search_enabled:
         search_sources, search_metadata = search_topic(topic.strip())
-        base["sources"] = _merge_sources(base.get("sources", []), search_sources)
+        base["sources"] = _merge_sources(supplied_sources, search_sources)
+    elif supplied_sources:
+        search_metadata = dict(base.get("search_run") or {
+            "enabled": True,
+            "provider": "provided_sources",
+            "query": topic.strip(),
+            "result_count": len(supplied_sources),
+        })
+        search_metadata["enabled"] = True
+        base["sources"] = supplied_sources
 
     stages = (
         ("yt-viral", run_viral),
