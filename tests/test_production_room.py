@@ -183,7 +183,7 @@ class ProductionRoomTests(unittest.TestCase):
         self.assertEqual(captured["sources"][0]["source_id"], "gdelt-001")
         self.assertEqual(result["topic_discovery"]["trend_status"], "unverified")
         self.assertEqual(result["model_call_budget"]["total_model_calls"],
-                         "up to 34 with supplied topic; 35 without topic, excluding web search")
+                         "up to 8 + (13 × studio_rounds); 21 for this 1-round test, excluding web search")
 
     def test_topic_discovery_blocks_when_news_sample_is_empty(self):
         called = []
