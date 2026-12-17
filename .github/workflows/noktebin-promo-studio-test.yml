@@ -68,7 +68,7 @@ jobs:
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
           NOKTEBIN_LLM_MAX_RETRIES: "0"
           NOKTEBIN_LLM_MAX_TOKENS: "900"
-          NOKTEBIN_STUDIO_MAX_MODEL_CALLS: "13"
+          NOKTEBIN_STUDIO_MAX_MODEL_CALLS: "21"
         run: python tools/studio/production_room.py promo-brief.json promo-proposal.json
       - name: Publish review summary
         run: |
