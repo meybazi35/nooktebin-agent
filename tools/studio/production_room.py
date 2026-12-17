@@ -279,9 +279,9 @@ def run_production_room(
         research_runner = run_pipeline
 
     research = research_runner(prepared_brief)
-    if not research.get("search_enabled"):
+    if not research.get("search_enabled") and not prepared_brief.get("sources"):
         return {
-            "status": "blocked_live_research_not_configured",
+            "status": "blocked_research_sources_missing",
             "research": research,
             "requires_human_review": True,
             "publication_approved": False,
