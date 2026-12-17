@@ -38,21 +38,24 @@ def run_pipeline(brief):
     outputs = []
     llm_enabled = is_enabled()
     supplied_sources = list(base.get("sources", []) or [])
-    brave_search_enabled = search_is_enabled() and not supplied_sources
-    search_enabled = brave_search_enabled or bool(supplied_sources)
+    supplied_search_metadata = base.get("search_run") or {}
+    supplied_news_search = (
+        bool(supplied_sources)
+        and isinstance(supplied_search_metadata, dict)
+        and supplied_search_metadata.get("provider") == "GDELT DOC 2.0"
+    )
+    brave_search_enabled = search_is_enabled() and not supplied_news_search
+    search_enabled = brave_search_enabled or supplied_news_search
     search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
     search_sources = []
     if brave_search_enabled:
         search_sources, search_metadata = search_topic(topic.strip())
         base["sources"] = _merge_sources(supplied_sources, search_sources)
-    elif supplied_sources:
-        search_metadata = dict(base.get("search_run") or {
-            "enabled": True,
-            "provider": "provided_sources",
-            "query": topic.strip(),
-            "result_count": len(supplied_sources),
-        })
+    elif supplied_news_search:
+        search_metadata = dict(supplied_search_metadata)
         search_metadata["enabled"] = True
+        base["sources"] = supplied_sources
+    else:
         base["sources"] = supplied_sources
 
     stages = (
