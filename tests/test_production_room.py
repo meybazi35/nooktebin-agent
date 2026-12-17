@@ -7,7 +7,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from studio.engine import StudioEngine
-from studio.production_room import FINALIZE_PROMPT, IDEA_PROMPT, run_production_room
+from studio.production_room import (
+    FINALIZE_PROMPT, IDEA_PROMPT, TOPIC_DISCOVERY_PROMPT, run_production_room,
+)
 from studio.store import StudioStore
 
 
@@ -18,8 +20,18 @@ class ProductionRoomProvider:
         self.role_calls = 0
         self.finalize_calls = 0
         self.idea_calls = 0
+        self.topic_calls = 0
 
     def complete(self, system_prompt, payload):
+        if system_prompt == TOPIC_DISCOVERY_PROMPT:
+            self.topic_calls += 1
+            return {
+                "topic": "بررسی یک ادعای تازه درباره هوش مصنوعی",
+                "rationale": "چند منبع خبری تازه برای بررسی وجود دارد.",
+                "source_ids": ["gdelt-001"],
+                "signal_type": "news_coverage_sample",
+                "trend_status": "unverified",
+            }
         if system_prompt == IDEA_PROMPT:
             self.idea_calls += 1
             return {"ideas": [
@@ -84,11 +96,40 @@ class ProductionRoomTests(unittest.TestCase):
             "project": "Nooktebin",
             "topic": "آزمایش بررسی یک ادعای فناوری",
             "search_enabled": True,
-            "search_run": {"result_count": 4},
+            "search_run": {"result_count": 1, "provider": "GDELT DOC 2.0"},
             "llm_enabled": True,
             "governance_status": "passed",
             "outputs": [{"agent": "yt-viral", "payload": {"source_register": []}}],
         }
+
+    @staticmethod
+    def news_searcher(query=None):
+        return ([{
+            "source_id": "gdelt-001",
+            "url": "https://example.com/news/ai",
+            "title": "نمونه خبر فناوری",
+            "publisher": "example.com",
+            "published_at": "2026-12-17T12:00:00+00:00",
+            "retrieved_at": "2026-12-18T08:00:00+00:00",
+            "snippet": "",
+            "checked_by_human": False,
+            "verification_status": "unverified",
+        }], {
+            "enabled": True,
+            "provider": "GDELT DOC 2.0",
+            "signal_type": "news_coverage_sample",
+            "result_count": 1,
+            "social_trend_verified": False,
+        })
+
+    def run_with_topic(self, brief=None, research=None, engine=None):
+        return run_production_room(
+            brief or self.brief(),
+            allow_external_usage=True,
+            research_runner=lambda incoming: research or self.research_result(),
+            engine=engine or self.engine,
+            news_searcher=self.news_searcher,
+        )
 
     def test_external_usage_requires_explicit_opt_in(self):
         called = []
@@ -96,20 +137,18 @@ class ProductionRoomTests(unittest.TestCase):
             self.brief(),
             research_runner=lambda brief: called.append(True),
             engine=self.engine,
+            news_searcher=self.news_searcher,
         )
         self.assertEqual(result["status"], "blocked_external_usage_not_authorized")
         self.assertEqual(called, [])
         self.assertEqual(self.provider.role_calls, 0)
+        self.assertEqual(self.provider.topic_calls, 0)
 
     def test_research_and_thirteen_roles_reach_one_human_review_package(self):
-        result = run_production_room(
-            self.brief(),
-            allow_external_usage=True,
-            research_runner=lambda brief: self.research_result(),
-            engine=self.engine,
-        )
+        result = self.run_with_topic()
         self.assertEqual(result["status"], "draft_ready_for_human_approval")
         self.assertEqual(self.provider.role_calls, 26)
+        self.assertEqual(self.provider.topic_calls, 0)
         self.assertEqual(self.provider.idea_calls, 1)
         self.assertEqual(self.provider.finalize_calls, 1)
         self.assertEqual(result["final_package"]["selected_idea_id"], "idea-2")
@@ -123,15 +162,48 @@ class ProductionRoomTests(unittest.TestCase):
         self.assertEqual(len([m for m in messages if m["round_no"] == 1]), 13)
         self.assertEqual(len([m for m in messages if m["round_no"] == 2]), 13)
 
+    def test_missing_topic_uses_news_discovery_before_research(self):
+        brief = self.brief()
+        del brief["topic"]
+        captured = {}
+        def research_runner(incoming):
+            captured.update(incoming)
+            return self.research_result()
+
+        result = run_production_room(
+            brief,
+            allow_external_usage=True,
+            research_runner=research_runner,
+            engine=self.engine,
+            news_searcher=self.news_searcher,
+        )
+        self.assertEqual(result["status"], "draft_ready_for_human_approval")
+        self.assertEqual(self.provider.topic_calls, 1)
+        self.assertEqual(captured["topic"], "بررسی یک ادعای تازه درباره هوش مصنوعی")
+        self.assertEqual(captured["sources"][0]["source_id"], "gdelt-001")
+        self.assertEqual(result["topic_discovery"]["trend_status"], "unverified")
+        self.assertEqual(result["model_call_budget"]["total_model_calls"],
+                         "up to 34 with supplied topic; 35 without topic, excluding web search")
+
+    def test_topic_discovery_blocks_when_news_sample_is_empty(self):
+        called = []
+        brief = self.brief()
+        del brief["topic"]
+        result = run_production_room(
+            brief,
+            allow_external_usage=True,
+            research_runner=lambda incoming: called.append(True),
+            engine=self.engine,
+            news_searcher=lambda query=None: ([], {"provider": "GDELT DOC 2.0", "result_count": 0}),
+        )
+        self.assertEqual(result["status"], "blocked_news_discovery_empty")
+        self.assertEqual(called, [])
+        self.assertEqual(self.provider.topic_calls, 0)
+
     def test_live_search_is_required_for_trend_research(self):
         research = self.research_result()
         research["search_enabled"] = False
-        result = run_production_room(
-            self.brief(),
-            allow_external_usage=True,
-            research_runner=lambda brief: research,
-            engine=self.engine,
-        )
+        result = self.run_with_topic(research=research)
         self.assertEqual(result["status"], "blocked_live_research_not_configured")
         self.assertEqual(self.provider.role_calls, 0)
 
@@ -147,12 +219,7 @@ class ProductionRoomTests(unittest.TestCase):
                 {"claim_id": "c2", "review_status": "source_review_required"},
             ],
         }
-        result = run_production_room(
-            self.brief(),
-            allow_external_usage=True,
-            research_runner=lambda brief: research,
-            engine=self.engine,
-        )
+        result = self.run_with_topic(research=research)
         self.assertEqual(result["status"], "draft_ready_for_human_approval")
         gate = result["research"]["evidence_gate"]
         self.assertEqual(gate["source_count"], 2)
@@ -174,8 +241,9 @@ class ProductionRoomTests(unittest.TestCase):
         result = run_production_room(
             self.brief(),
             allow_external_usage=True,
-            research_runner=lambda brief: self.research_result(),
+            research_runner=lambda incoming: self.research_result(),
             engine=engine,
+            news_searcher=self.news_searcher,
         )
         self.assertEqual(result["status"], "blocked_final_synthesis")
         self.assertFalse(result["publication_approved"])
