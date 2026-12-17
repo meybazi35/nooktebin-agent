@@ -1,4 +1,4 @@
-name: Noktebin 15s Branch Smoke Test
+name: Noktebin Approved 12s Production Render
 
 on:
   push:
@@ -18,7 +18,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: noktebin-15s-smoke-test
+  group: noktebin-approved-12s-render
   cancel-in-progress: false
 
 jobs:
@@ -49,7 +49,7 @@ jobs:
           python -m compileall -q tools production-voice tests
           python -m unittest discover -s tests -v
 
-      - name: Create 15-second test brief and run six agents
+      - name: Create 12-second test brief and run six agents
         env:
           TOPIC: ${{ inputs.topic || 'چطور تبلیغات هوش مصنوعی می‌توانند گمراه‌کننده باشند؟' }}
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
@@ -61,7 +61,7 @@ jobs:
           import json, os
           brief = {
             "topic": os.environ["TOPIC"],
-            "duration_seconds": 15,
+            "duration_seconds": 12,
             "takeaway": "قبل از باور کردن وعده‌های بزرگ، محدودیت‌ها و شرایط واقعی را بررسی کن.",
             "audience": "مخاطبان فارسی‌زبان نکته‌بین",
             "sources": [],
@@ -75,6 +75,23 @@ jobs:
           PY
           python tools/run_pipeline.py brief.json output.json
           python tools/build_production.py output.json production-props.json
+          # Lock the approved 12-second Noktebin script; agent output remains attached for audit.
+          python - <<'PY'
+          import json
+          p = json.load(open("production-props.json", encoding="utf-8"))
+          p["title"] = "نکته‌بین"
+          p["durationSeconds"] = 12
+          p["narrationText"] = "هرچی وایرال شد، حتماً درسته؟ قبل از باورش، مکث کن و بررسی کن. نکته‌بین؛ جایی برای نگاه دقیق‌تر. نکته‌بین رو دنبال کن."
+          p["narrationIsCompleteScript"] = True
+          p["scenes"] = [
+            {"start":0,"end":3,"heading":"هرچی وایرال شد؟","caption":"حتماً درسته؟","purpose":"هوک پرسشی و توقف اسکرول"},
+            {"start":3,"end":7,"heading":"مکث کن","caption":"قبل از باورش، بررسی کن.","purpose":"توقف، ذره‌بین و بررسی ادعا"},
+            {"start":7,"end":10,"heading":"نکته‌بین","caption":"جایی برای نگاه دقیق‌تر.","purpose":"معرفی برند و هویت بصری"},
+            {"start":10,"end":12,"heading":"نکته‌بین رو دنبال کن","caption":"دنبال کن","purpose":"دعوت به دنبال‌کردن و پایان برند"}
+          ]
+          p["approvalStatus"] = "user_approved_script"
+          json.dump(p, open("production-props.json", "w", encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
 
       - name: Generate Persian narration with Farid
         working-directory: production-voice
@@ -98,10 +115,10 @@ jobs:
           npm install --no-audit --no-fund
           npm run typecheck
 
-      - name: Render 15-second vertical MP4
+      - name: Render 12-second vertical MP4
         working-directory: production-studio
         run: |
-          npx remotion render src/index.ts NoktebinProduction out/noktebin-test-15s.mp4 --props=production-props.json --duration-in-frames=450 --codec=h264 --crf=23 --concurrency=2
+          npx remotion render src/index.ts NoktebinProduction out/noktebin-approved-12s.mp4 --props=production-props.json --duration-in-frames=360 --codec=h264 --crf=23 --concurrency=2
 
       - name: Install FFmpeg for MP4 validation
         run: |
@@ -112,13 +129,13 @@ jobs:
       - name: Verify actual MP4 duration and stream properties
         working-directory: production-studio
         run: |
-          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate -of json out/noktebin-test-15s.mp4 | tee out/ffprobe.json
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate -of json out/noktebin-approved-12s.mp4 | tee out/ffprobe.json
           python - <<'PY'
           import json
           p = json.load(open("out/ffprobe.json", encoding="utf-8"))
           duration = float(p["format"]["duration"])
           video = next(s for s in p["streams"] if s["codec_type"] == "video")
-          assert abs(duration - 15.0) <= 1/30, f"Expected 15 seconds, got {duration}"
+          assert abs(duration - 12.0) <= 1/30, f"Expected 12 seconds, got {duration}"
           assert (video["width"], video["height"]) == (1080, 1920), video
           assert video["r_frame_rate"] == "30/1", video
           print(f"PASS: duration={duration:.3f}s, 1080x1920, 30fps")
@@ -127,9 +144,9 @@ jobs:
       - name: Upload test video and production evidence
         uses: actions/upload-artifact@v4
         with:
-          name: noktebin-15s-smoke-test
+          name: noktebin-approved-12s-render
           path: |
-            production-studio/out/noktebin-test-15s.mp4
+            production-studio/out/noktebin-approved-12s.mp4
             production-studio/production-props.json
             production-voice/narration.mp3
             output.json
@@ -138,7 +155,7 @@ jobs:
 
       - name: Record human-review gate
         run: |
-          echo "15-second MP4 generated for review only." >> "$GITHUB_STEP_SUMMARY"
+          echo "12-second MP4 generated for review only." >> "$GITHUB_STEP_SUMMARY"
           echo "OmniRoute model drafting is optional and guarded to explicit free-route IDs only." >> "$GITHUB_STEP_SUMMARY"
           echo "No publishing or merge was performed." >> "$GITHUB_STEP_SUMMARY"
           echo "Synthetic music and SFX are prototype placeholders, not licensed production assets." >> "$GITHUB_STEP_SUMMARY"
