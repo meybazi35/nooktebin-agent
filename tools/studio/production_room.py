@@ -17,6 +17,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from studio.engine import StudioEngine  # noqa: E402
 
 
+IDEA_PROMPT = """You are the independent Noktebin idea strategist.
+Use only the supplied research handoff and current source leads to propose exactly
+three distinct short-video ideas. Do not write the final script.
+Do not claim an idea is trending, viral, or popular unless supplied evidence proves it.
+Every idea must include: idea_id, title, audience_problem, hook, evidence_basis,
+visual_premise, open_questions, and trend_status.
+Use trend_status="unverified" unless current dated trend evidence is explicitly supplied.
+Do not invent sources, dates, view counts, or facts. Keep factual uncertainty visible.
+Return exactly one JSON object: {"ideas":[...]}.
+"""
+
+
 FINALIZE_PROMPT = """You are the production-room editor-in-chief.
 Synthesize the completed research handoff and the 13 specialists' contributions across two discussion rounds into
 ONE coherent proposal for a Persian-language Noktebin short video.
@@ -26,12 +38,12 @@ Treat every search result as an unverified lead unless its source and claim supp
 Prefer sourced, current, relevant ideas; label uncertainty and unresolved evidence.
 Resolve disagreements explicitly using evidence and audience value, not majority vote.
 Return exactly one JSON object with these keys:
-selected_idea, rationale, script, storyboard, edit_plan, source_notes,
+selected_idea_id, selected_idea, rationale, script, storyboard, edit_plan, source_notes,
 team_consensus, unresolved_questions, approval_status.
 The script must be one complete spoken Persian script suitable for the requested
 duration. storyboard and edit_plan must be actionable arrays.
 approval_status must be "awaiting_human_approval".
-Do not write a second alternative script. Do not approve publication.
+Choose selected_idea_id only from the supplied idea-agent candidates; do not invent a new idea. Do not write a second alternative script. Do not approve publication.
 """
 
 
@@ -95,9 +107,29 @@ def _evidence_summary(outputs: list) -> dict:
     }
 
 
-def _validate_final_package(package: dict) -> None:
+def _validate_ideas(result: dict) -> list:
+    if not isinstance(result, dict) or not isinstance(result.get("ideas"), list):
+        raise ValueError("Idea agent must return an ideas array")
+    ideas = result["ideas"]
+    if len(ideas) != 3:
+        raise ValueError("Idea agent must return exactly three candidates")
+    required = ("idea_id", "title", "audience_problem", "hook", "evidence_basis",
+                "visual_premise", "open_questions", "trend_status")
+    ids = set()
+    for idea in ideas:
+        if not isinstance(idea, dict) or any(not idea.get(key) for key in required):
+            raise ValueError("Each idea candidate must include all required fields")
+        if idea["idea_id"] in ids:
+            raise ValueError("Idea IDs must be unique")
+        ids.add(idea["idea_id"])
+        if idea["trend_status"] not in ("verified", "unverified", "not_a_trend_claim"):
+            raise ValueError("Invalid trend_status")
+    return ideas
+
+
+def _validate_final_package(package: dict, ideas: list) -> None:
     required = (
-        "selected_idea", "rationale", "script", "storyboard", "edit_plan",
+        "selected_idea_id", "selected_idea", "rationale", "script", "storyboard", "edit_plan",
         "source_notes", "team_consensus", "unresolved_questions", "approval_status",
     )
     missing = [key for key in required if key not in package]
@@ -109,7 +141,7 @@ def _validate_final_package(package: dict) -> None:
         raise ValueError("Final package storyboard must be a non-empty array")
     if not isinstance(package["edit_plan"], list) or not package["edit_plan"]:
         raise ValueError("Final package edit_plan must be a non-empty array")
-    if package["approval_status"] != "awaiting_human_approval":
+    if package["selected_idea_id"] not in {idea["idea_id"] for idea in ideas}:\n        raise ValueError("Final package selected an idea that the idea agent did not propose")\n    if package["approval_status"] != "awaiting_human_approval":
         raise ValueError("The production room cannot approve publication")
 
 
@@ -164,6 +196,23 @@ def run_production_room(
             "publication_approved": False,
         }
 
+    try:
+        idea_result = research_runner  # keep injected research isolated from model execution
+        idea_candidates = _validate_ideas(
+            (engine or StudioEngine(max_rounds=2, max_calls=26)).provider.complete(
+                IDEA_PROMPT,
+                {"project": "Noktebin", "topic": brief["topic"], "research_handoff": handoff},
+            )
+        )
+    except Exception as exc:
+        return {
+            "status": "blocked_idea_generation",
+            "error": str(exc)[:300],
+            "research": handoff,
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+
     room = engine or StudioEngine(max_rounds=2, max_calls=26)
     if not getattr(room.provider, "enabled", False):
         return {
@@ -212,7 +261,7 @@ def run_production_room(
                 "asset_requests": discussion.get("asset_requests", []),
             },
         )
-        _validate_final_package(package)
+        _validate_final_package(package, idea_candidates)
     except Exception as exc:
         return {
             "status": "blocked_final_synthesis",
