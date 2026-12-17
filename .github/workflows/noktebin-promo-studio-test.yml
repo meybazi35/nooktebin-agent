@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       confirm_free_provider:
-        description: "I confirm the configured model endpoint is free for this test"
+        description: "Use the configured LLM endpoint only if you have verified it is free"
         required: true
         default: false
         type: boolean
@@ -17,29 +17,19 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  blocked-unless-free-confirmed:
-    if: inputs.confirm_free_provider != true
-    runs-on: ubuntu-latest
-    steps:
-      - name: Explain safety gate
-        run: |
-          echo "No model calls were made."
-          echo "Confirm the configured provider is free, then run this workflow again."
-
   promo-studio:
-    if: inputs.confirm_free_provider == true
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install LangGraph runtime
-        run: python -m pip install -r requirements-agent-runtime.txt
-      - name: Run offline tests
+      - name: Run unit tests
         run: python -m unittest discover -s tests -v
-      - name: Prepare Noktebin promo brief
+      - name: Prepare 12-second Noktebin promo brief
         run: |
           python - <<'PY'
           import json
@@ -53,53 +43,63 @@ jobs:
               "claims": [],
               "keywords": ["نکته‌بین", "هوک", "تشخیص محتوای مشکوک", "دنبال‌کردن"],
               "metrics": {},
-              "posts_per_week": 2,
-              "skip_news_discovery": True,
-              "studio_rounds": 1
+              "posts_per_week": 2
           }
           with open("promo-brief.json", "w", encoding="utf-8") as f:
               json.dump(brief, f, ensure_ascii=False, indent=2)
           PY
-      - name: Run research, independent ideation and 13-role studio
+      - name: Run six-agent pipeline with automatic offline fallback
         env:
-          NOKTEBIN_ALLOW_EXTERNAL_USAGE: "true"
-          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_API_KEY: ${{ inputs.confirm_free_provider && secrets.NOKTEBIN_LLM_API_KEY || '' }}
           NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
-          NOKTEBIN_LLM_MAX_RETRIES: "0"
-          NOKTEBIN_LLM_MAX_TOKENS: "900"
-          NOKTEBIN_STUDIO_MAX_MODEL_CALLS: "21"
-        run: python tools/studio/production_room.py promo-brief.json promo-proposal.json
-      - name: Publish review summary
+          NOKTEBIN_SEARCH_API_KEY: ""
+        run: python tools/run_pipeline.py promo-brief.json promo-proposal.json
+      - name: Publish readable proposal summary
         run: |
           python - <<'PY'
           import json, os
           p = json.load(open("promo-proposal.json", encoding="utf-8"))
-          package = p.get("final_package", {})
+          by_agent = {item["agent"]: item for item in p.get("outputs", [])}
+          script = by_agent.get("yt-script", {}).get("payload", {})
+          viral = by_agent.get("yt-viral", {}).get("payload", {})
+          package = by_agent.get("yt-package", {}).get("payload", {})
           lines = [
-              "# Noktebin promo studio result",
+              "# Noktebin 12-second promo — agent pipeline result",
               "",
-              f"- Status: {p.get('status')}",
-              f"- Project ID: {p.get('project_id', 'not created')}",
-              f"- Approval: {package.get('approval_status', 'not ready')}",
-              f"- Duration: 12 seconds",
-              f"- Model-call budget: {p.get('model_call_budget', {}).get('total_model_calls', 'up to 21')}",
+              f"- Execution mode: {p.get('execution_mode')}",
+              f"- LLM configured and active: {p.get('llm_enabled')}",
+              f"- Live search used: {p.get('search_enabled')}",
+              f"- Agents completed: {len(p.get('outputs', []))}/6",
+              "- Video rendered: no",
               "",
-              "## Script",
-              package.get("script", "No script produced."),
+              "## Research / idea brief",
+              str(viral.get("angles_to_investigate", [])),
               "",
-              "## Team consensus",
-              str(package.get("team_consensus", "Not available")),
+              "## Script draft",
+              f"Hook: {script.get('hook', 'Not produced')}",
+              f"Duration: {script.get('duration_seconds', 12)} seconds",
+              f"Beats: {script.get('beats', [])}",
               "",
-              "Human approval is required. No video was rendered or published."
+              "## Packaging",
+              str(package.get("title_options", [])),
+              "",
+              "## Fallback events",
+              str(p.get("fallback_events", [])),
+              "",
+              p.get("offline_mode_note", ""),
+              "",
+              "Human review is required. No publishing was performed."
           ]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
               f.write("\n".join(lines) + "\n")
           PY
-      - name: Upload full proposal and agent discussion
+      - name: Upload full agent output
         uses: actions/upload-artifact@v4
         with:
-          name: noktebin-promo-studio-proposal
-          path: promo-proposal.json
+          name: noktebin-promo-agent-output
+          path: |
+            promo-brief.json
+            promo-proposal.json
           if-no-files-found: error
           retention-days: 7
