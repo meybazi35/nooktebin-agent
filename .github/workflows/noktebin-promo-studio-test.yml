@@ -1,6 +1,12 @@
 name: Noktebin Promo Studio Test
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/**'
+      - 'tests/**'
+      - '.github/workflows/noktebin-promo-studio-test.yml'
   workflow_dispatch:
     inputs:
       confirm_free_provider:
