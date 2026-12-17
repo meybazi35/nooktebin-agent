@@ -82,6 +82,24 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(viral["payload"]["source_register"][-1]["url"], found[0]["url"])
         self.assertEqual(result["outputs"][1]["payload"]["research_handoff"]["source_count"], 2)
 
+
+    def test_pipeline_uses_gdelt_news_leads_without_calling_brave(self):
+        gdelt_brief = dict(BRIEF)
+        gdelt_brief["search_run"] = {
+            "enabled": True,
+            "provider": "GDELT DOC 2.0",
+            "signal_type": "news_coverage_sample",
+            "result_count": 1,
+        }
+        with (
+            patch("pipeline.search_is_enabled", return_value=True),
+            patch("pipeline.search_topic") as brave_search,
+        ):
+            result = run_pipeline(gdelt_brief)
+        self.assertTrue(result["search_enabled"])
+        self.assertEqual(result["search_run"]["provider"], "GDELT DOC 2.0")
+        brave_search.assert_not_called()
+
     def test_pipeline_does_not_search_when_search_is_disabled(self):
         with (
             patch("pipeline.search_is_enabled", return_value=False),
