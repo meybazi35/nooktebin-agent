@@ -34,6 +34,9 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(result["agent_order"], ["yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo"])
         self.assertEqual(result["handoff_mode"], "sequential_full_output")
         self.assertFalse(result["publication_approved"])
+        self.assertEqual(result["production_gate"]["status"], "awaiting_script_approval")
+        self.assertEqual(result["production_gate"]["required_final_artifact"], "mp4")
+        self.assertFalse(result["production_gate"]["video_rendered"])
 
     def test_pipeline_handoffs_are_consumed_by_downstream_agents(self):
         result = run_pipeline(BRIEF)
