@@ -79,7 +79,7 @@ jobs:
               f"- Agents completed: {len(p.get('outputs', []))}/6",
               f"- Production gate: {p.get('production_gate', {}).get('status', 'unknown')}",
               f"- Required final artifact: {p.get('production_gate', {}).get('required_final_artifact', 'unknown')}",
-              f"- Video rendered: {p.get('production_gate', {}).get('video_rendered', False')}",
+              f"- Video rendered: {p.get('production_gate', {}).get('video_rendered', False)}",
               "",
               "## Research / idea brief",
               str(viral.get("angles_to_investigate", [])),
