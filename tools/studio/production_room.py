@@ -1,4 +1,4 @@
-"""Noktebin research -> independent ideation -> studio -> human approval."""
+"""Noktebin news discovery -> research -> ideation -> studio -> human approval."""
 from __future__ import annotations
 
 import json
@@ -7,11 +7,22 @@ import sys
 from pathlib import Path
 from typing import Callable
 
-ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from studio.engine import StudioEngine  # noqa: E402
 from project_registry import require_implemented_pipeline  # noqa: E402
+from news_search import search_news  # noqa: E402
+
+
+TOPIC_DISCOVERY_PROMPT = """You are the Noktebin topic-discovery researcher.
+Choose ONE useful topic for a Persian-language editorial short using only the supplied
+GDELT news-coverage sample. Prefer clear audience relevance, recency and explainability.
+Do not claim social-media trend status, virality, popularity or audience demand.
+Do not invent article facts, dates, source details or statistics.
+Return exactly one JSON object with: topic, rationale, source_ids, signal_type, trend_status.
+source_ids must refer only to supplied article source_id values.
+signal_type must be "news_coverage_sample"; trend_status must be "unverified".
+"""
 
 
 IDEA_PROMPT = """You are the independent Noktebin idea strategist.
@@ -27,9 +38,9 @@ Return exactly one JSON object: {"ideas":[...]}.
 
 
 FINALIZE_PROMPT = """You are the production-room editor-in-chief.
-Synthesize the research handoff, the independent idea-agent candidates, and all 13
-specialists' contributions across two discussion rounds into ONE coherent proposal
-for a Persian-language Noktebin short video.
+Synthesize the topic-discovery handoff (if present), research handoff, independent
+idea-agent candidates, and all 13 specialists' contributions across two discussion
+rounds into ONE coherent proposal for a Persian-language Noktebin short video.
 Do not invent trends, view counts, facts, quotations, source details, or verification.
 A passed governance envelope means structural compliance only, NOT factual verification.
 Treat every search result as an unverified lead unless its source and claim support
@@ -44,6 +55,26 @@ Choose selected_idea_id only from the supplied idea-agent candidates.
 Do not invent a new idea or write a second alternative script.
 approval_status must be "awaiting_human_approval". Do not approve publication.
 """
+
+
+def _validate_topic_choice(result: dict, sources: list) -> dict:
+    if not isinstance(result, dict):
+        raise ValueError("Topic discovery must return a JSON object")
+    required = ("topic", "rationale", "source_ids", "signal_type", "trend_status")
+    if any(key not in result or result[key] in (None, "") for key in required):
+        raise ValueError("Topic discovery is missing required fields")
+    if not isinstance(result["topic"], str) or not result["topic"].strip():
+        raise ValueError("Topic discovery returned an empty topic")
+    if not isinstance(result["source_ids"], list) or not result["source_ids"]:
+        raise ValueError("Topic discovery must cite at least one source ID")
+    known_ids = {source["source_id"] for source in sources}
+    if any(source_id not in known_ids for source_id in result["source_ids"]):
+        raise ValueError("Topic discovery referenced an unknown source")
+    if result["signal_type"] != "news_coverage_sample":
+        raise ValueError("Topic discovery must preserve the news-coverage signal label")
+    if result["trend_status"] != "unverified":
+        raise ValueError("News coverage cannot be promoted to verified social trend status")
+    return result
 
 
 def _evidence_summary(outputs: list) -> dict:
@@ -115,7 +146,9 @@ def _validate_ideas(result: dict) -> list:
                 "visual_premise", "open_questions", "trend_status")
     ids = set()
     for idea in ideas:
-        if not isinstance(idea, dict) or any(key not in idea or idea[key] is None or idea[key] == "" for key in required):
+        if not isinstance(idea, dict) or any(
+            key not in idea or idea[key] is None or idea[key] == "" for key in required
+        ):
             raise ValueError("Each idea candidate must include all required fields")
         if not isinstance(idea["open_questions"], list):
             raise ValueError("open_questions must be an array")
@@ -156,11 +189,13 @@ def run_production_room(
     allow_external_usage: bool = False,
     research_runner: Callable | None = None,
     engine: StudioEngine | None = None,
+    news_searcher: Callable | None = None,
 ) -> dict:
-    """Run research, one idea agent, 13 specialists x 2 rounds, then synthesis.
+    """Run keyless news discovery, research, ideation, 13 specialists x 2 rounds, synthesis.
 
-    Expected live usage: up to 6 research model requests, 1 idea-agent request,
-    26 specialist turns, and 1 synthesis request (34 total), plus web search.
+    With a supplied topic: up to 34 model requests (6 research, 1 idea agent,
+    26 specialist turns, 1 synthesis). Without a topic: one additional topic-selection
+    request. GDELT contributes news-coverage metadata only, never social-trend proof.
     Explicit opt-in is required. This function never auto-publishes.
     """
     if not allow_external_usage:
@@ -169,17 +204,81 @@ def run_production_room(
             "requires_human_review": True,
             "publication_approved": False,
         }
-    if not isinstance(brief, dict) or not str(brief.get("topic", "")).strip():
-        raise ValueError("brief.topic is required")
+    if not isinstance(brief, dict):
+        raise ValueError("brief must be a JSON object")
+
     profile = require_implemented_pipeline(brief.get("project", "Noktebin"))
     if profile["project_id"] != "noktebin":
         raise ValueError("This first production-room integration is scoped to Noktebin")
+
+    room = engine or StudioEngine(max_rounds=2, max_calls=26)
+    if not getattr(room.provider, "enabled", False):
+        return {
+            "status": "blocked_studio_provider_not_configured",
+            "requires_human_review": True,
+            "publication_approved": False,
+        }
+
+    news_searcher = news_searcher or search_news
+    prepared_brief = dict(brief)
+    topic = str(prepared_brief.get("topic") or "").strip()
+    topic_discovery = None
+
+    if not prepared_brief.get("sources"):
+        try:
+            if topic:
+                sources, search_metadata = news_searcher(topic)
+            else:
+                sources, search_metadata = news_searcher()
+        except Exception as exc:
+            return {
+                "status": "blocked_news_discovery",
+                "error": str(exc)[:300],
+                "requires_human_review": True,
+                "publication_approved": False,
+            }
+        if not sources:
+            return {
+                "status": "blocked_news_discovery_empty",
+                "search_run": search_metadata,
+                "requires_human_review": True,
+                "publication_approved": False,
+            }
+        prepared_brief["sources"] = sources
+        prepared_brief["search_run"] = search_metadata
+
+    if not topic:
+        try:
+            topic_discovery = _validate_topic_choice(
+                room.provider.complete(
+                    TOPIC_DISCOVERY_PROMPT,
+                    {
+                        "project_profile": profile,
+                        "news_articles": prepared_brief["sources"],
+                        "news_metadata": prepared_brief.get("search_run", {}),
+                    },
+                ),
+                prepared_brief["sources"],
+            )
+            topic = topic_discovery["topic"].strip()
+            prepared_brief["topic"] = topic
+        except Exception as exc:
+            return {
+                "status": "blocked_topic_discovery",
+                "error": str(exc)[:300],
+                "search_run": prepared_brief.get("search_run", {}),
+                "requires_human_review": True,
+                "publication_approved": False,
+            }
+
+    if not topic:
+        raise ValueError("brief.topic is required")
 
     if research_runner is None:
         from pipeline import run_pipeline
         research_runner = run_pipeline
 
-    research = research_runner(brief)
+    research = research_runner(prepared_brief)
     if not research.get("search_enabled"):
         return {
             "status": "blocked_live_research_not_configured",
@@ -202,20 +301,11 @@ def run_production_room(
             "publication_approved": False,
         }
 
-    room = engine or StudioEngine(max_rounds=2, max_calls=26)
-    if not getattr(room.provider, "enabled", False):
-        return {
-            "status": "blocked_studio_provider_not_configured",
-            "research": research,
-            "requires_human_review": True,
-            "publication_approved": False,
-        }
-
     handoff = _compact_research(research)
     try:
         idea_candidates = _validate_ideas(room.provider.complete(
             IDEA_PROMPT,
-            {"project": profile["display_name"], "topic": brief["topic"], "research_handoff": handoff},
+            {"project": profile["display_name"], "topic": topic, "research_handoff": handoff},
         ))
     except Exception as exc:
         return {
@@ -226,8 +316,14 @@ def run_production_room(
             "publication_approved": False,
         }
 
-    duration = brief.get("duration_seconds", 45)
-    project_id = room.create_project(brief["topic"], duration, mode="full")
+    duration = prepared_brief.get("duration_seconds", 45)
+    project_id = room.create_project(topic, duration, mode="full")
+    if topic_discovery:
+        room.store.append_message(
+            project_id, 0, "topic_discovery_agent", "all_specialists", "topic_selected",
+            json.dumps(topic_discovery, ensure_ascii=False),
+            {"signal_type": "news_coverage_sample", "trend_status": "unverified"},
+        )
     room.store.append_message(
         project_id, 0, "research_pipeline", "all_specialists", "research_handoff",
         json.dumps(handoff, ensure_ascii=False)[:24000],
@@ -249,6 +345,7 @@ def run_production_room(
             "status": "blocked_incomplete_studio_discussion",
             "project_id": project_id,
             "research": handoff,
+            "topic_discovery": topic_discovery,
             "idea_agent": {"ideas": idea_candidates},
             "studio": discussion,
             "requires_human_review": True,
@@ -261,10 +358,11 @@ def run_production_room(
             {
                 "project": {
                     "project": profile["display_name"],
-                    "topic": brief["topic"],
+                    "topic": topic,
                     "duration_seconds": duration,
-                    "audience": brief.get("audience", "مخاطبان فارسی‌زبان نکته‌بین"),
+                    "audience": prepared_brief.get("audience", profile["audience"]),
                 },
+                "topic_discovery": topic_discovery,
                 "research_handoff": handoff,
                 "idea_agent_candidates": idea_candidates,
                 "all_specialist_messages": discussion.get("messages", []),
@@ -278,6 +376,7 @@ def run_production_room(
             "error": str(exc)[:300],
             "project_id": project_id,
             "research": handoff,
+            "topic_discovery": topic_discovery,
             "idea_agent": {"ideas": idea_candidates},
             "studio": discussion,
             "requires_human_review": True,
@@ -292,16 +391,18 @@ def run_production_room(
     return {
         "status": "draft_ready_for_human_approval",
         "project_id": project_id,
+        "topic_discovery": topic_discovery,
         "research": handoff,
         "idea_agent": {"ideas": idea_candidates, "role": "independent_idea_strategist"},
         "studio": discussion,
         "final_package": package,
         "model_call_budget": {
+            "topic_discovery": 1 if topic_discovery else 0,
             "research_pipeline": "up to 6",
             "idea_agent": 1,
             "specialist_room": 26,
             "editor_in_chief_synthesis": 1,
-            "total_model_calls": "up to 34, excluding web search",
+            "total_model_calls": "up to 34 with supplied topic; 35 without topic, excluding web search",
         },
         "requires_human_review": True,
         "publication_approved": False,
@@ -318,7 +419,7 @@ def main() -> int:
     )
     rendered = json.dumps(result, ensure_ascii=False, indent=2)
     if len(sys.argv) == 3:
-        Path(sys.argv[2]).write_text(rendered + "\\n", encoding="utf-8")
+        Path(sys.argv[2]).write_text(rendered + "\n", encoding="utf-8")
     else:
         print(rendered)
     return 0 if result.get("status") == "draft_ready_for_human_approval" else 2
