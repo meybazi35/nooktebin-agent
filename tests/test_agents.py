@@ -47,6 +47,11 @@ class AgentTests(unittest.TestCase):
         audit = outputs["yt-audit"]["payload"]
         seo = outputs["yt-seo"]["payload"]
         self.assertEqual(script["research_handoff"]["source_agent"], "yt-viral")
+        self.assertEqual(len(script["script_text"]), 4)
+        self.assertEqual(script["script_text"][0]["time"], "0-3s")
+        self.assertEqual(script["script_text"][1]["purpose"], "هوک میانی و ایجاد مکث")
+        self.assertEqual(script["script_text"][-1]["dialogue"], "نکته‌بین رو دنبال کن.")
+        self.assertEqual(len(script["shot_list"]), 4)
         self.assertEqual(script["fact_check_queue"], ["https://example.com/security"])
         self.assertEqual(package["script_handoff"]["hook"], script["hook"])
         self.assertEqual(plan["featured_title_draft"], package["title_options"][0])
