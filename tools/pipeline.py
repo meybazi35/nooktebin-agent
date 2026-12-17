@@ -37,8 +37,8 @@ def run_pipeline(brief):
     base = dict(brief)
     outputs = []
     llm_enabled = is_enabled()
-    brave_search_enabled = search_is_enabled()
     supplied_sources = list(base.get("sources", []) or [])
+    brave_search_enabled = search_is_enabled() and not supplied_sources
     search_enabled = brave_search_enabled or bool(supplied_sources)
     search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
     search_sources = []
