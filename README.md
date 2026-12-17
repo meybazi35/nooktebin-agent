@@ -34,7 +34,7 @@ python -m unittest discover -s tests -v
 
 ## Important limits
 
-Without an API key, this is an executable deterministic workflow engine. With `NOKTEBIN_LLM_API_KEY` and `NOKTEBIN_LLM_MODEL` configured, each agent can use an OpenAI-compatible model to improve its draft. Live web research is optional and requires a separate `NOKTEBIN_SEARCH_API_KEY`. Search results are unverified leads: the pipeline does not open pages, establish claim support, or assess source credibility. YouTube Analytics and automatic publishing are not included. No content is published automatically. Every output requires human review.
+Without an API key, the six deterministic agents still run and pass their outputs to one another. When an external LLM or search provider is configured but becomes unavailable, the pipeline automatically falls back to its offline deterministic agents and completes the run. This fallback is rule-based, not a local language model, and does not provide equivalent open-ended reasoning. With `NOKTEBIN_LLM_API_KEY` and `NOKTEBIN_LLM_MODEL` configured, agents can use an OpenAI-compatible model to improve drafts; live web research is separately optional via `NOKTEBIN_SEARCH_API_KEY`. Search results are unverified leads. YouTube Analytics and automatic publishing are not included. No content is published automatically. Every output requires human review. See [docs/HYBRID_MODE.md](docs/HYBRID_MODE.md).
 
 ## Editorial and safety rules
 
