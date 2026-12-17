@@ -1,4 +1,6 @@
 """Six-agent Noktebin editorial pipeline with fail-closed task skill loading."""
+import os
+
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import enhance_draft, is_enabled
 from search import search_topic, is_enabled as search_is_enabled
@@ -44,7 +46,11 @@ def run_pipeline(brief):
         and isinstance(supplied_search_metadata, dict)
         and supplied_search_metadata.get("provider") == "GDELT DOC 2.0"
     )
-    brave_search_enabled = search_is_enabled() and not supplied_news_search
+    brave_search_enabled = (
+        search_is_enabled()
+        and not supplied_news_search
+        and os.getenv("NOKTEBIN_SEARCH_USE_BRAVE", "").lower() == "true"
+    )
     search_enabled = brave_search_enabled or supplied_news_search
     search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
     search_sources = []
