@@ -1,0 +1,7 @@
+asset_id,category,name,relative_path,status,version,aspect_ratio,source,notes
+MT-BRAND-001,brand,official_logo,assets/meellitoon/brand/,NEEDS_SOURCE,0.1,variable,user-supplied,Use original logo file; do not recreate
+MT-CHAR-FOX-001,character,orange_fox,assets/meellitoon/characters/core-cast/,REFERENCE_NEEDED,0.1,variable,approved_reference,Canonical fox reference
+MT-CHAR-OWL-001,character,owl,assets/meellitoon/characters/core-cast/,REFERENCE_NEEDED,0.1,variable,approved_reference,Canonical owl reference
+MT-CHAR-RABBIT-001,character,rabbit,assets/meellitoon/characters/core-cast/,REFERENCE_NEEDED,0.1,variable,approved_reference,Canonical rabbit reference
+MT-CHAR-HEDGEHOG-001,character,hedgehog,assets/meellitoon/characters/core-cast/,REFERENCE_NEEDED,0.1,variable,approved_reference,Canonical hedgehog reference
+MT-CHAR-STORYTELLER-001,character,white_bearded_storyteller,assets/meellitoon/characters/core-cast/,REFERENCE_NEEDED,0.1,variable,approved_reference,Canonical storyteller reference
