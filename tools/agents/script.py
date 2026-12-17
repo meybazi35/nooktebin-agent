@@ -31,7 +31,7 @@ def run(data):
         and ("تبلیغاتی" in topic or "معرفی صفحه" in topic)
     )
     if is_noktebin_promo:
-        hook = "اگه یه ویدئو همه‌جا پخش شد، یعنی حتماً درسته؟"
+        hook = "هرچی وایرال شد، حتماً درسته؟"
         script_text = [
             {"time": "0-3s", "dialogue": hook, "purpose": "هوک پرسشی"},
             {"time": "3-7s", "dialogue": "قبل از باورش، مکث کن و بررسی کن.", "purpose": "هوک میانی و ایجاد مکث"},
