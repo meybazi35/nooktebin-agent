@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from studio.engine import StudioEngine  # noqa: E402
+from project_registry import require_implemented_pipeline  # noqa: E402
 
 
 IDEA_PROMPT = """You are the independent Noktebin idea strategist.
@@ -170,7 +171,8 @@ def run_production_room(
         }
     if not isinstance(brief, dict) or not str(brief.get("topic", "")).strip():
         raise ValueError("brief.topic is required")
-    if brief.get("project", "Noktebin") != "Noktebin":
+    profile = require_implemented_pipeline(brief.get("project", "Noktebin"))
+    if profile["project_id"] != "noktebin":
         raise ValueError("This first production-room integration is scoped to Noktebin")
 
     if research_runner is None:
@@ -213,7 +215,7 @@ def run_production_room(
     try:
         idea_candidates = _validate_ideas(room.provider.complete(
             IDEA_PROMPT,
-            {"project": "Noktebin", "topic": brief["topic"], "research_handoff": handoff},
+            {"project": profile["display_name"], "topic": brief["topic"], "research_handoff": handoff},
         ))
     except Exception as exc:
         return {
@@ -258,7 +260,7 @@ def run_production_room(
             FINALIZE_PROMPT,
             {
                 "project": {
-                    "project": "Noktebin",
+                    "project": profile["display_name"],
                     "topic": brief["topic"],
                     "duration_seconds": duration,
                     "audience": brief.get("audience", "مخاطبان فارسی‌زبان نکته‌بین"),
