@@ -14,16 +14,28 @@ def run(data):
     ).strip()
     hook = str(script_payload.get("hook", "")).strip()
 
-    return envelope("yt-package", topic, {
-        "title_options": [
+    is_noktebin_promo = "نکته‌بین" in topic and "تبلیغاتی" in topic
+    title_options = (
+        ["هرچی وایرال شد، حتماً درسته؟", "قبل از باور، بررسی کن", "نکته‌بین رو دنبال کن"]
+        if is_noktebin_promo else [
             f"{topic}؛ واقعیت چیست؟",
             f"قبل از باور کردن {topic} این نکته را بدانید",
             f"{topic} را ساده و دقیق بررسی کنیم"
-        ],
-        "thumbnail_concepts": [
+        ]
+    )
+    thumbnail_concepts = (
+        [
+            {"visual": "تلفن همراه با ویدیوی متوقف‌شده و ذره‌بین؛ کنتراست بالا و فضای خالی", "text": "قبل از باور، بررسی کن"},
+            {"visual": "نام نکته‌بین در مرکز و نماد مکث در کنار آن", "text": "مکث کن؛ بررسی کن"}
+        ] if is_noktebin_promo else [
             {"visual": "یک سوژه مرکزی و یک نشانه بصری واضح", "text": "واقعیت یا فریب؟"},
             {"visual": "مقایسه دو وضعیت متضاد با فضای خالی کافی", "text": "اصل ماجرا چیست؟"}
-        ],
+        ]
+    )
+
+    return envelope("yt-package", topic, {
+        "title_options": title_options,
+        "thumbnail_concepts": thumbnail_concepts,
         "core_promise": promise,
         "script_handoff": {
             "source_agent": "yt-script" if script else None,
