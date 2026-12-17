@@ -71,6 +71,26 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(viral["payload"]["source_register"][-1]["url"], found[0]["url"])
         self.assertEqual(result["outputs"][1]["payload"]["research_handoff"]["source_count"], 2)
 
+
+    def test_pipeline_falls_back_offline_when_model_provider_fails(self):
+        with patch("pipeline.is_enabled", return_value=True), \
+             patch("pipeline.enhance_draft", side_effect=llm.LLMRequestError("provider unavailable")):
+            result = run_pipeline(BRIEF)
+        self.assertEqual(len(result["outputs"]), 6)
+        self.assertEqual(result["execution_mode"], "offline_fallback")
+        self.assertFalse(result["llm_enabled"])
+        self.assertEqual(result["fallback_events"][0]["service"], "llm")
+        self.assertFalse(result["publication_approved"])
+
+    def test_pipeline_falls_back_without_search_when_search_provider_fails(self):
+        from search import SearchRequestError
+        with patch("pipeline.search_is_enabled", return_value=True), \
+             patch("pipeline.search_topic", side_effect=SearchRequestError("search unavailable")):
+            result = run_pipeline(BRIEF)
+        self.assertEqual(len(result["outputs"]), 6)
+        self.assertEqual(result["search_run"]["mode"], "offline_fallback")
+        self.assertEqual(result["fallback_events"][0]["service"], "search")
+
     def test_pipeline_does_not_search_when_search_is_disabled(self):
         with (
             patch("pipeline.search_is_enabled", return_value=False),
