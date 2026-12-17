@@ -49,7 +49,7 @@ class ProductionRoomTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.store = StudioStore(Path(self.tmp.name) / "room.sqlite3")
         self.provider = ProductionRoomProvider()
-        self.engine = StudioEngine(self.store, self.provider, max_rounds=1, max_calls=13)
+        self.engine = StudioEngine(self.store, self.provider, max_rounds=2, max_calls=26)
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -94,7 +94,7 @@ class ProductionRoomTests(unittest.TestCase):
             engine=self.engine,
         )
         self.assertEqual(result["status"], "draft_ready_for_human_approval")
-        self.assertEqual(self.provider.role_calls, 13)
+        self.assertEqual(self.provider.role_calls, 26)
         self.assertEqual(self.provider.finalize_calls, 1)
         self.assertEqual(result["final_package"]["approval_status"], "awaiting_human_approval")
         self.assertFalse(result["publication_approved"])
@@ -102,6 +102,7 @@ class ProductionRoomTests(unittest.TestCase):
         messages = result["studio"]["messages"]
         self.assertEqual(messages[0]["sender"], "research_pipeline")
         self.assertEqual(len([m for m in messages if m["round_no"] == 1]), 13)
+        self.assertEqual(len([m for m in messages if m["round_no"] == 2]), 13)
 
     def test_live_search_is_required_for_trend_research(self):
         research = self.research_result()
@@ -123,7 +124,7 @@ class ProductionRoomTests(unittest.TestCase):
                 return super().complete(system_prompt, payload)
 
         provider = InvalidFinalizer()
-        engine = StudioEngine(self.store, provider, max_rounds=1, max_calls=13)
+        engine = StudioEngine(self.store, provider, max_rounds=2, max_calls=26)
         result = run_production_room(
             self.brief(),
             allow_external_usage=True,
