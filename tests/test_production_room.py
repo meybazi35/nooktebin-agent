@@ -7,7 +7,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
 
 from studio.engine import StudioEngine
-from studio.production_room import FINALIZE_PROMPT, run_production_room
+from studio.production_room import FINALIZE_PROMPT, IDEA_PROMPT, run_production_room
 from studio.store import StudioStore
 
 
@@ -17,12 +17,27 @@ class ProductionRoomProvider:
     def __init__(self):
         self.role_calls = 0
         self.finalize_calls = 0
+        self.idea_calls = 0
 
     def complete(self, system_prompt, payload):
+        if system_prompt == IDEA_PROMPT:
+            self.idea_calls += 1
+            return {"ideas": [
+                {"idea_id": "idea-1", "title": "ایده اول", "audience_problem": "مسئله اول",
+                 "hook": "هوک اول", "evidence_basis": "سرنخ پژوهشی", "visual_premise": "تصویر اول",
+                 "open_questions": [], "trend_status": "unverified"},
+                {"idea_id": "idea-2", "title": "ایده دوم", "audience_problem": "مسئله دوم",
+                 "hook": "هوک دوم", "evidence_basis": "سرنخ پژوهشی", "visual_premise": "تصویر دوم",
+                 "open_questions": [], "trend_status": "unverified"},
+                {"idea_id": "idea-3", "title": "ایده سوم", "audience_problem": "مسئله سوم",
+                 "hook": "هوک سوم", "evidence_basis": "سرنخ پژوهشی", "visual_premise": "تصویر سوم",
+                 "open_questions": [], "trend_status": "unverified"},
+            ]}
         if system_prompt == FINALIZE_PROMPT:
             self.finalize_calls += 1
             return {
-                "selected_idea": "سوژه مستند آزمایشی",
+                "selected_idea_id": "idea-2",
+                "selected_idea": "ایده دوم",
                 "rationale": "بر اساس شواهد تحویلی",
                 "script": "این یک سناریوی آزمایشی فارسی است.",
                 "storyboard": [{"time": "0-5", "visual": "نمودار نمونه"}],
@@ -95,12 +110,16 @@ class ProductionRoomTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "draft_ready_for_human_approval")
         self.assertEqual(self.provider.role_calls, 26)
+        self.assertEqual(self.provider.idea_calls, 1)
         self.assertEqual(self.provider.finalize_calls, 1)
+        self.assertEqual(result["final_package"]["selected_idea_id"], "idea-2")
+        self.assertEqual(len(result["idea_agent"]["ideas"]), 3)
         self.assertEqual(result["final_package"]["approval_status"], "awaiting_human_approval")
         self.assertFalse(result["publication_approved"])
         self.assertTrue(result["requires_human_review"])
         messages = result["studio"]["messages"]
         self.assertEqual(messages[0]["sender"], "research_pipeline")
+        self.assertEqual(messages[1]["sender"], "idea_agent")
         self.assertEqual(len([m for m in messages if m["round_no"] == 1]), 13)
         self.assertEqual(len([m for m in messages if m["round_no"] == 2]), 13)
 
