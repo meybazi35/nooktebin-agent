@@ -1,7 +1,13 @@
-"""Six-agent Noktebin editorial pipeline with optional search and model drafting."""
+"""Six-agent Noktebin pipeline with automatic external-to-offline fallback."""
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
-from llm import enhance_draft, is_enabled
-from search import search_topic, is_enabled as search_is_enabled
+from llm import (
+    enhance_draft, is_enabled as llm_is_enabled,
+    LLMConfigurationError, LLMRequestError,
+)
+from search import (
+    search_topic, is_enabled as search_is_enabled,
+    SearchConfigurationError, SearchRequestError,
+)
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
 
@@ -17,6 +23,17 @@ def _merge_sources(user_sources, search_sources):
     return merged
 
 
+def _safe_error_kind(exc):
+    """Expose a category only; never leak endpoint URLs, credentials, or response bodies."""
+    if isinstance(exc, LLMConfigurationError):
+        return "configuration"
+    if isinstance(exc, SearchConfigurationError):
+        return "search_configuration"
+    if isinstance(exc, (LLMRequestError, SearchRequestError)):
+        return "provider_unavailable_or_rejected_request"
+    return "external_service_error"
+
+
 def run_pipeline(brief):
     if not isinstance(brief, dict):
         raise ValueError("brief must be a JSON object")
@@ -26,13 +43,32 @@ def run_pipeline(brief):
 
     base = dict(brief)
     outputs = []
-    llm_enabled = is_enabled()
-    search_enabled = search_is_enabled()
-    search_metadata = {"enabled": False, "provider": None, "query": topic.strip(), "result_count": 0}
-    search_sources = []
-    if search_enabled:
-        search_sources, search_metadata = search_topic(topic.strip())
-        base["sources"] = _merge_sources(base.get("sources", []), search_sources)
+    llm_configured = llm_is_enabled()
+    search_configured = search_is_enabled()
+    llm_active = llm_configured
+    search_active = search_configured
+    fallback_events = []
+
+    search_metadata = {
+        "enabled": False, "provider": None, "query": topic.strip(),
+        "result_count": 0, "mode": "offline_no_live_search",
+    }
+    if search_active:
+        try:
+            search_sources, search_metadata = search_topic(topic.strip())
+            base["sources"] = _merge_sources(base.get("sources", []), search_sources)
+            search_metadata["mode"] = "live_search"
+        except (SearchConfigurationError, SearchRequestError) as exc:
+            search_active = False
+            fallback_events.append({
+                "service": "search", "reason": _safe_error_kind(exc),
+                "fallback": "continue_without_live_search",
+            })
+            search_metadata = {
+                "enabled": False, "provider": None, "query": topic.strip(),
+                "result_count": 0, "mode": "offline_fallback",
+                "warning": "جست‌وجوی زنده در دسترس نبود؛ تحلیل بدون منبع تازه ادامه یافت.",
+            }
 
     stages = (
         ("yt-viral", run_viral),
@@ -50,22 +86,58 @@ def run_pipeline(brief):
             raise RuntimeError(f"{agent_name} returned an unexpected agent identity")
         if agent_name == "yt-viral":
             result["payload"]["search_run"] = search_metadata
-            if search_enabled:
-                result["warnings"].append("نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند.")
-        if llm_enabled:
-            result = enhance_draft(agent_name, topic.strip(), stage_input, result)
+            if search_metadata.get("enabled"):
+                result["warnings"].append(
+                    "نتایج جست‌وجوی وب دریافت شده‌اند، اما هنوز منابع تأییدشده محسوب نمی‌شوند."
+                )
+            elif search_configured:
+                result["warnings"].append(
+                    "جست‌وجوی زنده در دسترس نبود؛ این تحلیل بر پایه اطلاعات ورودی و دانش/قواعد داخلی است."
+                )
+
+        if llm_active:
+            try:
+                result = enhance_draft(agent_name, topic.strip(), stage_input, result)
+            except (LLMConfigurationError, LLMRequestError) as exc:
+                # Switch once: do not keep retrying a depleted or unavailable provider
+                # for every remaining agent. The deterministic agents continue in order.
+                llm_active = False
+                fallback_events.append({
+                    "service": "llm", "failed_at_agent": agent_name,
+                    "reason": _safe_error_kind(exc),
+                    "fallback": "continue_remaining_agents_offline",
+                })
+                result.setdefault("warnings", []).append(
+                    "مدل خارجی در دسترس نبود؛ این ایجنت و ایجنت‌های بعدی با موتور داخلی ادامه می‌دهند."
+                )
         outputs.append(result)
+
+    if llm_active:
+        execution_mode = "hybrid_external_model"
+    elif llm_configured or fallback_events:
+        execution_mode = "offline_fallback"
+    else:
+        execution_mode = "offline_native"
 
     return {
         "project": "Nooktebin",
         "topic": topic.strip(),
         "pipeline_status": "draft_ready_for_human_review",
+        "execution_mode": execution_mode,
         "agent_order": list(AGENT_ORDER),
         "handoff_mode": "sequential_full_output",
-        "llm_enabled": llm_enabled,
-        "search_enabled": search_enabled,
+        "llm_configured": llm_configured,
+        "llm_enabled": llm_active,
+        "search_configured": search_configured,
+        "search_enabled": bool(search_metadata.get("enabled")),
         "search_run": search_metadata,
+        "fallback_events": fallback_events,
+        "offline_mode_note": (
+            "حالت آفلاین از ایجنت‌های قطعی و قواعد داخلی موجود استفاده می‌کند؛ "
+            "این حالت معادل استدلال یک مدل زبانی محلی/مستقل نیست. "
+            "اطلاعات روز و ادعاهای نیازمند منبع باید جداگانه راستی‌آزمایی شوند."
+        ),
         "outputs": outputs,
         "publication_approved": False,
-        "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود؛ نتایج جست‌وجو نیازمند بازبینی انسانی‌اند. اتصال آمار یوتیوب و انتشار خودکار هنوز فعال نیست."
+        "note": "جست‌وجوی زنده فقط با تنظیم NOKTEBIN_SEARCH_API_KEY فعال می‌شود. نتایج جست‌وجو سرنخ‌اند، نه مدرک تأییدشده. انتشار خودکار انجام نمی‌شود و همه خروجی‌ها نیازمند بازبینی انسانی‌اند.",
     }
