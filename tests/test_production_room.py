@@ -200,12 +200,31 @@ class ProductionRoomTests(unittest.TestCase):
         self.assertEqual(called, [])
         self.assertEqual(self.provider.topic_calls, 0)
 
-    def test_live_search_is_required_for_trend_research(self):
+    def test_user_supplied_sources_are_accepted_without_live_search(self):
         research = self.research_result()
         research["search_enabled"] = False
-        result = self.run_with_topic(research=research)
-        self.assertEqual(result["status"], "blocked_live_research_not_configured")
-        self.assertEqual(self.provider.role_calls, 0)
+        research["outputs"][0]["payload"]["source_register"] = [{
+            "source_id": "user-001",
+            "url": "https://example.com/briefing",
+            "title": "منبع ارسالی",
+            "publisher": "example.com",
+            "published_at": None,
+            "retrieved_at": None,
+            "snippet": "",
+            "checked_by_human": False,
+            "verification_status": "unverified",
+        }]
+        brief = self.brief()
+        brief["sources"] = research["outputs"][0]["payload"]["source_register"]
+        result = run_production_room(
+            brief,
+            allow_external_usage=True,
+            research_runner=lambda incoming: research,
+            engine=self.engine,
+            news_searcher=lambda query=None: (_ for _ in ()).throw(AssertionError("should not search")),
+        )
+        self.assertEqual(result["status"], "draft_ready_for_human_approval")
+        self.assertFalse(result["research"]["search_enabled"])
 
     def test_evidence_summary_does_not_promote_search_leads_to_verified_sources(self):
         research = self.research_result()
