@@ -224,7 +224,8 @@ def run_production_room(
     topic = str(prepared_brief.get("topic") or "").strip()
     topic_discovery = None
 
-    if not prepared_brief.get("sources"):
+    skip_news_discovery = bool(prepared_brief.get("skip_news_discovery", False))
+    if not prepared_brief.get("sources") and not skip_news_discovery:
         try:
             if topic:
                 sources, search_metadata = news_searcher(topic)
@@ -279,7 +280,7 @@ def run_production_room(
         research_runner = run_pipeline
 
     research = research_runner(prepared_brief)
-    if not research.get("search_enabled") and not prepared_brief.get("sources"):
+    if not research.get("search_enabled") and not prepared_brief.get("sources") and not skip_news_discovery:
         return {
             "status": "blocked_research_sources_missing",
             "research": research,
@@ -335,12 +336,15 @@ def run_production_room(
         {"trend_claims_are_unverified_by_default": True},
     )
 
-    discussion = room.deliberate(project_id, rounds=2)
+    studio_rounds = int(prepared_brief.get("studio_rounds", 2))
+    if studio_rounds not in (1, 2):
+        raise ValueError("studio_rounds must be 1 or 2")
+    discussion = room.deliberate(project_id, rounds=studio_rounds)
     role_messages = [
         message for message in discussion.get("messages", [])
-        if message.get("round_no") in (1, 2) and message.get("sender") != "tool-registry"
+        if 1 <= message.get("round_no", 0) <= studio_rounds and message.get("sender") != "tool-registry"
     ]
-    if discussion.get("status") != "awaiting_assets_or_review" or len(role_messages) != 26:
+    if discussion.get("status") != "awaiting_assets_or_review" or len(role_messages) != 13 * studio_rounds:
         return {
             "status": "blocked_incomplete_studio_discussion",
             "project_id": project_id,
@@ -384,7 +388,7 @@ def run_production_room(
         }
 
     room.store.append_message(
-        project_id, 3, "editor_in_chief", "human_owner", "single_proposal_ready",
+        project_id, studio_rounds + 1, "editor_in_chief", "human_owner", "single_proposal_ready",
         json.dumps(package, ensure_ascii=False),
         {"approval_status": "awaiting_human_approval"},
     )
@@ -400,9 +404,9 @@ def run_production_room(
             "topic_discovery": 1 if topic_discovery else 0,
             "research_pipeline": "up to 6",
             "idea_agent": 1,
-            "specialist_room": 26,
+            "specialist_room": 13 * studio_rounds,
             "editor_in_chief_synthesis": 1,
-            "total_model_calls": "up to 34 with supplied topic; 35 without topic, excluding web search",
+            "total_model_calls": "up to 8 + (13 × studio_rounds); 21 for this 1-round test, excluding web search",
         },
         "requires_human_review": True,
         "publication_approved": False,
