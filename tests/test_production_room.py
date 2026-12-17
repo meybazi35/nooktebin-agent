@@ -116,6 +116,33 @@ class ProductionRoomTests(unittest.TestCase):
         self.assertEqual(result["status"], "blocked_live_research_not_configured")
         self.assertEqual(self.provider.role_calls, 0)
 
+    def test_evidence_summary_does_not_promote_search_leads_to_verified_sources(self):
+        research = self.research_result()
+        research["outputs"][0]["payload"] = {
+            "source_register": [
+                {"source_id": "s1", "verification_status": "unverified"},
+                {"source_id": "s2", "verification_status": "human_checked"},
+            ],
+            "claim_ledger": [
+                {"claim_id": "c1", "review_status": "unsupported_fact"},
+                {"claim_id": "c2", "review_status": "source_review_required"},
+            ],
+        }
+        result = run_production_room(
+            self.brief(),
+            allow_external_usage=True,
+            research_runner=lambda brief: research,
+            engine=self.engine,
+        )
+        self.assertEqual(result["status"], "draft_ready_for_human_approval")
+        gate = result["research"]["evidence_gate"]
+        self.assertEqual(gate["source_count"], 2)
+        self.assertEqual(gate["unverified_source_count"], 1)
+        self.assertEqual(gate["human_checked_source_count"], 1)
+        self.assertEqual(gate["unsupported_fact_count"], 1)
+        self.assertEqual(gate["claims_requiring_source_review"], 1)
+        self.assertTrue(gate["all_claims_still_need_editorial_review"])
+
     def test_invalid_synthesis_never_becomes_approval_ready(self):
         class InvalidFinalizer(ProductionRoomProvider):
             def complete(self, system_prompt, payload):
