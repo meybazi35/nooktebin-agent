@@ -1,0 +1,39 @@
+name: Cartoon Pose Checkpoint Contract Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-full-batch-runner]
+    paths:
+      - "tools/cartoon_pose_model_contract.py"
+      - "tools/train_cartoon_pose_yolo_guarded.py"
+      - "tools/run_cartoon_pose_yolo_inference.py"
+      - "tests/test_cartoon_pose_model_contract.py"
+      - "tests/test_cartoon_pose_guarded_training.py"
+      - "tests/test_cartoon_pose_end_to_end_evaluation.py"
+      - "examples/cartoon-pose-checkpoint-contract.example.json"
+      - ".github/workflows/cartoon-pose-checkpoint-contract-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-full-batch-runner]
+    paths:
+      - "tools/cartoon_pose_model_contract.py"
+      - "tools/train_cartoon_pose_yolo_guarded.py"
+      - "tools/run_cartoon_pose_yolo_inference.py"
+      - "tests/test_cartoon_pose_model_contract.py"
+      - "tests/test_cartoon_pose_guarded_training.py"
+      - "tests/test_cartoon_pose_end_to_end_evaluation.py"
+      - "examples/cartoon-pose-checkpoint-contract.example.json"
+      - ".github/workflows/cartoon-pose-checkpoint-contract-tests.yml"
+permissions:
+  contents: read
+jobs:
+  checkpoint-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install pyyaml
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_model_contract.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_guarded_training.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_end_to_end_evaluation.py" -v
