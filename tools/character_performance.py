@@ -112,7 +112,7 @@ def describe_character_performance(description):
     modules = []
     terms = {
         "body_mechanics": ("walk", "run", "jump", "land", "sit", "stand", "turn", "راه", "دو", "پرش", "فرود", "نشستن", "بلند", "چرخش"),
-        "facial_acting": ("face", "expression", "emotion", "smile", "cry", "surprise", "چهره", "احساس", "لبخند", "تعجب", "غم", "خشم"),
+        "facial_acting": ("face", "expression", "emotion", "smile", "smil", "cry", "surprise", "چهره", "احساس", "لبخند", "تعجب", "غم", "خشم"),
         "gesture_acting": ("gesture", "hand", "wave", "point", "greet", "دست", "اشاره", "سلام", "ژست"),
         "secondary_motion": ("hair", "cloth", "tail", "ear", "wing", "cape", "مو", "لباس", "دم", "گوش", "بال", "شنل"),
         "lip_sync": ("dialogue", "speaks", "talk", "voice", "lip", "دیالوگ", "صحبت", "حرف", "صدا", "گفتگو"),
