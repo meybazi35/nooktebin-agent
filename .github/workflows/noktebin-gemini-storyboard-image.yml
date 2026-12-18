@@ -4,10 +4,13 @@ on:
   workflow_dispatch:
     inputs:
       confirm_paid_generation:
-        description: "Confirm that you want to run one Gemini image-generation request; provider charges may apply."
+        description: "Select YES only when you approve one paid Gemini image-generation request."
         required: true
-        default: false
-        type: boolean
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
 
 permissions:
   contents: read
@@ -18,7 +21,7 @@ concurrency:
 
 jobs:
   generate-storyboard:
-    if: ${{ github.event.inputs.confirm_paid_generation == 'true' }}
+    if: ${{ inputs.confirm_paid_generation == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
