@@ -5,6 +5,7 @@ Produces structured prompts only; it does not call a model or render media.
 from copy import deepcopy
 
 from tools.cartoon_combat_engine import ARCHETYPES
+from tools.cartoon_combat_match_planner import build_match
 from tools.visual_intelligence import get_style_profile
 
 SCHEMA_VERSION = "1.0"
@@ -129,3 +130,18 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
         "global_continuity_lock": identity_lock,
         "human_review_required": True,
     }
+
+
+def build_match_prompt_plan(
+    team_a, team_b, duration_seconds=30, winner=None,
+    project="generic", character_bible=None,
+):
+    """Build a team-match plan and compile it directly into shot prompts."""
+    match_plan = build_match(
+        team_a, team_b, duration_seconds=duration_seconds, winner=winner
+    )
+    prompt_plan = build_shot_prompts(
+        match_plan, project=project, character_bible=character_bible
+    )
+    prompt_plan["match_plan"] = match_plan
+    return prompt_plan
