@@ -69,6 +69,7 @@ jobs:
           - Preserve Farid narration and all three existing audio layers.
           - Keep the existing four scene concepts distinct: viral phone feed; pause and magnifier; cards converging into Noktebin brand; follow end card.
           - Improve purposeful frame-based motion, scene transitions, legibility, safe margins, and reduce empty space.
+          - CRITICAL BRAND LAYOUT: BrandMark is an SVG whose origin is its top-left corner, not its center. In BrandReveal and FollowEnd, explicitly center it with translate(-size/2, -size/2) or an equivalent wrapper; place the Persian wordmark below the icon with a clear visible gap. Never allow the wordmark to overlap the eye icon. Keep the end-card CTA below the wordmark with clear vertical spacing.
           - Never imply a claim is verified; no green verified tick.
           - Use deterministic Remotion frame-based animation only. No timers, requestAnimationFrame, DOM state, or browser loops.
           - Use local font fallback and existing dependencies only. No network requests or external assets.
