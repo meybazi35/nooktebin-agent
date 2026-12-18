@@ -61,6 +61,18 @@ jobs:
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
           NOKTEBIN_SEARCH_API_KEY: ""
         run: python tools/run_pipeline.py promo-brief.json promo-proposal.json
+      - name: Run visual specialist agents connected to the editorial core
+        run: python tools/run_visual_pipeline.py promo-proposal.json visual-production.json noktebin-visual-prompt.txt
+
+      - name: Generate storyboard through free Hugging Face ZeroGPU
+        if: ${{ inputs.run_free_image_generation == true }}
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          PROMPT_FILE: noktebin-visual-prompt.txt
+        run: |
+          python -m pip install --disable-pip-version-check "gradio_client>=1.12,<2" Pillow
+          python scripts/generate_noktebin_storyboard_hf.py
+
       - name: Publish readable proposal summary
         run: |
           python - <<'PY'
@@ -80,6 +92,9 @@ jobs:
               f"- Production gate: {p.get('production_gate', {}).get('status', 'unknown')}",
               f"- Required final artifact: {p.get('production_gate', {}).get('required_final_artifact', 'unknown')}",
               f"- Video rendered: {p.get('production_gate', {}).get('video_rendered', False)}",
+              "",
+              f"- Visual agents completed: {len(json.load(open('visual-production.json', encoding='utf-8')).get('outputs', []))}/3",
+              f"- Image generation requested: {str(os.environ.get('GITHUB_EVENT_NAME') == 'workflow_dispatch')}",
               "",
               "## Research / idea brief",
               str(viral.get("angles_to_investigate", [])),
