@@ -1,0 +1,35 @@
+name: Camera Language Curriculum Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "tools/camera_language.py"
+      - "tools/visual_agents/**"
+      - "tools/visual_pipeline.py"
+      - "tests/test_camera_language.py"
+      - ".github/workflows/camera-language-tests.yml"
+  push:
+    branches: [feature/camera-language-training]
+    paths:
+      - "tools/camera_language.py"
+      - "tools/visual_agents/**"
+      - "tools/visual_pipeline.py"
+      - "tests/test_camera_language.py"
+      - ".github/workflows/camera-language-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  camera-curriculum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile visual pipeline
+        run: python -m compileall -q tools tests
+      - name: Run camera curriculum tests
+        run: python -m unittest discover -s tests -p "test_camera_language.py" -v

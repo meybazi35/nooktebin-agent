@@ -29,7 +29,7 @@ def _apply_model(agent, topic, inputs, output):
             if candidate.get("design_constraints") != baseline["design_constraints"]:
                 raise ValueError("Model attempted to alter mandatory design constraints")
             merged = dict(baseline)
-            for key in ("creative_direction", "composition", "lighting", "typography_notes"):
+            for key in ("creative_direction", "composition", "lighting", "typography_notes", "camera_strategy"):
                 if key in candidate:
                     merged[key] = candidate[key]
         elif agent == "visual-storyboard":
@@ -41,12 +41,16 @@ def _apply_model(agent, topic, inputs, output):
             for old, new in zip(original, revised):
                 if not isinstance(new, dict):
                     raise ValueError("Invalid storyboard panel")
-                for locked in ("panel", "time", "visual", "on_screen_text"):
+                for locked in ("panel", "time", "visual", "camera", "on_screen_text"):
                     if new.get(locked) != old.get(locked):
                         raise ValueError("Model changed locked storyboard content: " + locked)
                 panel = dict(old)
                 if "visual_notes" in new:
                     panel["visual_notes"] = new["visual_notes"]
+                if "camera_notes" in new:
+                    if not isinstance(new["camera_notes"], str):
+                        raise ValueError("camera_notes must be a string")
+                    panel["camera_notes"] = new["camera_notes"]
                 if "transition_notes" in new:
                     panel["transition_notes"] = new["transition_notes"]
                 merged_panels.append(panel)
@@ -106,6 +110,7 @@ def run_visual_pipeline(editorial_result, style_profile=None):
         "handoff_mode": "sequential_full_output_with_constrained_model_refinement",
         "visual_execution": {"configured": is_enabled(), "model_assisted_agents": model_count,
                              "agent_modes": modes,
+                             "camera_curriculum": "shared camera-language v1.0; shot sizes, angles, movement, lens/focus, composition and continuity",
                              "note": "Model output is constrained and structurally validated; fallback preserves deterministic drafts."},
         "outputs": visual_agents,
         "generation": {"provider": "Hugging Face ZeroGPU", "submitted": False,
