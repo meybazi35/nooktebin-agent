@@ -43,6 +43,25 @@ class T(unittest.TestCase):
    self.assertEqual(result["status"],"prepared_only")
    self.assertTrue((root/"out"/"merged-annotations.json").is_file())
    self.assertTrue((root/"out"/"prepared"/"yolo-dataset"/"dataset.yaml").is_file())
+ def test_finetuned_contract_binds_new_weights_hash(self):
+  import hashlib
+  from run_cartoon_pose_experiment import create_finetuned_contract
+  with tempfile.TemporaryDirectory() as td:
+   root=Path(td);weights=root/"best.pt";weights.write_bytes(b"trained checkpoint")
+   source=root/"source-contract.json";source.write_text(json.dumps({
+    "keypoint_names":["head_center","neck","shoulder_left","elbow_left","wrist_left",
+     "shoulder_right","elbow_right","wrist_right","hip_center","hip_left","knee_left",
+     "ankle_left","hip_right","knee_right","ankle_right"],
+    "flip_idx":[0,1,5,6,7,2,3,4,8,12,13,14,9,10,11],"kpt_shape":[15,3],
+    "bbox_format":"xywh_normalized","checkpoint_sha256":"0"*64,
+    "declaration":"Verified source checkpoint schema declaration."
+   }))
+   target=root/"fine-tuned-contract.json"
+   result=create_finetuned_contract(source,weights,target)
+   data=json.loads(target.read_text())
+   self.assertEqual(data["checkpoint_sha256"],hashlib.sha256(weights.read_bytes()).hexdigest())
+   self.assertEqual(result["checkpoint_sha256"],data["checkpoint_sha256"])
+   self.assertIn("not independently verified",data["declaration"])
  def test_matching_test_video_and_annotations_pass(self):
   self.assertTrue(validate_test_holdout(self.split(),self.gt(),"test.mp4")["valid"])
  def test_training_video_cannot_be_used_as_test(self):
