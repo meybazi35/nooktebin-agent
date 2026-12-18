@@ -13,5 +13,5 @@ class T(unittest.TestCase):
   r=evaluate(gt,pred);self.assertEqual(r["pck"],1.0);self.assertEqual(r["per_landmark"]["head_center"]["pck"],1.0)
  def test_missing_detection_is_not_correct(self):
   gt={"frames":[{"source_video":"x","frame_index":0,"characters":[{"bbox":[.1,.1,.5,.5],"landmarks":{"head_center":{"x":.3,"y":.3,"visibility":1}}}]}]}
-  r=evaluate(gt,{"frames":[]});self.assertEqual(r["pck"],0.0);self.assertEqual(r["missing_joint_predictions"],1)
+  r=evaluate(gt,{"frames":[]});self.assertEqual(r["pck"],0.0);self.assertEqual(r["missing_joint_predictions"],1);self.assertEqual(r["per_landmark"]["head_center"]["missing_predictions"],1)
 if __name__=="__main__":unittest.main()
