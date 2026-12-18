@@ -77,6 +77,7 @@ jobs:
               "model": model,
               "messages": [{"role": "user", "content": prompt}],
               "modalities": ["image", "text"],
+              "image_config": {"aspect_ratio": "1:1", "image_size": "1K"},
               "stream": False
           }
           url = base + ("" if base.endswith("/v1") else "/v1") + "/chat/completions"
