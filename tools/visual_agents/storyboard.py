@@ -1,4 +1,6 @@
 """Storyboard planning agent. Converts the approved script handoff into timed visual panels."""
+from camera_language import describe_camera, get_camera_knowledge
+
 def run(data):
     script = data["script"]
     payload = script.get("payload", {})
@@ -9,8 +11,17 @@ def run(data):
     for index, shot in enumerate(shots, 1):
         dialogue = next((x.get("dialogue", "") for x in payload.get("script_text", [])
                          if x.get("time") == shot.get("time")), "")
+        camera = shot.get("camera", "")
         panels.append({"panel": index, "time": shot["time"], "visual": shot["visual"],
-                       "camera": shot.get("camera", ""), "on_screen_text": dialogue})
+                       "camera": camera, "camera_direction": describe_camera(camera),
+                       "on_screen_text": dialogue})
     return {"agent": "visual-storyboard", "status": "draft", "requires_human_review": True,
             "payload": {"layout": "2x2", "aspect_ratio": "1:1", "duration_seconds": 12,
+                        "camera_curriculum_version": get_camera_knowledge()["schema_version"],
+                        "sequence_camera_checks": [
+                            "Preserve 180-degree line and screen direction where applicable",
+                            "Vary shot size only when it improves information or emotion",
+                            "Use motivated movement; static framing is valid",
+                            "Keep all essential text, faces and actions visible"
+                        ],
                         "panels": panels}}
