@@ -1,0 +1,32 @@
+import unittest
+
+from examples.cartoon_combat.generate_sample_match import build_sample_package
+
+
+class CartoonCombatSampleMatchTests(unittest.TestCase):
+    def test_four_character_sample_passes_audit_and_export(self):
+        package = build_sample_package()
+        self.assertEqual(package["structural_audit"]["status"], "structurally_valid")
+        self.assertEqual(package["timeline"]["shot_count"], 7)
+        self.assertEqual(package["timeline"]["total_duration_seconds"], 28.0)
+        self.assertEqual(package["sample_metadata"]["teams"]["team_a"], ["fire", "shadow"])
+        self.assertEqual(package["sample_metadata"]["teams"]["team_b"], ["ice", "lightning"])
+        self.assertGreaterEqual(len(package["sample_metadata"]["camera_coverage"]), 4)
+        self.assertEqual(package["shots"][-1]["finale"]["selected_finisher"]["character"], "fire")
+        self.assertTrue(all(shot["finale"]["all_characters_unharmed"] for shot in package["shots"]))
+        self.assertTrue(all(shot["review"]["human_review_required"] for shot in package["shots"]))
+
+    def test_shots_keep_team_staging_and_continuity_chain(self):
+        package = build_sample_package()
+        shots = package["shots"]
+        self.assertIsNone(shots[0]["continuity"]["previous_shot_id"])
+        for previous, current in zip(shots, shots[1:]):
+            self.assertEqual(current["continuity"]["previous_shot_id"], previous["shot_id"])
+        for shot in shots:
+            for character in shot["cast"]:
+                expected = "left" if character["team"] == "team_a" else "right"
+                self.assertEqual(character["screen_side"], expected)
+
+
+if __name__ == "__main__":
+    unittest.main()
