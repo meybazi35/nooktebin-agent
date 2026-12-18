@@ -2,7 +2,7 @@ name: Knowledge Governance Tests
 
 on:
   pull_request:
-    branches: [feature/sound-design-library, feature/knowledge-governance-engine, feature/knowledge-auditor, feature/knowledge-correction-loop]
+    branches: [feature/sound-design-library, feature/knowledge-governance-engine, feature/knowledge-auditor, feature/knowledge-correction-loop, feature/knowledge-performance-dashboard, feature/cross-agent-telemetry]
     paths:
       - "tools/knowledge_governance.py"
       - "tools/knowledge_auditor.py"
@@ -26,7 +26,6 @@ on:
       - "tests/test_audio_director.py"
       - "tests/test_agent_knowledge_integration.py"
       - "tests/test_audio_intelligence.py"
-      - "tests/test_audio_director.py"
       - ".github/workflows/knowledge-performance-dashboard-tests.yml"
   push:
     branches: [feature/knowledge-correction-loop, feature/knowledge-performance-dashboard, feature/cross-agent-telemetry]
@@ -42,6 +41,8 @@ on:
       - "tests/test_knowledge_auditor.py"
       - "tests/test_knowledge_dashboard.py"
       - "tests/test_knowledge_event_store.py"
+      - "tests/test_audio_director.py"
+      - "tests/test_audio_intelligence.py"
       - "tests/test_agent_knowledge_integration.py"
       - ".github/workflows/knowledge-performance-dashboard-tests.yml"
 
