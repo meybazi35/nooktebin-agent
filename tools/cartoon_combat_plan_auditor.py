@@ -54,9 +54,9 @@ def audit_shot_plan(plan):
             errors.append(f"{label} duration_seconds must be positive")
         if numeric(start) and numeric(duration) and duration > 0:
             if previous_end is not None:
-                if start < previous_end:
+                if start < previous_end - 1e-6:
                     errors.append(f"{label} overlaps the preceding shot")
-                elif start > previous_end:
+                elif start > previous_end + 1e-6:
                     warnings.append(f"{label} begins after a timeline gap")
             previous_end = start + duration
 
