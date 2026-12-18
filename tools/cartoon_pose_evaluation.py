@@ -22,6 +22,11 @@ def evaluate(ground_truth,predictions,pck_threshold=.05,match_iou=.25):
                 if score>best_score:best_index,best_score=index,score
             if best_index is None or best_score<match_iou:
                 missed.append({"source_video":key[0],"frame_index":key[1],"character_id":gt.get("character_id"),"reason":"no_bbox_match"})
+                for name,point in gt.get("landmarks",{}).items():
+                    if float(point.get("visibility",1))<=0:continue
+                    joint_total+=1
+                    stats=per_joint.setdefault(name,{"total":0,"correct":0,"missing":0,"errors":[]})
+                    stats["total"]+=1;stats["missing"]+=1;errors.append(None)
                 continue
             pred=candidates.pop(best_index);matched+=1
             box=gt.get("bbox",[0,0,0,0]);scale=max(1e-8,math.hypot(box[2],box[3]))
