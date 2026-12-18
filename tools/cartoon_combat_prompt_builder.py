@@ -23,6 +23,21 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
         raise ValueError("scene_plan must be a cartoon combat plan")
     timeline = scene_plan.get("timeline")
     characters = scene_plan.get("characters")
+    teams = scene_plan.get("teams")
+    team_labels = {}
+    if isinstance(teams, dict):
+        characters = []
+        for label in ("team_a", "team_b"):
+            members = teams.get(label)
+            if not isinstance(members, list) or not members:
+                raise ValueError("match plan must contain two non-empty teams")
+            for member in members:
+                if not isinstance(member, dict):
+                    raise ValueError("team members must be objects")
+                entry = dict(member)
+                entry["team"] = label
+                characters.append(entry)
+                team_labels[entry.get("archetype")] = label
     if not isinstance(timeline, list) or not timeline:
         raise ValueError("scene_plan must contain a non-empty timeline")
     if not isinstance(characters, list) or len(characters) < 2:
@@ -56,15 +71,22 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
                 raise ValueError(f"character bible entry for {key} must be an object")
             cast.append({
                 "archetype": key,
+                "team": team_labels.get(key),
                 "display_name": custom.get("display_name", spec["display_name"]),
                 "design_lock": custom.get("design_lock", ""),
                 "palette": deepcopy(spec["palette"]),
                 "motion_personality": spec["motion_personality"],
                 "signature_fx": deepcopy(spec["signature_fx"]),
             })
+        active = beat.get("participants")
+        if isinstance(active, list) and active:
+            active_keys = set(active)
+            shot_cast = [item for item in cast if item["archetype"] in active_keys]
+        else:
+            shot_cast = cast
         prompt = (
             f"{style} Create one coherent animated shot for beat '{beat['beat']}'. "
-            f"Camera: {beat.get('camera', 'wide')}. Cast: {cast}. "
+            f"Camera: {beat.get('camera', 'wide')}. Cast: {shot_cast}. "
             f"Animation direction: readable anticipation, clear silhouette, "
             f"controlled stylized motion, expressive reaction and reversible recovery. "
             f"{identity_lock} Keep the action fictional, non-graphic and playful."
@@ -75,7 +97,7 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
             "duration_seconds": beat.get("duration_seconds"),
             "beat": beat["beat"],
             "camera": beat.get("camera", "wide"),
-            "characters": cast,
+            "characters": shot_cast,
             "prompt": prompt,
             "negative_prompt": list(SAFE_NEGATIVE),
         })
