@@ -15,6 +15,7 @@ label{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px}i
 <section class="panel">
 <div class="row">
 <label>فریم‌ها <input id="files" type="file" accept="image/*" multiple></label>
+<label>ورودی مستقیم ZIP استخراج‌گر <input id="zipFrames" type="file" accept=".zip,application/zip"></label>
 <label>نام ویدئو <input id="source" placeholder="episode-01.mp4"></label>
 <label>شناسه کاراکتر <input id="cid" value="character-1"></label>
 </div>
@@ -75,6 +76,48 @@ function updateSummary(){
   total_annotated_character_frames:all.length,progress:Math.round((15-missing.length)/15*100)+"%"},null,2);
 }
 function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+
+function readStoredZip(buffer){
+ const view=new DataView(buffer),bytes=new Uint8Array(buffer),decoder=new TextDecoder(),entries=[];
+ let offset=0;
+ while(offset+30<=view.byteLength&&view.getUint32(offset,true)===0x04034b50){
+  const flags=view.getUint16(offset+6,true),method=view.getUint16(offset+8,true);
+  const compressed=view.getUint32(offset+18,true),nameLen=view.getUint16(offset+26,true),extraLen=view.getUint16(offset+28,true);
+  if(flags&0x08)throw new Error("ZIP دارای data descriptor پشتیبانی نمی‌شود.");
+  if(method!==0)throw new Error("فشرده‌سازی ZIP پشتیبانی نمی‌شود؛ خروجی STORE استخراج‌گر را انتخاب کن.");
+  const nameStart=offset+30,name=decoder.decode(bytes.slice(nameStart,nameStart+nameLen));
+  const dataStart=nameStart+nameLen+extraLen,dataEnd=dataStart+compressed;
+  if(dataEnd>view.byteLength)throw new Error("ساختار ZIP ناقص است.");
+  entries.push({name,data:bytes.slice(dataStart,dataEnd)});
+  offset=dataEnd;
+ }
+ if(!entries.length)throw new Error("فایل ZIP معتبر یا قابل‌خواندن نیست.");
+ return entries;
+}
+$("zipFrames").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const entries=readStoredZip(await file.arrayBuffer());
+  const manifestEntry=entries.find(x=>x.name==="frame-manifest.json");
+  if(!manifestEntry)throw new Error("frame-manifest.json در ZIP پیدا نشد.");
+  const manifest=JSON.parse(new TextDecoder().decode(manifestEntry.data));
+  if(!Array.isArray(manifest.frames)||!manifest.frames.length)throw new Error("فهرست فریم‌ها خالی یا نامعتبر است.");
+  const byName=new Map(entries.filter(x=>x.name.startsWith("frames/")).map(x=>[x.name.split("/").pop(),x.data]));
+  const loaded=[];
+  for(const row of manifest.frames){
+   const data=byName.get(row.image);if(!data)throw new Error("تصویر فریم پیدا نشد: "+row.image);
+   const blob=new Blob([data],{type:"image/jpeg"});
+   const frameFile=new File([blob],row.image,{type:"image/jpeg",lastModified:Date.now()});
+   loaded.push({file:frameFile,frameIndex:Number(row.frame_index),width:row.width,height:row.height,timeSeconds:row.time_seconds});
+  }
+  frames=loaded.sort((a,b)=>a.frameIndex-b.frameIndex);index=0;annotations={};undoStack=[];
+  $("source").value=manifest.source_video||"";
+  $("files").value="";
+  draw();
+  $("status").textContent=frames.length+" فریم مستقیماً از ZIP وارد شد؛ اکنون برچسب‌گذاری را شروع کن.";
+ }catch(err){$("status").textContent="ورود ZIP ناموفق: "+err.message}
+};
+
 $("files").onchange=e=>{
  frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((file,i)=>({file,frameIndex:frameIndex(file,i)}));
  index=0;annotations={};undoStack=[];draw();$("status").textContent=frames.length+" فریم بارگذاری شد. هر چند دقیقه یک‌بار پیشرفت را ذخیره کن.";
