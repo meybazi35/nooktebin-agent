@@ -42,7 +42,39 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
         run: python scripts/generate_noktebin_storyboard_hf.py
 
-      - name: Upload storyboard and report
+      - name: Run optional vision QC on the generated image
+        env:
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_MODEL: ${{ secrets.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_BASE_URL: ${{ secrets.NOKTEBIN_LLM_BASE_URL }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools.visual_agents.visual_qc import review_image
+
+          storyboard = {
+              "duration_seconds": 12,
+              "panels": [
+                  {"panel": 1, "time": "0–3s", "visual": "Viral social feed on a smartphone",
+                   "on_screen_text": "هرچی وایرال شد، حتماً درسته؟"},
+                  {"panel": 2, "time": "3–7s", "visual": "Pause and verify a news card with magnifying glass",
+                   "on_screen_text": "قبل از باورش، مکث کن و بررسی کن."},
+                  {"panel": 3, "time": "7–10s", "visual": "Eye symbol and Noktebin brand reveal",
+                   "on_screen_text": "نکته‌بین"},
+                  {"panel": 4, "time": "10–12s", "visual": "Final brand card and call to action",
+                   "on_screen_text": "نکته‌بین رو دنبال کن."}
+              ]
+          }
+          style = {"project": "Noktebin", "palette": ["deep navy", "electric blue", "cyan", "white"],
+                   "identity": "eye symbol for awareness, critical thinking and fact-checking"}
+          report = review_image("noktebin-storyboard-image/storyboard.webp", storyboard, style)
+          Path("noktebin-storyboard-image/qc-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          PY
+
+      - name: Upload storyboard, generation report and QC report
         uses: actions/upload-artifact@v4
         with:
           name: noktebin-free-hf-zerogpu-storyboard
