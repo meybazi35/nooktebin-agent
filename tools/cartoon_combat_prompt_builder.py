@@ -6,6 +6,7 @@ from copy import deepcopy
 
 from tools.cartoon_combat_engine import ARCHETYPES
 from tools.cartoon_combat_match_planner import build_match
+from tools.cartoon_character_bible import CHARACTERS, MAGIC_PROPS
 from tools.visual_intelligence import get_style_profile
 
 SCHEMA_VERSION = "1.0"
@@ -71,15 +72,28 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
             custom = bible.get(key, {})
             if custom and not isinstance(custom, dict):
                 raise ValueError(f"character bible entry for {key} must be an object")
+            canonical = CHARACTERS[key]
+            prop = MAGIC_PROPS[canonical["signature_prop"]]
             cast.append({
                 "archetype": key,
                 "team": team_labels.get(key),
                 "screen_side": {"team_a": "left", "team_b": "right"}.get(team_labels.get(key)),
-                "display_name": custom.get("display_name", spec["display_name"]),
+                "display_name": custom.get("display_name", canonical["name"]),
                 "design_lock": custom.get("design_lock", ""),
-                "palette": deepcopy(spec["palette"]),
-                "motion_personality": spec["motion_personality"],
+                "silhouette": canonical["silhouette"],
+                "face": canonical["face"],
+                "costume": canonical["costume"],
+                "continuity_locks": deepcopy(canonical["continuity_locks"]),
+                "palette": deepcopy(canonical["palette"]),
+                "motion_personality": canonical["performance"],
                 "signature_fx": deepcopy(spec["signature_fx"]),
+                "signature_prop": {
+                    "id": canonical["signature_prop"],
+                    "name": prop["name"],
+                    "form": prop["form"],
+                    "animation": prop["animation"],
+                    "safety": prop["safety"],
+                },
             })
         active = beat.get("participants")
         if isinstance(active, list) and active:
