@@ -2,6 +2,7 @@
 from camera_language import describe_camera, get_camera_knowledge
 from action_motion import describe_action, get_action_knowledge
 from character_performance import describe_character_performance, get_character_performance_knowledge
+from knowledge_governance import build_knowledge_pack, attach_knowledge_receipt
 
 def run(data):
     script = data["script"]
@@ -35,3 +36,14 @@ def run(data):
                             "Preserve approved character model sheets and identity across panels"
                         ],
                         "panels": panels}}
+
+
+# Governance wrapper: storyboard execution cannot omit its required knowledge pack.
+_run_storyboard = run
+def run(data):
+    result = _run_storyboard(data)
+    project = data.get("project", "Noktebin")
+    pack = build_knowledge_pack("visual-storyboard", project)
+    result["payload"]["knowledge_pack"] = pack
+    return attach_knowledge_receipt("visual-storyboard", result, pack,
+        applied_rules=["camera continuity", "action readability", "character performance"])

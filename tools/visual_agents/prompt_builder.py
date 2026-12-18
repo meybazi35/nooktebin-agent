@@ -1,4 +1,5 @@
 """Prompt assembly agent; preserves the approved storyboard and brand profile."""
+from knowledge_governance import build_knowledge_pack, attach_knowledge_receipt
 def run(data):
     style = data["art_direction"]["payload"]["style_profile"]
     camera = data["art_direction"]["payload"].get("camera_language", {})
@@ -35,3 +36,14 @@ def run(data):
                         "panel_count": len(board["panels"]), "camera_curriculum_version": camera.get("schema_version", "1.0"),
                         "action_motion_curriculum_version": action.get("schema_version", "1.0"),
                         "character_performance_curriculum_version": performance.get("schema_version", "1.0")}}
+
+
+# Governance wrapper: prompt assembly receives and records all required specialist domains.
+_run_prompt_builder = run
+def run(data):
+    result = _run_prompt_builder(data)
+    project = data.get("art_direction", {}).get("payload", {}).get("project", "Noktebin")
+    pack = build_knowledge_pack("visual-prompt-builder", project)
+    result["payload"]["knowledge_pack"] = pack
+    return attach_knowledge_receipt("visual-prompt-builder", result, pack,
+        applied_rules=["style canon", "camera grammar", "action motion", "character performance"])

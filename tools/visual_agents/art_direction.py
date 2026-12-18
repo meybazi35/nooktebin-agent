@@ -4,6 +4,7 @@ from visual_intelligence import get_style_profile, get_style_knowledge
 from camera_language import get_camera_knowledge
 from action_motion import get_action_knowledge
 from character_performance import get_character_performance_knowledge
+from knowledge_governance import build_knowledge_pack, attach_knowledge_receipt
 
 def run(data):
     brief = data["brief"]
@@ -39,3 +40,14 @@ def run(data):
                                    "Coordinate body mechanics, facial acting, gestures, secondary motion and lip sync"]
         }
     }
+
+
+# Governance wrapper: the required knowledge pack is loaded and attached on every run.
+_run_art_direction = run
+def run(data):
+    result = _run_art_direction(data)
+    project = data.get("brief", {}).get("project", "Noktebin")
+    pack = build_knowledge_pack("visual-art-director", project)
+    result["payload"]["knowledge_pack"] = pack
+    return attach_knowledge_receipt("visual-art-director", result, pack,
+        applied_rules=["visual identity", "camera grammar", "action staging", "character continuity"])

@@ -1,0 +1,48 @@
+name: Knowledge Governance Tests
+
+on:
+  pull_request:
+    branches: [feature/sound-design-library]
+    paths:
+      - "tools/knowledge_governance.py"
+      - "tools/audio_intelligence.py"
+      - "tools/visual_intelligence.py"
+      - "tools/camera_language.py"
+      - "tools/action_motion.py"
+      - "tools/character_performance.py"
+      - "tools/visual_agents/**"
+      - "tools/audio_agents/**"
+      - "tests/test_knowledge_governance.py"
+      - "tests/test_agent_knowledge_integration.py"
+      - ".github/workflows/knowledge-governance-tests.yml"
+  push:
+    branches: [feature/knowledge-governance-engine]
+    paths:
+      - "tools/knowledge_governance.py"
+      - "tools/visual_agents/**"
+      - "tools/audio_agents/**"
+      - "tests/test_knowledge_governance.py"
+      - "tests/test_agent_knowledge_integration.py"
+      - ".github/workflows/knowledge-governance-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test knowledge governance
+        run: python -m unittest discover -s tests -p "test_knowledge_governance.py" -v
+      - name: Test agent knowledge integration
+        run: python -m unittest discover -s tests -p "test_agent_knowledge_integration.py" -v
+      - name: Run existing audio regressions
+        run: |
+          python -m unittest discover -s tests -p "test_audio_intelligence.py" -v
+          python -m unittest discover -s tests -p "test_audio_director.py" -v
