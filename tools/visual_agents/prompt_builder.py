@@ -1,6 +1,7 @@
 """Prompt assembly agent; preserves the approved storyboard and brand profile."""
 def run(data):
     style = data["art_direction"]["payload"]["style_profile"]
+    camera = data["art_direction"]["payload"].get("camera_language", {})
     board = data["storyboard"]["payload"]
     p = []
     p.append("Create one premium 1:1 square storyboard sheet with four distinct cinematic panels in a perfectly aligned 2x2 grid for a 12-second Persian brand advertisement.")
@@ -10,10 +11,15 @@ def run(data):
     p.append("Brand symbol: " + style["symbol"] + ".")
     p.append("Typography: " + style["typography"] + ".")
     p.append("Continuity rules: " + "; ".join(style["continuity"]) + ".")
+    p.append("CAMERA GRAMMAR: Choose framing (extreme wide, wide, medium-wide, medium, medium close-up, close-up, detail), angle (eye-level, high, low, overhead, Dutch only when motivated), movement (static, pan, tilt, dolly, truck, pedestal, crane, orbit, tracking, zoom, rack focus) and lens/focus to serve the story. State the subject and purpose of each move. A dolly physically moves the camera; a zoom changes focal length. Prefer one motivated move per shot; static is valid.")
+    p.append("CAMERA CONTINUITY: Maintain the 180-degree line, screen direction, eyelines, geography and subject scale across adjacent shots. Use wide-to-medium-to-close coverage when it clarifies the action. Never let motion hide faces, exact Persian text, logos or key action.")
+    p.append("2.5D RULE: For layered motion, separate foreground/midground/background and use restrained parallax and perspective. Do not call 2.5D full 3D.")
     for panel in board["panels"]:
-        p.append(f'PANEL {panel["panel"]} ({panel["time"]}): {panel["visual"]}. Camera: {panel["camera"]}. Exact Persian on-screen text: «{panel["on_screen_text"]}».')
+        direction = panel.get("camera_direction", {})
+        guidance = "; ".join(direction.get("guidance", []))
+        p.append(f'PANEL {panel["panel"]} ({panel["time"]}): {panel["visual"]}. Camera: {panel["camera"]}. Camera intent: {guidance}. Exact Persian on-screen text: «{panel["on_screen_text"]}».')
     p.append("Strict requirements: correct Persian spelling and RTL layout; readable text; no random glyphs; no overlap; no duplicated logo; clean panel dividers; all four panels visible; no watermark.")
     prompt = "\n\n".join(p)
     return {"agent": "visual-prompt-builder", "status": "draft", "requires_human_review": True,
             "payload": {"prompt": prompt, "layout": board["layout"], "aspect_ratio": board["aspect_ratio"],
-                        "panel_count": len(board["panels"])}}
+                        "panel_count": len(board["panels"]), "camera_curriculum_version": camera.get("schema_version", "1.0")}}
