@@ -38,59 +38,8 @@ jobs:
             echo "No paid approval detected. Generation remains safely blocked."
           fi
 
-  inspect-model-catalog:
-    if: ${{ github.event_name == 'workflow_dispatch' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 3
-    steps:
-      - name: Inspect available Gemini image models (read-only, no generation)
-        env:
-          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
-          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL || 'https://donor-passenger-rooms-fridge.trycloudflare.com' }}
-          NOKTEBIN_IMAGE_MODEL: ${{ 'gemini/gemini-3.1-flash-image-preview' }}
-        run: |
-          python - <<'PY'
-          import json, os, urllib.request, urllib.error
-
-          base = os.environ.get("NOKTEBIN_LLM_BASE_URL", "").strip().rstrip("/")
-          key = os.environ.get("NOKTEBIN_LLM_API_KEY", "").strip()
-          configured = os.environ.get("NOKTEBIN_IMAGE_MODEL", "").strip()
-          print("Configured image model:", configured or "(not set)")
-          if not base or not key:
-              raise SystemExit("Missing API base URL or API key configuration.")
-          url = base + ("" if base.endswith("/v1") else "/v1") + "/models"
-          req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key}, method="GET")
-          try:
-              with urllib.request.urlopen(req, timeout=30) as response:
-                  payload = json.loads(response.read().decode("utf-8"))
-          except urllib.error.HTTPError as exc:
-              raise SystemExit(f"Model catalog request failed (HTTP {exc.code}); response intentionally suppressed.")
-          items = payload.get("data") or payload.get("models") or []
-          if not isinstance(items, list):
-              raise SystemExit("Unexpected model catalog format.")
-          matches = []
-          for item in items:
-              if not isinstance(item, dict):
-                  continue
-              model_id = str(item.get("id") or item.get("name") or "")
-              owner = str(item.get("owned_by") or item.get("provider") or "")
-              endpoints = item.get("supported_endpoint_types") or item.get("endpoints") or []
-              if "gemini" in model_id.lower() or "image" in model_id.lower() or "gemini" in owner.lower():
-                  matches.append({
-                      "id": model_id,
-                      "owned_by": owner,
-                      "supported_endpoint_types": endpoints
-                  })
-          if not matches:
-              print("No Gemini/image-related models were listed for this API key.")
-          else:
-              print("Matching model catalog entries (IDs and capabilities only):")
-              print(json.dumps(matches, ensure_ascii=False, indent=2))
-          print("Catalog entries checked:", len(items))
-          PY
-
   generate-storyboard:
-    if: ${{ inputs.confirm_paid_generation == 'yes' }}
+    if: \${{ inputs.confirm_paid_generation == 'yes' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -99,20 +48,20 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Generate the exact approved 2x2 storyboard with Gemini
+      - name: Generate the exact approved 2x2 storyboard directly with Gemini API
         env:
-          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
-          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL || 'https://donor-passenger-rooms-fridge.trycloudflare.com' }}
-          NOKTEBIN_IMAGE_MODEL: ${{ 'gemini/gemini-3.1-flash-image-preview' }}
+          GOOGLE_AI_STUDIO_API_KEY: \${{ secrets.GOOGLE_AI_STUDIO_API_KEY }}
+          GEMINI_IMAGE_MODEL: gemini-3.1-flash-image-preview
         run: |
           python - <<'PY'
-          import base64, json, os, pathlib, re, urllib.request, urllib.error
+          import base64, json, os, pathlib, urllib.request, urllib.error
 
-          base = os.environ.get("NOKTEBIN_LLM_BASE_URL", "").strip().rstrip("/")
-          key = os.environ.get("NOKTEBIN_LLM_API_KEY", "").strip()
-          model = os.environ.get("NOKTEBIN_IMAGE_MODEL", "").strip()
-          if not base or not key or not model:
-              raise SystemExit("Missing API base URL, key, or image model configuration.")
+          key = os.environ.get("GOOGLE_AI_STUDIO_API_KEY", "").strip()
+          model = os.environ.get("GEMINI_IMAGE_MODEL", "").strip()
+          if not key:
+              raise SystemExit("Missing GOOGLE_AI_STUDIO_API_KEY repository secret.")
+          if not model:
+              raise SystemExit("Missing Gemini image model configuration.")
 
           prompt = """Create a premium, professional 2×2 visual storyboard for the Persian digital media brand **«نکته‌بین» (Noktebin)**.
 
@@ -146,17 +95,17 @@ jobs:
           - No watermarks."""
 
           payload = {
-              "model": model,
-              "messages": [{"role": "user", "content": prompt}],
-              "modalities": ["image", "text"],
-              "image_config": {"aspect_ratio": "1:1", "image_size": "1K"},
-              "stream": False
+              "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+              "generationConfig": {
+                  "responseModalities": ["TEXT", "IMAGE"],
+                  "imageConfig": {"aspectRatio": "1:1", "imageSize": "1K"}
+              }
           }
-          url = base + ("" if base.endswith("/v1") else "/v1") + "/chat/completions"
+          url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
           req = urllib.request.Request(
               url,
               data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
-              headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+              headers={"x-goog-api-key": key, "Content-Type": "application/json"},
               method="POST"
           )
           try:
@@ -166,40 +115,36 @@ jobs:
               detail = exc.read().decode("utf-8", errors="replace")
               raise SystemExit(f"Gemini image request failed (HTTP {exc.code}): {detail[:1200]}")
 
-          choices = result.get("choices") or []
-          if not choices:
-              raise SystemExit("Gemini response contained no choices.")
-          message = choices[0].get("message") or {}
-          images = message.get("images") or []
-          if not images:
-              content = message.get("content")
-              if isinstance(content, list):
-                  for part in content:
-                      if isinstance(part, dict) and part.get("type") == "image":
-                          images.append({"image_url": {"url": part.get("url") or part.get("image_url", {}).get("url", "")}})
-          if not images:
-              raise SystemExit("Gemini returned no image. Response keys: " + ", ".join(sorted(message.keys())))
+          candidates = result.get("candidates") or []
+          if not candidates:
+              raise SystemExit("Gemini returned no candidates.")
+          parts = (candidates[0].get("content") or {}).get("parts") or []
+          image_part = next((p for p in parts if isinstance(p, dict) and isinstance(p.get("inlineData"), dict)), None)
+          if not image_part:
+              text_parts = [p.get("text", "") for p in parts if isinstance(p, dict) and p.get("text")]
+              raise SystemExit("Gemini returned no inline image data. Text: " + " ".join(text_parts)[:500])
 
-          image_url = (images[0].get("image_url") or {}).get("url", "")
-          match = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", image_url, re.S)
-          if not match:
-              raise SystemExit("Gemini image response was not a base64 data URL.")
-          media_type, encoded = match.groups()
+          image_data = image_part["inlineData"]
+          media_type = image_data.get("mimeType", "image/png")
+          encoded = image_data.get("data", "")
+          if not encoded:
+              raise SystemExit("Gemini image part contained no base64 data.")
           raw = base64.b64decode(encoded, validate=True)
 
-          pathlib.Path("noktebin-storyboard-image").mkdir(exist_ok=True)
           ext = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}.get(media_type)
           if not ext:
               raise SystemExit("Unsupported image media type: " + media_type)
-          output = pathlib.Path("noktebin-storyboard-image/storyboard." + ext)
+          out_dir = pathlib.Path("noktebin-storyboard-image")
+          out_dir.mkdir(exist_ok=True)
+          output = out_dir / ("storyboard." + ext)
           output.write_bytes(raw)
-          pathlib.Path("noktebin-storyboard-image/result.json").write_text(
+          (out_dir / "result.json").write_text(
               json.dumps({
                   "model": model,
                   "media_type": media_type,
                   "bytes": len(raw),
-                  "usage": result.get("usage", {}),
-                  "finish_reason": choices[0].get("finish_reason")
+                  "usage": result.get("usageMetadata", {}),
+                  "finish_reason": candidates[0].get("finishReason")
               }, ensure_ascii=False, indent=2),
               encoding="utf-8"
           )
