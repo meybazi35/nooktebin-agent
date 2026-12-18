@@ -28,5 +28,25 @@ class KnowledgeEventStoreTests(unittest.TestCase):
             append_audit_event(path, report)
             self.assertEqual(len(read_audit_events(path)), 2)
 
+
+    def test_quality_events_store_only_scores_and_approval_metadata(self):
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+        from knowledge_event_store import record_quality_review
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "quality.jsonl"
+            review = {
+                "agent": "visual-storyboard", "project": "Noktebin",
+                "source": "vision_model", "human_approved": False,
+                "scores": {"continuity": 4}, "private_evidence": "must not persist",
+                "full_output": "must not persist",
+            }
+            event = record_quality_review(path, review, "2026-12-18T10:00:00Z")
+            raw = path.read_text(encoding="utf-8")
+            self.assertEqual(event["status"], "pending_human_review")
+            self.assertNotIn("must not persist", raw)
+            self.assertNotIn("full_output", raw)
+            self.assertIn('"scores"', raw)
+
 if __name__ == "__main__":
     unittest.main()
