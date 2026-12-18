@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0",
+  "frames": [
+    {
+      "source_video": "clip_train.mp4",
+      "frame_index": 0,
+      "image": "clip_train/frame-0000000.jpg",
+      "characters": [
+        {
+          "character_id": "character_001",
+          "bbox": [0.25, 0.15, 0.45, 0.75],
+          "landmarks": {
+            "head_center": {"x": 0.48, "y": 0.22, "visibility": 1.0},
+            "neck": {"x": 0.48, "y": 0.34, "visibility": 1.0},
+            "shoulder_left": {"x": 0.38, "y": 0.38, "visibility": 1.0},
+            "elbow_left": {"x": 0.32, "y": 0.50, "visibility": 1.0},
+            "wrist_left": {"x": 0.28, "y": 0.61, "visibility": 1.0},
+            "shoulder_right": {"x": 0.58, "y": 0.38, "visibility": 1.0},
+            "elbow_right": {"x": 0.66, "y": 0.50, "visibility": 1.0},
+            "wrist_right": {"x": 0.70, "y": 0.61, "visibility": 1.0},
+            "hip_center": {"x": 0.48, "y": 0.62, "visibility": 1.0},
+            "hip_left": {"x": 0.42, "y": 0.62, "visibility": 1.0},
+            "knee_left": {"x": 0.40, "y": 0.78, "visibility": 1.0},
+            "ankle_left": {"x": 0.39, "y": 0.91, "visibility": 1.0},
+            "hip_right": {"x": 0.54, "y": 0.62, "visibility": 1.0},
+            "knee_right": {"x": 0.57, "y": 0.78, "visibility": 1.0},
+            "ankle_right": {"x": 0.59, "y": 0.91, "visibility": 1.0}
+          }
+        }
+      ]
+    }
+  ]
+}

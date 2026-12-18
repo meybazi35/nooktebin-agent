@@ -1,0 +1,37 @@
+name: Cartoon Pose One-Command Workflow Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-model-release-gate, feature/cartoon-pose-single-command-workflow]
+    paths:
+      - "tools/cartoon_pose_dataset.py"
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tools/run_cartoon_pose_experiment.py"
+      - "tests/test_cartoon_pose_explicit_holdout.py"
+      - "tests/test_cartoon_pose_experiment_runner.py"
+      - "docs/cartoon-pose-one-command-experiment.md"
+      - ".github/workflows/cartoon-pose-single-command-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-single-command-workflow]
+    paths:
+      - "tools/cartoon_pose_dataset.py"
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tools/run_cartoon_pose_experiment.py"
+      - "tests/test_cartoon_pose_explicit_holdout.py"
+      - "tests/test_cartoon_pose_experiment_runner.py"
+      - "docs/cartoon-pose-one-command-experiment.md"
+      - ".github/workflows/cartoon-pose-single-command-tests.yml"
+permissions:
+  contents: read
+jobs:
+  one-command:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_explicit_holdout.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_experiment_runner.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset_preparation.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_yolo_exporter.py" -v

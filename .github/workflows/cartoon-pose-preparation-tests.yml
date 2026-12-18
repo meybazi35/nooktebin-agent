@@ -1,0 +1,37 @@
+name: Cartoon Pose Preparation Pipeline Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-yolo-dataset-exporter, feature/cartoon-pose-dataset-preparation-pipeline]
+    paths:
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tools/merge_cartoon_pose_annotations.py"
+      - "tests/test_cartoon_pose_dataset_preparation.py"
+      - "tests/test_merge_cartoon_pose_annotations.py"
+      - "docs/cartoon-pose-dataset-preparation.md"
+      - "docs/cartoon-pose-annotation-merge.md"
+      - ".github/workflows/cartoon-pose-preparation-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-dataset-preparation-pipeline]
+    paths:
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tools/merge_cartoon_pose_annotations.py"
+      - "tests/test_merge_cartoon_pose_annotations.py"
+      - "docs/cartoon-pose-annotation-merge.md"
+      - "tests/test_cartoon_pose_dataset_preparation.py"
+      - "docs/cartoon-pose-dataset-preparation.md"
+      - ".github/workflows/cartoon-pose-preparation-tests.yml"
+permissions:
+  contents: read
+jobs:
+  preparation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset_preparation.py" -v
+      - run: python -m unittest discover -s tests -p "test_merge_cartoon_pose_annotations.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_yolo_exporter.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_quality_audit.py" -v

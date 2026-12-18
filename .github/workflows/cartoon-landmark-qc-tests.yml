@@ -1,0 +1,30 @@
+name: Cartoon Landmark QC Tests
+on:
+  pull_request:
+    branches: [feature/sticker-tracking-continuity, feature/cartoon-landmark-qc]
+    paths:
+      - "tools/cartoon_landmark_qc.py"
+      - "tests/test_cartoon_landmark_qc.py"
+      - "docs/cartoon-landmark-qc.md"
+      - ".github/workflows/cartoon-landmark-qc-tests.yml"
+  push:
+    branches: [feature/cartoon-landmark-qc]
+    paths:
+      - "tools/cartoon_landmark_qc.py"
+      - "tests/test_cartoon_landmark_qc.py"
+      - "docs/cartoon-landmark-qc.md"
+      - ".github/workflows/cartoon-landmark-qc-tests.yml"
+permissions:
+  contents: read
+jobs:
+  cartoon-landmarks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test landmark QC
+        run: python -m unittest discover -s tests -p "test_cartoon_landmark_qc.py" -v

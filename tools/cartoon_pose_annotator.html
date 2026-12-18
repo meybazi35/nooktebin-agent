@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Cartoon Pose Annotation Studio</title>
+<style>
+*{box-sizing:border-box}body{font:15px system-ui;margin:0;background:#101827;color:#f1f5f9}header,main{max-width:1000px;margin:auto;padding:12px}
+.panel{background:#1d293b;border:1px solid #35445c;border-radius:12px;padding:12px;margin:10px 0}
+button,input,select{font:inherit;padding:10px;border-radius:8px;border:1px solid #52627a;background:#111b2b;color:#fff;max-width:100%}
+button{cursor:pointer;background:#2563eb;border:0;margin:2px}.secondary{background:#475569}.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+label{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;margin:3px}input[type=file]{max-width:190px}
+#stage{width:100%;overflow:hidden;border-radius:9px;background:#0b1220}canvas{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none}
+#status{color:#a7f3d0;white-space:pre-wrap}.muted{color:#aab8ca;font-size:13px}#summary{white-space:pre-wrap;overflow-wrap:anywhere;direction:ltr;text-align:left;font:12px ui-monospace,monospace}
+</style>
+<header><h2>استودیوی برچسب‌گذاری ژست کاراکتر کارتونی</h2><p class="muted">مخصوص موبایل: تصویرها را انتخاب کن، کادر کاراکتر را بکش و نقاط را با لمس مشخص کن. اطلاعات فقط روی دستگاه پردازش می‌شوند.</p></header>
+<main>
+<section class="panel">
+<div class="row">
+<label>فریم‌ها <input id="files" type="file" accept="image/*" multiple></label>
+<label>ورودی مستقیم ZIP استخراج‌گر <input id="zipFrames" type="file" accept=".zip,application/zip"></label>
+<label>نام ویدئو <input id="source" placeholder="episode-01.mp4"></label>
+<label>شناسه کاراکتر <input id="cid" value="character-1"></label>
+</div>
+<div class="row">
+<button id="prev" class="secondary">قبلی</button><span id="counter">بدون فریم</span><button id="next" class="secondary">بعدی</button>
+<button id="nextMissing" class="secondary">نقطه بعدیِ ناقص</button>
+</div>
+<div class="row">
+<label>بازیابی پروژه <input id="draftFile" type="file" accept=".json,application/json"></label>
+<button id="saveProgress" class="secondary">ذخیره پیشرفت</button><button id="export">خروجی دیتاست</button>
+</div>
+<p id="status">ابتدا فریم‌های استخراج‌شده را انتخاب کن.</p>
+</section>
+<section class="panel">
+<div class="row">
+<label>ابزار <select id="tool"><option value="bbox">کشیدن کادر</option><option value="landmark">ثبت نقطه</option></select></label>
+<label>نقطه <select id="joint"></select></label>
+<button id="undo" class="secondary">واگرد</button><button id="clear" class="secondary">پاک‌کردن کاراکتر</button>
+</div>
+<div id="stage"><canvas id="canvas"></canvas></div>
+<p class="muted">برای کادر، انگشت را از یک گوشه تا گوشه مقابل بکش. برای نقاط، نام نقطه را انتخاب و روی محل آن لمس کن. چپ و راست از دید خود کاراکتر ثبت می‌شوند، نه بیننده.</p>
+</section>
+<section class="panel"><h3>وضعیت فریم و برچسب‌ها</h3><pre id="summary">[]</pre></section>
+</main>
+<script>
+const joints=["head_center","neck","shoulder_left","elbow_left","wrist_left","shoulder_right","elbow_right","wrist_right","hip_center","hip_left","knee_left","ankle_left","hip_right","knee_right","ankle_right"];
+const $=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d");
+$("joint").replaceChildren(...joints.map(x=>new Option(x,x)));
+let frames=[],index=0,annotations={},img=new Image(),drag=null,undoStack=[],activeUrl=null;
+function key(i=index,cid=$("cid").value.trim()){return i+":"+cid}
+function current(){const k=key();if(!annotations[k])annotations[k]={bbox:null,landmarks:{}};return annotations[k]}
+function pushUndo(k=key()){undoStack.push({key:k,value:JSON.stringify(annotations[k]||{bbox:null,landmarks:{}})});if(undoStack.length>100)undoStack.shift()}
+function point(e){const r=canvas.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+function frameIndex(f,i){const m=f.name.match(/frame-(\d+)/i);return m?Number(m[1]):i}
+function draw(){
+ if(!frames.length)return;
+ if(activeUrl)URL.revokeObjectURL(activeUrl);
+ activeUrl=URL.createObjectURL(frames[index].file);
+ img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;frames[index].width=img.naturalWidth;frames[index].height=img.naturalHeight;paint()};
+ img.src=activeUrl;
+ $("counter").textContent=(index+1)+" / "+frames.length+" · frame "+frames[index].frameIndex;
+ $("prev").disabled=index===0;$("next").disabled=index===frames.length-1;updateSummary();
+}
+function paint(){
+ if(!frames.length||!canvas.width)return;
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0);
+ const a=current();ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeStyle="#22c55e";ctx.fillStyle="#22c55e";
+ if(a.bbox){const [x,y,w,h]=a.bbox;ctx.strokeRect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height)}
+ Object.entries(a.landmarks).forEach(([name,p])=>{ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(4,canvas.width/180),0,Math.PI*2);ctx.fill();ctx.font="bold "+Math.max(12,canvas.width/90)+"px system-ui";ctx.fillText(name,p.x*canvas.width+6,p.y*canvas.height-6)});
+ if(drag){const p=drag.end||drag.start,x=Math.min(p.x,drag.start.x),y=Math.min(p.y,drag.start.y);ctx.strokeStyle="#f59e0b";ctx.setLineDash([8,6]);ctx.strokeRect(x*canvas.width,y*canvas.height,Math.abs(p.x-drag.start.x)*canvas.width,Math.abs(p.y-drag.start.y)*canvas.height);ctx.setLineDash([])}
+}
+function updateSummary(){
+ if(!frames.length){$("summary").textContent="[]";return}
+ const a=current(),missing=joints.filter(j=>!a.landmarks[j]);
+ const all=Object.entries(annotations).filter(([k,v])=>v&&(v.bbox||Object.keys(v.landmarks||{}).length));
+ $("summary").textContent=JSON.stringify({source_video:$("source").value,frame_index:frames[index].frameIndex,character_id:$("cid").value,
+  bbox:a.bbox,landmarks:Object.keys(a.landmarks),missing_landmarks:missing,
+  total_annotated_character_frames:all.length,progress:Math.round((15-missing.length)/15*100)+"%"},null,2);
+}
+function download(name,data){const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+
+function readStoredZip(buffer){
+ const view=new DataView(buffer),bytes=new Uint8Array(buffer),decoder=new TextDecoder(),entries=[];
+ let offset=0;
+ while(offset+30<=view.byteLength&&view.getUint32(offset,true)===0x04034b50){
+  const flags=view.getUint16(offset+6,true),method=view.getUint16(offset+8,true);
+  const compressed=view.getUint32(offset+18,true),nameLen=view.getUint16(offset+26,true),extraLen=view.getUint16(offset+28,true);
+  if(flags&0x08)throw new Error("ZIP دارای data descriptor پشتیبانی نمی‌شود.");
+  if(method!==0)throw new Error("فشرده‌سازی ZIP پشتیبانی نمی‌شود؛ خروجی STORE استخراج‌گر را انتخاب کن.");
+  const nameStart=offset+30,name=decoder.decode(bytes.slice(nameStart,nameStart+nameLen));
+  const dataStart=nameStart+nameLen+extraLen,dataEnd=dataStart+compressed;
+  if(dataEnd>view.byteLength)throw new Error("ساختار ZIP ناقص است.");
+  entries.push({name,data:bytes.slice(dataStart,dataEnd)});
+  offset=dataEnd;
+ }
+ if(!entries.length)throw new Error("فایل ZIP معتبر یا قابل‌خواندن نیست.");
+ return entries;
+}
+$("zipFrames").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ try{
+  const entries=readStoredZip(await file.arrayBuffer());
+  const manifestEntry=entries.find(x=>x.name==="frame-manifest.json");
+  if(!manifestEntry)throw new Error("frame-manifest.json در ZIP پیدا نشد.");
+  const manifest=JSON.parse(new TextDecoder().decode(manifestEntry.data));
+  if(!Array.isArray(manifest.frames)||!manifest.frames.length)throw new Error("فهرست فریم‌ها خالی یا نامعتبر است.");
+  const byName=new Map(entries.filter(x=>x.name.startsWith("frames/")).map(x=>[x.name.split("/").pop(),x.data]));
+  const loaded=[];
+  for(const row of manifest.frames){
+   const data=byName.get(row.image);if(!data)throw new Error("تصویر فریم پیدا نشد: "+row.image);
+   const blob=new Blob([data],{type:"image/jpeg"});
+   const frameFile=new File([blob],row.image,{type:"image/jpeg",lastModified:Date.now()});
+   loaded.push({file:frameFile,frameIndex:Number(row.frame_index),width:row.width,height:row.height,timeSeconds:row.time_seconds});
+  }
+  frames=loaded.sort((a,b)=>a.frameIndex-b.frameIndex);index=0;annotations={};undoStack=[];
+  $("source").value=manifest.source_video||"";
+  $("files").value="";
+  draw();
+  $("status").textContent=frames.length+" فریم مستقیماً از ZIP وارد شد؛ اکنون برچسب‌گذاری را شروع کن.";
+ }catch(err){$("status").textContent="ورود ZIP ناموفق: "+err.message}
+};
+
+$("files").onchange=e=>{
+ frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((file,i)=>({file,frameIndex:frameIndex(file,i)}));
+ index=0;annotations={};undoStack=[];draw();$("status").textContent=frames.length+" فریم بارگذاری شد. هر چند دقیقه یک‌بار پیشرفت را ذخیره کن.";
+};
+$("prev").onclick=()=>{if(index>0){index--;draw()}};
+$("next").onclick=()=>{if(index<frames.length-1){index++;draw()}};
+$("nextMissing").onclick=()=>{
+ if(!frames.length)return;const cid=$("cid").value.trim(),joint=$("joint").value;
+ for(let step=1;step<=frames.length;step++){const i=(index+step)%frames.length,a=annotations[key(i,cid)];if(!a||!a.landmarks[joint]){index=i;draw();return}}
+ $("status").textContent="برای این کاراکتر و این نقطه، فریم ناقصی پیدا نشد.";
+};
+canvas.addEventListener("pointerdown",e=>{
+ if(!frames.length)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);const p=point(e);
+ if($("tool").value==="bbox"){pushUndo();drag={start:p,end:p,key:key()}}
+ else{pushUndo();current().landmarks[$("joint").value]=p;paint();updateSummary()}
+});
+canvas.addEventListener("pointermove",e=>{if(!drag)return;e.preventDefault();drag.end=point(e);paint()});
+canvas.addEventListener("pointerup",e=>{
+ if(!drag)return;const p=point(e),x=Math.min(p.x,drag.start.x),y=Math.min(p.y,drag.start.y),w=Math.abs(p.x-drag.start.x),h=Math.abs(p.y-drag.start.y);
+ if(w>0.002&&h>0.002)current().bbox=[x,y,w,h];else undoStack.pop();
+ drag=null;paint();updateSummary();
+});
+canvas.addEventListener("pointercancel",()=>{drag=null;paint()});
+$("undo").onclick=()=>{const item=undoStack.pop();if(!item)return;annotations[item.key]=JSON.parse(item.value);paint();updateSummary()};
+$("clear").onclick=()=>{pushUndo();annotations[key()]={bbox:null,landmarks:{}};paint();updateSummary()};
+$("cid").onchange=()=>{paint();updateSummary()};
+$("saveProgress").onclick=()=>{
+ if(!frames.length)return;
+ const rows=Object.entries(annotations).flatMap(([k,a])=>{
+  if(!a||(!a.bbox&&!Object.keys(a.landmarks||{}).length))return[];
+  const [i,cid]=k.split(":"),f=frames[Number(i)];if(!f)return[];
+  return[{frame_index:f.frameIndex,image:f.file.name,character_id:cid,bbox:a.bbox,landmarks:a.landmarks}];
+ });
+ download("cartoon-pose-progress.json",{schema_version:"1.0",source_video:$("source").value.trim(),frames:frames.map(f=>({frame_index:f.frameIndex,image:f.file.name})),annotations:rows});
+ $("status").textContent="نسخه پشتیبان پیشرفت ذخیره شد. برای ادامه، ابتدا همین فریم‌ها را دوباره انتخاب و سپس فایل پشتیبان را بازیابی کن.";
+};
+$("draftFile").onchange=async e=>{
+ const file=e.target.files[0];if(!file||!frames.length){$("status").textContent="ابتدا فریم‌ها را انتخاب کن، سپس فایل پیشرفت را بارگذاری کن.";return}
+ try{
+  const draft=JSON.parse(await file.text());if(!Array.isArray(draft.annotations))throw new Error("فایل پیشرفت معتبر نیست.");
+  const byFrame=new Map(frames.map((f,i)=>[String(f.frameIndex)+"|"+f.file.name,i]));let restored=0;
+  for(const row of draft.annotations){const i=byFrame.get(String(row.frame_index)+"|"+row.image);if(i===undefined)continue;
+   annotations[key(i,row.character_id)]={bbox:row.bbox||null,landmarks:row.landmarks||{}};restored++}
+  if(draft.source_video)$("source").value=draft.source_video;
+  draw();$("status").textContent=restored+" برچسب بازیابی شد.";
+ }catch(err){$("status").textContent="بازیابی ناموفق: "+err.message}
+};
+$("export").onclick=()=>{
+ if(!frames.length)return;
+ const source=$("source").value.trim()||"unspecified-source-video",grouped=new Map();
+ Object.entries(annotations).forEach(([k,a])=>{
+  if(!a||(!a.bbox&&!Object.keys(a.landmarks||{}).length))return;
+  const [idx,cid]=k.split(":"),i=Number(idx);if(!frames[i])return;
+  if(!grouped.has(i))grouped.set(i,{source_video:source,frame_index:frames[i].frameIndex,image:frames[i].file.name,width:frames[i].width,height:frames[i].height,characters:[]});
+  grouped.get(i).characters.push({character_id:cid,bbox:a.bbox,landmarks:Object.fromEntries(Object.entries(a.landmarks||{}).map(([name,p])=>[name,{x:p.x,y:p.y,visibility:1}]))});
+ });
+ const rows=Array.from(grouped.values()).sort((a,b)=>a.frame_index-b.frame_index);
+ download("cartoon-pose-annotations.json",{schema_version:"1.0",frames:rows});
+ $("status").textContent=rows.length+" فریم خروجی گرفته شد؛ "+rows.reduce((n,f)=>n+f.characters.length,0)+" برچسب کاراکتر. فایل JSON و تصاویر فریم را کنار هم نگه دار.";
+};
+</script></html>

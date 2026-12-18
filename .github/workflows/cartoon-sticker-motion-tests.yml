@@ -1,0 +1,34 @@
+name: Cartoon Sticker Motion Tracker Tests
+on:
+  pull_request:
+    branches: [feature/animation-intelligence-overlay, feature/cartoon-sticker-motion-tracker, feature/sticker-tracking-continuity]
+    paths:
+      - "tools/cartoon_sticker_tracker.py"
+      - "tools/run_cartoon_sticker_motion.py"
+      - "tests/test_cartoon_sticker_tracker.py"
+      - "docs/cartoon-sticker-motion-tracker.md"
+      - ".github/workflows/cartoon-sticker-motion-tests.yml"
+  push:
+    branches: [feature/cartoon-sticker-motion-tracker, feature/sticker-tracking-continuity]
+    paths:
+      - "tools/cartoon_sticker_tracker.py"
+      - "tools/run_cartoon_sticker_motion.py"
+      - "tests/test_cartoon_sticker_tracker.py"
+      - "docs/cartoon-sticker-motion-tracker.md"
+      - ".github/workflows/cartoon-sticker-motion-tests.yml"
+permissions:
+  contents: read
+jobs:
+  sticker-motion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install optional vision dependencies
+        run: pip install opencv-python-headless numpy
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test sticker tracker
+        run: python -m unittest discover -s tests -p "test_cartoon_sticker_tracker.py" -v

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartoon Pose Visual Review Studio</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#101827;color:#eef2ff;font:15px system-ui}main,header{max-width:1100px;margin:auto;padding:14px}.panel{background:#1d293b;border:1px solid #35445c;border-radius:12px;padding:14px;margin:12px 0}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button,input,select{font:inherit;padding:9px;border-radius:8px;border:1px solid #52627a;background:#111b2b;color:#fff}button{background:#2563eb;border:0;cursor:pointer}button.secondary{background:#475569}button:disabled{opacity:.4}canvas{display:block;width:100%;height:auto;max-height:72vh;object-fit:contain;background:#0b1220;border-radius:8px}#status{color:#a7f3d0}#details{white-space:pre-wrap;overflow-wrap:anywhere;font:13px ui-monospace,monospace;color:#dbeafe}.muted{color:#aab8ca}label{display:inline-flex;gap:5px;align-items:center;flex-wrap:wrap}
+</style>
+<header><h2>Cartoon Pose Visual Review Studio</h2><p class="muted">Local-only visual inspection of exported cartoon pose annotations. No files are uploaded.</p></header>
+<main>
+<section class="panel">
+<div class="row"><label>Annotations JSON <input id="jsonFile" type="file" accept=".json,application/json"></label><label>Frame images <input id="images" type="file" accept="image/*" multiple></label><button id="build">Load review</button></div>
+<p id="status">Choose an annotation JSON and its frame images.</p>
+<div class="row"><button id="prev" class="secondary" disabled>← Previous</button><span id="counter">0 / 0</span><button id="next" class="secondary" disabled>Next →</button><label>Character <select id="character"><option value="all">All characters</option></select></label><button id="report">Export review report</button></div>
+</section>
+<section class="panel"><canvas id="canvas"></canvas><div id="details" class="muted">The selected frame's details appear here.</div></section>
+<section class="panel"><h3>Review checklist</h3><ul><li>Confirm each character box encloses the complete character.</li><li>Check left/right labels from the character's own perspective.</li><li>Check landmark placement, identity continuity and frame-to-frame consistency.</li><li>Review stylized poses manually; human anatomy rules may not apply to cartoon designs.</li></ul></section>
+</main>
+<script>
+const joints=["head_center","neck","shoulder_left","elbow_left","wrist_left","shoulder_right","elbow_right","wrist_right","hip_center","hip_left","knee_left","ankle_left","hip_right","knee_right","ankle_right"];
+const $=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d");
+let frames=[],index=0,fileMap=new Map(),image=null,review=[],currentUrl=null;
+function setStatus(s){$("status").textContent=s}
+function scan(){
+ const rows=[];
+ frames.forEach((f,i)=>{
+  const missingImage=!fileMap.has(String(f.image||"").split(/[\\/]/).pop());
+  const chars=Array.isArray(f.characters)?f.characters:[];
+  chars.forEach(ch=>{
+   const lm=ch.landmarks||{},missing=joints.filter(j=>!lm[j]);
+   const b=ch.bbox,boxOk=Array.isArray(b)&&b.length===4&&b.every(Number.isFinite)&&b[2]>0&&b[3]>0;
+   let outside=[];
+   if(boxOk)for(const [name,p] of Object.entries(lm)){if(Number.isFinite(p.x)&&Number.isFinite(p.y)&&(p.x<b[0]-.04||p.y<b[1]-.04||p.x>b[0]+b[2]+.04||p.y>b[1]+b[3]+.04))outside.push(name)}
+   rows.push({frame_index:f.frame_index,source_video:f.source_video,image:f.image,character_id:ch.character_id,
+    missing_image:missingImage,invalid_bbox:!boxOk,missing_landmarks:missing,landmarks_outside_bbox:outside});
+  });
+  if(!chars.length)rows.push({frame_index:f.frame_index,source_video:f.source_video,image:f.image,missing_image:missingImage,no_characters:true});
+ });
+ return rows;
+}
+function draw(){
+ if(!frames.length)return;
+ const f=frames[index],name=String(f.image||"").split(/[\\/]/).pop(),file=fileMap.get(name);
+ $("counter").textContent=(index+1)+" / "+frames.length;
+ $("prev").disabled=index===0;$("next").disabled=index===frames.length-1;
+ if(!file){canvas.width=960;canvas.height=240;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fecaca";ctx.font="24px system-ui";ctx.fillText("Image not loaded: "+name,24,80);$("details").textContent=JSON.stringify(f,null,2);return}
+ if(currentUrl)URL.revokeObjectURL(currentUrl);
+ currentUrl=URL.createObjectURL(file);image=new Image();
+ image.onload=()=>{
+  canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;ctx.drawImage(image,0,0);
+  const selected=$("character").value;
+  (f.characters||[]).forEach((ch,i)=>{
+   if(selected!=="all"&&selected!==String(ch.character_id))return;
+   const hue=(i*137.5)%360;ctx.strokeStyle="hsl("+hue+" 95% 60%)";ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=Math.max(2,canvas.width/500);
+   const b=ch.bbox;if(Array.isArray(b)&&b.length===4)ctx.strokeRect(b[0]*canvas.width,b[1]*canvas.height,b[2]*canvas.width,b[3]*canvas.height);
+   Object.entries(ch.landmarks||{}).forEach(([joint,p])=>{
+    if(!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
+    const x=p.x*canvas.width,y=p.y*canvas.height;ctx.beginPath();ctx.arc(x,y,Math.max(4,canvas.width/180),0,Math.PI*2);ctx.fill();
+    ctx.font="bold "+Math.max(12,canvas.width/90)+"px system-ui";ctx.fillText(joint.replace("_"," "),x+7,y-7);
+   });
+   ctx.font="bold "+Math.max(16,canvas.width/65)+"px system-ui";ctx.fillText(String(ch.character_id||"character"),(b?.[0]||0)*canvas.width,Math.max(20,(b?.[1]||0)*canvas.height-8));
+  });
+ };
+ image.onerror=()=>setStatus("Could not decode image: "+name);image.src=currentUrl;
+ const chars=f.characters||[];
+ $("details").textContent=JSON.stringify({source_video:f.source_video,frame_index:f.frame_index,image:f.image,
+  characters:chars.map(ch=>({character_id:ch.character_id,bbox:ch.bbox,landmarks:Object.keys(ch.landmarks||{}).length+"/15",
+   missing:joints.filter(j=>!(ch.landmarks||{})[j])}))},null,2);
+}
+$("build").onclick=()=>{
+ const jf=$("jsonFile").files[0],ims=Array.from($("images").files);
+ if(!jf||!ims.length){setStatus("Select both the JSON and frame images.");return}
+ try{
+  const payload=JSON.parse(window.__jsonText||"null");
+  if(!payload||!Array.isArray(payload.frames))throw new Error("JSON must contain a frames array.");
+  frames=payload.frames;fileMap=new Map(ims.map(f=>[f.name,f]));index=0;
+  const ids=[...new Set(frames.flatMap(f=>(f.characters||[]).map(c=>String(c.character_id))))].sort();
+  $("character").replaceChildren(new Option("All characters","all"));ids.forEach(x=>$("character").add(new Option(x,x)));
+  $("prev").disabled=false;$("next").disabled=false;review=scan();
+  const missing=new Set(frames.filter(f=>!fileMap.has(String(f.image||"").split(/[\\/]/).pop())).map(f=>f.image));
+  setStatus(frames.length+" frames, "+ims.length+" images, "+ids.length+" character IDs. Missing images: "+missing.size+".");
+  draw();
+ }catch(e){setStatus("Load failed: "+e.message)}
+};
+$("jsonFile").onchange=async e=>{try{window.__jsonText=await e.target.files[0].text();setStatus("JSON loaded. Now choose its frame images and tap Load review.")}catch(err){setStatus(err.message)}};
+$("prev").onclick=()=>{if(index>0){index--;draw()}};$("next").onclick=()=>{if(index<frames.length-1){index++;draw()}};
+$("character").onchange=draw;
+$("report").onclick=()=>{
+ if(!frames.length){setStatus("Load a dataset first.");return}
+ const report={schema_version:"1.0",review_type:"human_visual_review_helper",requires_human_review:true,
+  frames:frames.length,character_instances:review.length,findings:review,
+  limitation:"This report checks annotation structure and image availability only. It does not judge visual correctness, identity, left/right, or pose quality."};
+ const a=document.createElement("a"),url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"}));
+ a.href=url;a.download="cartoon-pose-visual-review-report.json";a.click();URL.revokeObjectURL(url);
+};
+</script></html>

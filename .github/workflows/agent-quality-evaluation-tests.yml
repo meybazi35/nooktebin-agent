@@ -1,0 +1,109 @@
+name: Agent Quality Evaluation Tests
+# Includes offline audio/video technical QC and independent semantic-review bridge tests.
+# Audio silence detector fixture and report fields are covered by unit tests.
+
+on:
+  pull_request:
+    branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation, feature/character-continuity-qc, feature/pose-motion-qc, feature/mediapipe-pose-video-runner, feature/animation-intelligence-overlay]
+    paths:
+      - "tools/agent_quality_evaluator.py"
+      - "tools/media_technical_qc.py"
+      - "tools/video_motion_qc.py"
+      - "tools/character_continuity_qc.py"
+      - "tests/test_character_continuity_qc.py"
+      - "tools/lipsync_timing_qc.py"
+      - "tests/test_lipsync_timing_qc.py"
+      - "tools/pose_motion_qc.py"
+      - "tests/test_pose_motion_qc.py"
+      - "tools/run_pose_video_qc.py"
+      - "tools/animation_intelligence.py"
+      - "tests/test_animation_intelligence.py"
+      - "docs/animation-intelligence-review-signals.md"
+      - "tests/test_pose_video_runner.py"
+      - "requirements-pose-qc.txt"
+      - "docs/mediapipe-pose-video-runner.md"
+      - "tools/run_video_motion_qc.py"
+      - "tests/test_video_motion_qc.py"
+      - "tools/run_media_technical_qc.py"
+      - "tools/character_continuity_qc.py"
+      - "tests/test_character_continuity_qc.py"
+      - "tools/multimodal_quality_bridge.py"
+      - "tools/run_multimodal_quality_bridge.py"
+      - "tools/knowledge_event_store.py"
+      - "tools/merge_knowledge_history.py"
+      - "tools/run_agent_quality_evaluation.py"
+      - "tests/test_media_technical_qc.py"
+      - "tests/test_agent_quality_evaluator.py"
+      - "tests/test_multimodal_quality_bridge.py"
+      - "tests/test_knowledge_event_store.py"
+      - "tests/test_merge_knowledge_history.py"
+      - ".github/workflows/agent-quality-evaluation-tests.yml"
+      - ".github/workflows/persistent-knowledge-history.yml"
+  push:
+    branches: [feature/agent-quality-evaluation, feature/pose-motion-qc, feature/mediapipe-pose-video-runner, feature/animation-intelligence-overlay]
+    paths:
+      - "tools/agent_quality_evaluator.py"
+      - "tools/pose_motion_qc.py"
+      - "tests/test_pose_motion_qc.py"
+      - "tools/run_pose_video_qc.py"
+      - "tools/animation_intelligence.py"
+      - "tests/test_pose_video_runner.py"
+      - "tests/test_animation_intelligence.py"
+      - "docs/animation-intelligence-review-signals.md"
+      - "docs/mediapipe-pose-video-runner.md"
+      - "tools/run_pose_video_qc.py"
+      - "tools/animation_intelligence.py"
+      - "tests/test_pose_video_runner.py"
+      - "tests/test_animation_intelligence.py"
+      - "docs/animation-intelligence-review-signals.md"
+      - "docs/mediapipe-pose-video-runner.md"
+      - "tools/media_technical_qc.py"
+      - "tools/run_media_technical_qc.py"
+      - "tools/multimodal_quality_bridge.py"
+      - "tools/run_multimodal_quality_bridge.py"
+      - "tools/knowledge_event_store.py"
+      - "tools/merge_knowledge_history.py"
+      - "tools/run_agent_quality_evaluation.py"
+      - "tests/test_media_technical_qc.py"
+      - "tests/test_agent_quality_evaluator.py"
+      - "tests/test_multimodal_quality_bridge.py"
+      - "tests/test_knowledge_event_store.py"
+      - "tests/test_merge_knowledge_history.py"
+      - ".github/workflows/agent-quality-evaluation-tests.yml"
+      - ".github/workflows/persistent-knowledge-history.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quality-evaluation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test media technical QC
+        run: python -m unittest discover -s tests -p "test_media_technical_qc.py" -v
+      - name: Test video motion QC
+        run: python -m unittest discover -s tests -p "test_video_motion_qc.py" -v
+      - name: Test character continuity QC
+        run: python -m unittest discover -s tests -p "test_character_continuity_qc.py" -v
+      - name: Test lip-sync timing QC
+        run: python -m unittest discover -s tests -p "test_lipsync_timing_qc.py" -v
+      - name: Test pose and motion QC
+        run: python -m unittest discover -s tests -p "test_pose_motion_qc.py" -v
+      - name: Test MediaPipe pose video runner adapter
+        run: python -m unittest discover -s tests -p "test_pose_video_runner.py" -v
+      - name: Test animation intelligence signals
+        run: python -m unittest discover -s tests -p "test_animation_intelligence.py" -v
+      - name: Test multimodal bridge
+        run: python -m unittest discover -s tests -p "test_multimodal_quality_bridge.py" -v
+      - name: Test quality evaluator
+        run: python -m unittest discover -s tests -p "test_agent_quality_evaluator.py" -v
+      - name: Test event store
+        run: python -m unittest discover -s tests -p "test_knowledge_event_store.py" -v
+      - name: Test history merge
+        run: python -m unittest discover -s tests -p "test_merge_knowledge_history.py" -v

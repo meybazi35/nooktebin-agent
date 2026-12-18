@@ -1,0 +1,31 @@
+name: Cartoon Pose Detector Adapter Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-landmark-qc, feature/cartoon-pose-detector-adapter]
+    paths:
+      - "tools/cartoon_pose_detector.py"
+      - "tests/test_cartoon_pose_detector.py"
+      - "requirements-cartoon-pose.txt"
+      - "docs/cartoon-pose-detector.md"
+      - ".github/workflows/cartoon-pose-adapter-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-detector-adapter]
+    paths:
+      - "tools/cartoon_pose_detector.py"
+      - "tests/test_cartoon_pose_detector.py"
+      - "docs/cartoon-pose-detector.md"
+      - ".github/workflows/cartoon-pose-adapter-tests.yml"
+permissions:
+  contents: read
+jobs:
+  adapter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test detector adapter
+        run: python -m unittest discover -s tests -p "test_cartoon_pose_detector.py" -v

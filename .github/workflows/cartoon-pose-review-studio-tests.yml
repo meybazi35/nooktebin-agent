@@ -1,0 +1,36 @@
+name: Cartoon Pose Visual Review Studio Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-dataset-preparation-pipeline, feature/cartoon-pose-visual-review-studio]
+    paths:
+      - "tools/cartoon_pose_review_studio.html"
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tests/test_cartoon_pose_visual_review_studio.py"
+      - "tests/test_cartoon_pose_dataset_preparation.py"
+      - "docs/cartoon-pose-visual-review-studio.md"
+      - "docs/cartoon-pose-dataset-preparation.md"
+      - ".github/workflows/cartoon-pose-review-studio-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-visual-review-studio]
+    paths:
+      - "tools/cartoon_pose_review_studio.html"
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tests/test_cartoon_pose_visual_review_studio.py"
+      - "tests/test_cartoon_pose_dataset_preparation.py"
+      - "docs/cartoon-pose-visual-review-studio.md"
+      - "docs/cartoon-pose-dataset-preparation.md"
+      - ".github/workflows/cartoon-pose-review-studio-tests.yml"
+permissions:
+  contents: read
+jobs:
+  review-studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_visual_review_studio.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset_preparation.py" -v
+      - run: python -m unittest discover -s tests -p "test_merge_cartoon_pose_annotations.py" -v

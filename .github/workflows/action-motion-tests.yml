@@ -1,0 +1,38 @@
+name: Action Motion Curriculum Tests
+# Updated after fixing floating-point tolerance in the unit test.
+
+on:
+  pull_request:
+    branches: [feature/ninja-sticker-2-5d-test]
+    paths:
+      - "tools/action_motion.py"
+      - "tools/visual_agents/**"
+      - "tools/visual_pipeline.py"
+      - "tests/test_action_motion.py"
+      - ".github/workflows/action-motion-tests.yml"
+  push:
+    branches: [feature/action-motion-library]
+    paths:
+      - "tools/action_motion.py"
+      - "tools/visual_agents/**"
+      - "tools/visual_pipeline.py"
+      - "tests/test_action_motion.py"
+      - ".github/workflows/action-motion-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  action-motion-curriculum:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile visual pipeline
+        run: python -m compileall -q tools tests
+      - name: Run action motion curriculum tests
+        run: python -m unittest discover -s tests -p "test_action_motion.py" -v
+      - name: Run camera curriculum regression tests
+        run: python -m unittest discover -s tests -p "test_camera_language.py" -v

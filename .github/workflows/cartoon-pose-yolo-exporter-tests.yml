@@ -1,0 +1,30 @@
+name: Cartoon Pose YOLO Exporter Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-dataset-quality-audit, feature/cartoon-pose-yolo-dataset-exporter]
+    paths:
+      - "tools/export_cartoon_pose_yolo_dataset.py"
+      - "tests/test_cartoon_pose_yolo_exporter.py"
+      - "docs/cartoon-pose-yolo-dataset-exporter.md"
+      - ".github/workflows/cartoon-pose-yolo-exporter-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-yolo-dataset-exporter]
+    paths:
+      - "tools/export_cartoon_pose_yolo_dataset.py"
+      - "tests/test_cartoon_pose_yolo_exporter.py"
+      - "docs/cartoon-pose-yolo-dataset-exporter.md"
+      - ".github/workflows/cartoon-pose-yolo-exporter-tests.yml"
+permissions:
+  contents: read
+jobs:
+  exporter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_yolo_exporter.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_quality_audit.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset.py" -v

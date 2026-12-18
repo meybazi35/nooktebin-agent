@@ -1,0 +1,30 @@
+name: Cartoon Pose Dataset Quality Audit Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-annotation-studio, feature/cartoon-pose-dataset-quality-audit]
+    paths:
+      - "tools/cartoon_pose_quality_audit.py"
+      - "tests/test_cartoon_pose_quality_audit.py"
+      - "docs/cartoon-pose-quality-audit.md"
+      - ".github/workflows/cartoon-pose-quality-audit-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-dataset-quality-audit]
+    paths:
+      - "tools/cartoon_pose_quality_audit.py"
+      - "tests/test_cartoon_pose_quality_audit.py"
+      - "docs/cartoon-pose-quality-audit.md"
+      - ".github/workflows/cartoon-pose-quality-audit-tests.yml"
+permissions:
+  contents: read
+jobs:
+  quality-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_quality_audit.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_frame_extractor.py" -v

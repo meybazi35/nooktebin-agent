@@ -1,0 +1,66 @@
+name: Mythic Ninja Sticker 2.5D Motion Test
+
+on:
+  push:
+    branches: [feature/ninja-sticker-2-5d-test]
+  pull_request:
+    branches: [feature/camera-language-training]
+    paths:
+      - "production-studio/src/**"
+      - ".github/workflows/ninja-sticker-2-5d-test.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  render-ninja-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production-studio/package.json
+      - name: Install font and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-core ffmpeg
+          fc-cache -f
+          fc-match "Noto Naskh Arabic"
+      - name: Install and typecheck
+        working-directory: production-studio
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+      - name: Render 30-second ninja sticker test
+        working-directory: production-studio
+        run: |
+          npx remotion render src/index.ts NinjaStickerTest out/ninja-sticker-test-30s.mp4 --duration-in-frames=900 --codec=h264 --crf=22 --concurrency=2
+      - name: Validate video and create contact sheet
+        working-directory: production-studio
+        run: |
+          mkdir -p out
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate -of json out/ninja-sticker-test-30s.mp4 | tee out/ffprobe.json
+          python - <<'PY'
+          import json
+          p=json.load(open("out/ffprobe.json",encoding="utf-8"))
+          d=float(p["format"]["duration"])
+          v=next(x for x in p["streams"] if x["codec_type"]=="video")
+          assert abs(d-30.0)<=1/30,d
+          assert (int(v["width"]),int(v["height"]))==(1080,1920),v
+          assert v["r_frame_rate"]=="30/1",v
+          print(f"PASS: {d:.2f}s, 1080x1920, 30fps")
+          PY
+          ffmpeg -y -i out/ninja-sticker-test-30s.mp4 -vf "fps=1/5,scale=216:384,tile=3x2" -frames:v 1 out/ninja-sticker-contact-sheet.png
+          test -s out/ninja-sticker-contact-sheet.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mythic-ninja-sticker-2-5d-test
+          path: |
+            production-studio/out/ninja-sticker-test-30s.mp4
+            production-studio/out/ninja-sticker-contact-sheet.png
+            production-studio/out/ffprobe.json
+          if-no-files-found: error
+          retention-days: 7

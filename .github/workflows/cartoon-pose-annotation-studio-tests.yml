@@ -1,0 +1,34 @@
+name: Cartoon Pose Annotation Studio Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-dataset-toolkit, feature/cartoon-pose-annotation-studio]
+    paths:
+      - "tools/extract_cartoon_pose_frames.py"
+      - "tests/test_cartoon_frame_extractor.py"
+      - "tools/cartoon_pose_annotator.html"
+      - "docs/cartoon-pose-annotation-studio.md"
+      - ".github/workflows/cartoon-pose-annotation-studio-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-annotation-studio]
+    paths:
+      - "tools/extract_cartoon_pose_frames.py"
+      - "tests/test_cartoon_frame_extractor.py"
+      - "tools/cartoon_pose_annotator.html"
+      - "docs/cartoon-pose-annotation-studio.md"
+      - ".github/workflows/cartoon-pose-annotation-studio-tests.yml"
+permissions:
+  contents: read
+jobs:
+  annotation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test frame selection
+        run: python -m unittest discover -s tests -p "test_cartoon_frame_extractor.py" -v
+      - name: Test dataset validation regression
+        run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset.py" -v
