@@ -94,15 +94,12 @@ def export_dataset(payload, images_root, output_dir):
             if not src.is_file(): raise FileNotFoundError(f"source image missing for {split}: {src}")
             try: rel=src.relative_to(images_root).as_posix()
             except ValueError: rel=src.as_posix()
-            if rel in image_sources:
-                out_name=image_sources[rel]
+            image_key=(str(frame["source_video"]),rel)
+            if image_key in image_sources:
+                out_name=image_sources[image_key][1]
             else:
-                out_name=_safe_name(src,rel)
-                image_sources[rel]=out_name
-            image_key=(split,rel)
-            if image_key in all_image_refs and all_image_refs[image_key]!=out_name:
-                raise ValueError(f"conflicting image mapping: {rel}")
-            all_image_refs[image_key]=out_name
+                out_name=_safe_name(src,f"{image_key[0]}/{rel}")
+                image_sources[image_key]=(src,out_name)
             for ch in frame["characters"]:
                 x,y,w,h=ch["bbox"]
                 class_name=str(ch.get("class_name") or "cartoon_character")
@@ -116,8 +113,7 @@ def export_dataset(payload, images_root, output_dir):
                         if vis==0: parts.extend(["0","0","0"])
                         else: parts.extend([f"{float(point['x']):.8f}",f"{float(point['y']):.8f}",str(vis)])
                 grouped[out_name].append(" ".join(parts))
-        for rel,out_name in image_sources.items():
-            src=(Path(rel) if Path(rel).is_absolute() else images_root/rel).resolve()
+        for (video,rel),(src,out_name) in image_sources.items():
             dest=output/"images"/split/out_name
             dest.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(src,dest)
