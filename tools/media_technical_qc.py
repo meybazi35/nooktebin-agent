@@ -101,10 +101,13 @@ def analyze_audio(path):
         except (ValueError, IndexError):
             return None
     peak_db, rms_db = parse_db(peak_line), parse_db(rms_line)
+    silence_count = sum(1 for line in peak.splitlines() if "silence_start:" in line)
     if peak_db is not None:
         checks.append({"name": "peak_not_clipped", "status": "pass" if peak_db < -0.1 else "issue"})
     if rms_db is not None:
         checks.append({"name": "rms_level_measured", "status": "pass" if rms_db > -55 else "uncertain"})
+    if silence_count:
+        checks.append({"name": "silence_segments", "status": "uncertain"})
     return {
         "status": "analyzed",
         "media_type": "audio",
@@ -117,6 +120,7 @@ def analyze_audio(path):
             "channel_layout": stream.get("channel_layout"),
             "peak_db": peak_db,
             "rms_db": rms_db,
+            "silence_segment_count": silence_count,
         },
         "limitations": [
             "No speech recognition or intelligibility assessment.",
