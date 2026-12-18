@@ -61,3 +61,16 @@ def record_agent_output(path, agent_output, project="generic", run_id=None):
         project=project,
         run_id=run_id,
     )
+
+def record_quality_review(path, review, recorded_at=None):
+    """Persist compact rubric scores; pending model reviews remain explicitly unapproved."""
+    from agent_quality_evaluator import evaluate_review
+    event = evaluate_review(review, recorded_at=recorded_at)
+    event["event_version"] = "1.0"
+    event["run_id"] = str(os.environ.get("GITHUB_RUN_ID") or review.get("run_id") or "local")
+    event["commit_sha"] = os.environ.get("GITHUB_SHA")
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with target.open("a", encoding="utf-8") as handle:
+        handle.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\\n")
+    return event
