@@ -72,5 +72,5 @@ def record_quality_review(path, review, recorded_at=None):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     with target.open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\\n")
+        handle.write(json.dumps(event, ensure_ascii=False, sort_keys=True) + "\n")
     return event
