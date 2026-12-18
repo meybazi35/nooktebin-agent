@@ -11,12 +11,12 @@ ALIASES = {
     "visual-art-director": {
         "style_consistency": ("style", "brand", "profile"),
         "composition": ("composition", "layout", "framing"),
-        "creative_fit": ("creative", "story", "brief"),
+        "creative_fit": ("creative", "concept fit", "story fit"),
         "production_feasibility": ("feasibility", "production"),
         "brief_compliance": ("constraint", "requirement", "brief"),
     },
     "visual-storyboard": {
-        "narrative_clarity": ("narrative", "story", "beat"),
+        "narrative_clarity": ("narrative", "story clarity", "beat clarity"),
         "shot_variety": ("shot", "angle", "camera", "variety"),
         "continuity": ("continuity", "character", "identity"),
         "timing": ("timing", "duration", "sequence"),
