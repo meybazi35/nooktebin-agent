@@ -8,10 +8,15 @@ on:
     paths:
       - "tools/cartoon_combat_engine.py"
       - "tools/cartoon_combat_prompt_builder.py"
+      - "tools/cartoon_combat_plan_auditor.py"
+      - "tools/cartoon_combat_match_planner.py"
       - "tools/visual_intelligence.py"
       - "tests/test_cartoon_combat_engine.py"
       - "tests/test_cartoon_combat_prompt_builder.py"
+      - "tests/test_cartoon_combat_plan_auditor.py"
+      - "tests/test_cartoon_combat_match_planner.py"
       - "docs/cartoon-combat-shot-prompt-builder.md"
+      - "docs/cartoon-combat-plan-auditor.md"
       - ".github/workflows/cartoon-combat-engine-tests.yml"
 
 jobs:
@@ -26,3 +31,5 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "test_cartoon_combat_engine.py" -v
           python -m unittest discover -s tests -p "test_cartoon_combat_prompt_builder.py" -v
+          python -m unittest discover -s tests -p "test_cartoon_combat_plan_auditor.py" -v
+          python -m unittest discover -s tests -p "test_cartoon_combat_match_planner.py" -v
