@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>استخراج فریم کارتونی - آفلاین</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101827;color:#eef2ff;font:15px system-ui}main{max-width:760px;margin:auto;padding:14px}section{background:#1d293b;border:1px solid #35445c;border-radius:12px;padding:14px;margin:12px 0}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #52627a;background:#111b2b;color:white;max-width:100%}button{background:#2563eb;border:0;margin:4px}button:disabled{opacity:.45}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}label{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}small,.muted{color:#b7c4d8}video{width:100%;max-height:360px;background:#080e18;border-radius:8px}#status{white-space:pre-wrap;color:#a7f3d0}.thumb{width:30%;min-width:100px;border-radius:6px}
+</style></head><body><main>
+<h2>استخراج فریم ویدئوی کارتونی</h2>
+<p class="muted">کاملاً داخل مرورگر و روی همین دستگاه اجرا می‌شود؛ ویدئو جایی آپلود نمی‌شود. خروجی ZIP را همراه ویدئوی اصلی نگه دار.</p>
+<section>
+<label>انتخاب ویدئو <input id="videoFile" type="file" accept="video/*"></label>
+<div class="row">
+<label>فاصله نمونه‌برداری (ثانیه) <input id="interval" type="number" min=".25" max="10" step=".25" value=".5" style="width:95px"></label>
+<label>FPS منبع <input id="fps" type="number" min="1" max="240" value="30" style="width:80px"></label>
+<label>حداکثر فریم <input id="maxFrames" type="number" min="1" max="200" value="120" style="width:80px"></label>
+</div>
+<video id="video" controls playsinline></video>
+<div class="row"><button id="extract" disabled>استخراج فریم‌ها</button><button id="download" disabled>دریافت ZIP فریم‌ها</button></div>
+<p id="status">ابتدا ویدئو را انتخاب کن.</p></section>
+<section><h3>پیش‌نمایش فریم‌های استخراج‌شده</h3><div id="preview" class="row"></div></section>
+<canvas id="canvas" hidden></canvas></main>
+<script>
+const $=id=>document.getElementById(id),video=$("video"),canvas=$("canvas"),ctx=canvas.getContext("2d");
+let frames=[],sourceName="source.mp4",zipBlob=null,objectUrl=null;
+$("videoFile").addEventListener("change",()=>{
+ const file=$("videoFile").files[0];frames=[];zipBlob=null;$("download").disabled=true;
+ if(!file)return;sourceName=file.name;if(objectUrl)URL.revokeObjectURL(objectUrl);
+ objectUrl=URL.createObjectURL(file);video.src=objectUrl;
+ video.onloadedmetadata=()=>{$("extract").disabled=false;$("status").textContent="ویدئو آماده است · مدت: "+video.duration.toFixed(2)+" ثانیه · ابعاد: "+video.videoWidth+"×"+video.videoHeight};
+});
+function seek(time){return new Promise((resolve,reject)=>{
+ const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("خواندن فریم در این زمان ناموفق بود"))};
+ const cleanup=()=>{video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};
+ video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=time;
+});}
+function crc32(bytes){let c=-1;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^-1)>>>0}
+function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}
+function u32(n){return new Uint8Array([n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255])}
+function join(parts){const size=parts.reduce((s,p)=>s+p.length,0),out=new Uint8Array(size);let at=0;for(const p of parts){out.set(p,at);at+=p.length}return out}
+function zipStore(entries){
+ const enc=new TextEncoder(),locals=[],centrals=[];let offset=0;
+ for(const entry of entries){
+  const name=enc.encode(entry.name),data=entry.data,crc=crc32(data);
+  const local=join([u32(0x04034b50),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),name,data]);
+  locals.push(local);
+  const central=join([u32(0x02014b50),u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset),name]);
+  centrals.push(central);offset+=local.length;
+ }
+ const cd=join(centrals),body=join(locals),end=join([u32(0x06054b50),u16(0),u16(0),u16(entries.length),u16(entries.length),u32(cd.length),u32(body.length),u16(0)]);
+ return new Blob([body,cd,end],{type:"application/zip"});
+}
+$("extract").onclick=async()=>{
+ const interval=Number($("interval").value),fps=Number($("fps").value),max=Number($("maxFrames").value);
+ if(!(interval>=.25&&interval<=10&&fps>=1&&fps<=240&&max>=1&&max<=200)){ $("status").textContent="مقادیر تنظیمات معتبر نیستند.";return}
+ $("extract").disabled=true;$("download").disabled=true;frames=[];$("preview").replaceChildren();
+ const duration=video.duration,times=[];
+ for(let t=0;t<duration&&times.length<max;t+=interval)times.push(t);
+ const entries=[],manifest={schema_version:"1.0",source_video:sourceName,source_fps:fps,sample_interval_seconds:interval,frames:[]};
+ try{
+  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+  for(let i=0;i<times.length;i++){
+   await seek(times[i]);ctx.drawImage(video,0,0,canvas.width,canvas.height);
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/jpeg",.92));
+   if(!blob)throw new Error("ساخت تصویر فریم ناموفق بود");
+   const bytes=new Uint8Array(await blob.arrayBuffer()),frameIndex=Math.round(times[i]*fps);
+   const name="frame-"+String(frameIndex).padStart(7,"0")+".jpg";
+   frames.push({name,blob,time:times[i]});entries.push({name:"frames/"+name,data:bytes});
+   manifest.frames.push({source_video:sourceName,frame_index:frameIndex,time_seconds:Number(times[i].toFixed(3)),image:name,width:canvas.width,height:canvas.height});
+   $("status").textContent="استخراج: "+(i+1)+" از "+times.length;
+  }
+  entries.push({name:"frame-manifest.json",data:new TextEncoder().encode(JSON.stringify(manifest,null,2))});
+  zipBlob=zipStore(entries);$("download").disabled=false;
+  frames.filter((_,i)=>i<9).forEach(f=>{const im=document.createElement("img");im.className="thumb";im.src=URL.createObjectURL(f.blob);im.alt=f.name;$("preview").append(im)});
+  $("status").textContent="تمام شد: "+frames.length+" فریم استخراج شد. ZIP آمادهٔ دریافت است.";
+ }catch(err){$("status").textContent="خطا: "+err.message+" · اگر مرورگر اجازه نداد، ویدئو را کوتاه‌تر یا تعداد فریم را کمتر کن."}
+ finally{$("extract").disabled=false}
+};
+$("download").onclick=()=>{
+ if(!zipBlob)return;const url=URL.createObjectURL(zipBlob),a=document.createElement("a");
+ a.href=url;a.download=sourceName.replace(/\.[^.]+$/,"")+"_pose_frames.zip";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+</script></body></html>
