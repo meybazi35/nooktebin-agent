@@ -8,6 +8,9 @@ import argparse
 import json
 from pathlib import Path
 
+COCO17_NAMES = ["nose","left_eye","right_eye","left_ear","right_ear",
+    "left_shoulder","right_shoulder","left_elbow","right_elbow","left_wrist",
+    "right_wrist","left_hip","right_hip","left_knee","right_knee","left_ankle","right_ankle"]
 COCO17_TO_CARTOON = {
     "head_center": "nose",
     "shoulder_left": "left_shoulder", "elbow_left": "left_elbow",
@@ -78,7 +81,7 @@ def _track_instances(instances, previous, next_id, frame_index, iou_threshold=.1
 
 
 def detect_video(video_path,weights,output_path,confidence=.25,keypoint_confidence=.25,
-                 sample_fps=5.0,imgsz=640,device=None,keypoint_map_path=None,
+                 sample_fps=5.0,imgsz=640,device=None,keypoint_map_path=None, source_keypoint_names_path=None,
                  overlay_path=None):
     try:
         import cv2
@@ -91,12 +94,12 @@ def detect_video(video_path,weights,output_path,confidence=.25,keypoint_confiden
     if keypoint_map_path:
         custom_map=json.loads(Path(keypoint_map_path).read_text(encoding="utf-8"))
         if not isinstance(custom_map,dict): raise ValueError("keypoint map must be a JSON object")
+    names=COCO17_NAMES
+    if source_keypoint_names_path:
+        names=json.loads(Path(source_keypoint_names_path).read_text(encoding="utf-8"))
+        if not isinstance(names,list) or not all(isinstance(x,str) for x in names):
+            raise ValueError("source keypoint names must be a JSON string array")
     model=YOLO(str(weights))
-    names=getattr(model,"names",{})
-    if isinstance(names,dict): names=list(names.values())
-    if not names: names=["nose","left_eye","right_eye","left_ear","right_ear",
-      "left_shoulder","right_shoulder","left_elbow","right_elbow","left_wrist",
-      "right_wrist","left_hip","right_hip","left_knee","right_knee","left_ankle","right_ankle"]
     cap=cv2.VideoCapture(str(video_path))
     if not cap.isOpened(): raise ValueError("Could not open video")
     fps=float(cap.get(cv2.CAP_PROP_FPS) or 0); width=int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
@@ -160,12 +163,13 @@ def main():
     p=argparse.ArgumentParser(description="Extract cartoon landmarks with a YOLO pose checkpoint")
     p.add_argument("--video",required=True); p.add_argument("--weights",required=True)
     p.add_argument("--output",default="cartoon-landmarks.json"); p.add_argument("--overlay-video")
-    p.add_argument("--keypoint-map"); p.add_argument("--confidence",type=float,default=.25)
+    p.add_argument("--keypoint-map"); p.add_argument("--source-keypoint-names")
+    p.add_argument("--confidence",type=float,default=.25)
     p.add_argument("--keypoint-confidence",type=float,default=.25); p.add_argument("--sample-fps",type=float,default=5)
     p.add_argument("--imgsz",type=int,default=640); p.add_argument("--device")
     a=p.parse_args()
     result=detect_video(a.video,a.weights,a.output,a.confidence,a.keypoint_confidence,
-      a.sample_fps,a.imgsz,a.device,a.keypoint_map,a.overlay_video)
+      a.sample_fps,a.imgsz,a.device,a.keypoint_map,a.source_keypoint_names,a.overlay_video)
     print(json.dumps(result,ensure_ascii=False))
 
 
