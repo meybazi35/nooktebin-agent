@@ -41,14 +41,19 @@ After the producer creates `knowledge-audit-events.jsonl`, upload it:
     retention-days: 30
 ```
 
-Then call the collector workflow with the producer run ID:
+Then call the collector as a reusable workflow job after the producer job completes:
 
 ```yaml
-- name: Consolidate audit history
-  uses: ./.github/workflows/persistent-knowledge-history.yml
-  with:
-    source_run_id: ${{ github.run_id }}
-    source_artifact_name: knowledge-audit-events
+jobs:
+  produce:
+    # ... create the JSONL file and upload the artifact above ...
+
+  collect:
+    needs: produce
+    uses: ./.github/workflows/persistent-knowledge-history.yml
+    with:
+      source_run_id: ${{ github.run_id }}
+      source_artifact_name: knowledge-audit-events
 ```
 
-The second example is a workflow-level reusable call, not a job step; add it as a job with `uses: ./.github/workflows/persistent-knowledge-history.yml` and `with:`. It cannot be placed under `steps`.
+The collector is a reusable workflow, so it must be invoked at the job level, not under `steps`.
