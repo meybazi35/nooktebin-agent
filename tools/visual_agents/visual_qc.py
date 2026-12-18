@@ -28,10 +28,10 @@ issue exists; otherwise choose revise or human_review."""
 def _config():
     key=os.getenv("NOKTEBIN_LLM_API_KEY","").strip()
     if not key: return None
-    model=(os.getenv("NOKTEBIN_VISION_MODEL","").strip() or os.getenv("NOKTEBIN_LLM_MODEL","").strip())
+    model=os.getenv("NOKTEBIN_VISION_MODEL","").strip()
     base=(os.getenv("NOKTEBIN_LLM_BASE_URL","").strip() or "https://api.openai.com/v1").rstrip("/")
     parsed=urlparse(base)
-    if not model: raise ValueError("NOKTEBIN_LLM_MODEL is required when the LLM key is configured")
+    if not model: return None
     if parsed.scheme!="https" and not (parsed.scheme=="http" and parsed.hostname in ("localhost","127.0.0.1")):
         raise ValueError("LLM base URL must use HTTPS (except localhost)")
     if not parsed.netloc: raise ValueError("Invalid LLM base URL")
