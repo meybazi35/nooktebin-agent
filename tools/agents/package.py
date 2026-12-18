@@ -14,7 +14,7 @@ def run(data):
     ).strip()
     hook = str(script_payload.get("hook", "")).strip()
 
-    is_noktebin_promo = "نکته‌بین" in topic and "تبلیغاتی" in topic
+    is_noktebin_promo = "نکته‌بین" in topic and ("تبلیغ" in topic or "معرفی" in topic)
     title_options = (
         ["هرچی وایرال شد، حتماً درسته؟", "قبل از باور، بررسی کن", "نکته‌بین رو دنبال کن"]
         if is_noktebin_promo else [
