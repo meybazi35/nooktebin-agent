@@ -47,3 +47,17 @@ def read_audit_events(path):
             if event.get("event_type") == "knowledge_audit_run":
                 events.append(event)
     return events
+
+
+def record_agent_output(path, agent_output, project="generic", run_id=None):
+    """Audit and persist one specialist output using the shared event schema."""
+    if not isinstance(agent_output, dict):
+        raise ValueError("agent_output must be an object")
+    from knowledge_auditor import audit_agent_output
+    report = audit_agent_output(agent_output, project=project)
+    return append_audit_event(
+        path,
+        {"decision": report.get("decision", "unknown"), "reports": [report]},
+        project=project,
+        run_id=run_id,
+    )
