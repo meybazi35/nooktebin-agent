@@ -58,6 +58,22 @@ class CartoonPoseYoloExporterTests(unittest.TestCase):
                                "test":[make_frame("v3",0,"missing.jpg")]}}
             with self.assertRaises(FileNotFoundError): export_dataset(payload,td,Path(td)/"out")
 
+    def test_same_basename_in_different_source_video_folders_does_not_collide(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            frames={}
+            for video in ("v1","v2","v3","v4"):
+                folder=root/video;folder.mkdir()
+                (folder/"frame.jpg").write_bytes(video.encode())
+            frames={"train":[make_frame("v1",0,"v1/frame.jpg"),make_frame("v2",0,"v2/frame.jpg")],
+                    "validation":[make_frame("v3",0,"v3/frame.jpg")],
+                    "test":[make_frame("v4",0,"v4/frame.jpg")]}
+            report=export_dataset({"splits":frames},root,root/"out")
+            self.assertEqual(report["splits"]["train"]["images"],2)
+            exported=list((root/"out"/"images"/"train").glob("*.jpg"))
+            self.assertEqual(len(exported),2)
+            self.assertNotEqual(exported[0].name,exported[1].name)
+
     def test_flip_indices_are_involutive(self):
         self.assertEqual([FLIP_IDX[i] for i in FLIP_IDX],list(range(len(LANDMARKS))))
 
