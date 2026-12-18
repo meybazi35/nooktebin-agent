@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cartoon Pose Annotation Studio</title>
+<style>
+body{font:15px system-ui;margin:0;background:#111827;color:#f3f4f6}header,main{max-width:1100px;margin:auto;padding:16px}
+.panel{background:#1f2937;border:1px solid #374151;border-radius:12px;padding:14px;margin:12px 0}
+button,input,select{font:inherit;padding:9px;border-radius:8px;border:1px solid #4b5563;background:#111827;color:#fff}
+button{cursor:pointer;background:#2563eb;border:0;margin:3px}button.secondary{background:#4b5563}
+#stage{position:relative;display:inline-block;max-width:100%;line-height:0}canvas{max-width:100%;height:auto;touch-action: manipulation}label{display:inline-block;margin:5px}
+#status{color:#a7f3d0}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+small{color:#cbd5e1}
+</style>
+<header><h2>Cartoon Pose Annotation Studio</h2><p>Load extracted frames, mark a character box, then click landmarks. Export annotations as JSON.</p></header>
+<main>
+<section class="panel">
+<div class="row"><label>Frames <input id="files" type="file" accept="image/*" multiple></label><label>Source video <input id="source" placeholder="episode-01.mp4"></label><label>Character ID <input id="cid" value="character-1"></label></div>
+<div class="row"><button id="prev" class="secondary">← Previous</button><span id="counter">No frames</span><button id="next" class="secondary">Next →</button><button id="export">Export dataset JSON</button></div>
+<p id="status">Choose multiple extracted frame images to begin.</p>
+</section>
+<section class="panel">
+<div class="row"><label>Tool <select id="tool"><option value="bbox">Draw bounding box</option><option value="landmark">Place landmark</option></select></label><label>Landmark <select id="joint"></select></label><button id="undo" class="secondary">Undo last point</button><button id="clear" class="secondary">Clear current character</button></div>
+<div id="stage"><canvas id="canvas"></canvas></div>
+<small>Draw the box by dragging. For landmarks, select a name and tap/click its position. Coordinates are normalized.</small>
+</section>
+<section class="panel"><h3>Current frame annotations</h3><pre id="summary">[]</pre></section>
+</main>
+<script>
+const joints=["head_center","neck","shoulder_left","elbow_left","wrist_left","shoulder_right","elbow_right","wrist_right","hip_center","hip_left","knee_left","ankle_left","hip_right","knee_right","ankle_right"];
+const $=id=>document.getElementById(id), canvas=$("canvas"),ctx=canvas.getContext("2d");
+$("joint").innerHTML=joints.map(x=>'<option>'+x+'</option>').join("");
+let frames=[],index=0,annotations={},img=new Image(),drag=null,undoStack=[];
+function key(){return index+":"+ $("cid").value.trim()}
+function current(){return annotations[key()]||(annotations[key()]={bbox:null,landmarks:{}})}
+function point(e){let r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
+function draw(){
+ if(!frames.length)return;
+ img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;paint()};
+ img.src=frames[index].url;$("counter").textContent=(index+1)+" / "+frames.length;updateSummary();
+}
+function paint(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0);
+ const a=current();ctx.lineWidth=Math.max(2,canvas.width/500);ctx.strokeStyle="#22c55e";ctx.fillStyle="#22c55e";
+ if(a.bbox){let [x,y,w,h]=a.bbox;ctx.strokeRect(x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height)}
+ Object.entries(a.landmarks).forEach(([name,p])=>{ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(4,canvas.width/180),0,Math.PI*2);ctx.fill();ctx.fillText(name,p.x*canvas.width+6,p.y*canvas.height-6)});
+}
+function updateSummary(){$("summary").textContent=JSON.stringify(frames.length?{frame_index:frames[index].frameIndex,annotation:current()}:[],null,2)}
+$("files").onchange=async e=>{frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((f,i)=>({file:f,url:URL.createObjectURL(f),frameIndex:i}));index=0;draw();$("status").textContent=frames.length+" frames loaded."};
+$("prev").onclick=()=>{if(index>0){index--;draw()}};$("next").onclick=()=>{if(index<frames.length-1){index++;draw()}};
+canvas.addEventListener("pointerdown",e=>{if(!frames.length)return;canvas.setPointerCapture(e.pointerId);let p=point(e);if($("tool").value==="bbox")drag=p;else{undoStack.push(JSON.stringify(current()));current().landmarks[$("joint").value]=p;paint();updateSummary()}});
+canvas.addEventListener("pointerup",e=>{if(!drag)return;let p=point(e),x=Math.min(p.x,drag.x),y=Math.min(p.y,drag.y);current().bbox=[x,y,Math.abs(p.x-drag.x),Math.abs(p.y-drag.y)];drag=null;paint();updateSummary()});
+$("undo").onclick=()=>{let prev=undoStack.pop();if(prev){annotations[key()]=JSON.parse(prev);paint();updateSummary()}};
+$("clear").onclick=()=>{annotations[key()]={bbox:null,landmarks:{}};paint();updateSummary()};
+$("cid").onchange=()=>{paint();updateSummary()};
+$("export").onclick=()=>{
+ if(!frames.length)return;
+ const source=$("source").value.trim()||"unspecified-source-video";
+ const rows=frames.map((f,i)=>{const a=annotations[i+":"+$("cid").value.trim()];if(!a)return null;return {source_video:source,frame_index:f.frameIndex,image:f.file.name,characters:[{character_id:$("cid").value.trim()||"character-1",bbox:a.bbox,landmarks:Object.fromEntries(Object.entries(a.landmarks).map(([k,p])=>[k,{x:p.x,y:p.y,visibility:1}]))}]}}).filter(Boolean);
+ const blob=new Blob([JSON.stringify({frames:rows},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="cartoon-pose-annotations.json";a.click();URL.revokeObjectURL(url);
+ $("status").textContent="Exported "+rows.length+" annotated frames. Validate with tools/cartoon_pose_dataset.py.";
+};
+</script></html>
