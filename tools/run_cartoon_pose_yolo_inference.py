@@ -2,6 +2,7 @@
 import argparse,json
 from pathlib import Path
 from cartoon_pose_dataset import CANONICAL_LANDMARKS
+from cartoon_pose_identity_tracker import assign_track_ids
 
 def _array(value):
     if hasattr(value,"cpu"): value=value.cpu()
@@ -72,7 +73,8 @@ def main():
         frame_index+=1
     cap.release()
     if writer is not None:writer.release()
-    payload={"schema_version":"1.0","model_weights":weights.name,"source_video":video.name,"sample_fps_actual":fps/stride,"frames":frames}
+    frames, tracking_report = assign_track_ids(frames)
+    payload={"schema_version":"1.0","model_weights":weights.name,"source_video":video.name,"sample_fps_actual":fps/stride,"frames":frames,"identity_tracking":tracking_report}
     Path(a.output).write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"status":"inference_complete","sampled_frames":len(frames),"video_frames":frame_index,"sample_fps_actual":fps/stride,"output":a.output,"overlay":a.overlay_video,"identity_tracking":"not_performed"},ensure_ascii=False,indent=2))
+    print(json.dumps({"status":"inference_complete","sampled_frames":len(frames),"video_frames":frame_index,"sample_fps_actual":fps/stride,"output":a.output,"overlay":a.overlay_video,"identity_tracking":{"status":"performed","tracks":tracking_report["track_count"],"method":tracking_report["method"]}},ensure_ascii=False,indent=2))
 if __name__=="__main__":main()
