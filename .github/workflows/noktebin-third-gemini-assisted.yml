@@ -163,8 +163,10 @@ jobs:
                   raise ValueError("Gemini output omitted the Farid narration audio layer.")
               if content.count("<Audio ") < 3:
                   raise ValueError("Gemini output did not preserve all three audio layers.")
-              pathlib.Path("gemini-renderer-source.tsx").write_text(content + "\n", encoding="utf-8")
-              print("Gemini returned complete TSX; source passed structural validation.")
+              # Normalize trailing whitespace from model output before Git's whitespace gate.
+              content = "\n".join(line.rstrip() for line in content.splitlines()).rstrip() + "\n"
+              pathlib.Path("gemini-renderer-source.tsx").write_text(content, encoding="utf-8")
+              print("Gemini returned complete TSX; source passed structural validation and whitespace normalization.")
               pathlib.Path("gemini-assisted.status").write_text("source_received", encoding="utf-8")
           except Exception as exc:
               print("Gemini assistance unavailable or response invalid:", type(exc).__name__, str(exc)[:400])
