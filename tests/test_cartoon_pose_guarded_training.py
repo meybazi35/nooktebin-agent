@@ -21,5 +21,5 @@ class T(unittest.TestCase):
    a=list(self.setup_files(Path(d)));a[2].write_text(json.dumps({"ready":False,"source_video_leakage":False}));self.assertFalse(validate_training_inputs(*a)["valid"])
  def test_wrong_flip_blocks(self):
   with tempfile.TemporaryDirectory() as d:
-   a=list(self.setup_files(Path(d)));a[0].write_text(a[0].read_text().replace(str(FLIP_IDX),"[0, 1, 2]"));self.assertFalse(validate_training_inputs(*a)["valid"])
+   a=list(self.setup_files(Path(d)));a[0].write_text(a[0].read_text().replace(str(list(FLIP_IDX)),"[0, 1, 2]"));self.assertFalse(validate_training_inputs(*a)["valid"])
 if __name__=="__main__":unittest.main()
