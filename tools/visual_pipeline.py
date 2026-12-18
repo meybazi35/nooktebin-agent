@@ -41,12 +41,14 @@ def _apply_model(agent, topic, inputs, output):
             for old, new in zip(original, revised):
                 if not isinstance(new, dict):
                     raise ValueError("Invalid storyboard panel")
-                for locked in ("panel", "time", "visual", "on_screen_text"):
+                for locked in ("panel", "time", "visual", "camera", "on_screen_text"):
                     if new.get(locked) != old.get(locked):
                         raise ValueError("Model changed locked storyboard content: " + locked)
                 panel = dict(old)
                 if "visual_notes" in new:
                     panel["visual_notes"] = new["visual_notes"]
+                if "camera_notes" in new:
+                    panel["camera_notes"] = new["camera_notes"]
                 if "transition_notes" in new:
                     panel["transition_notes"] = new["transition_notes"]
                 merged_panels.append(panel)
