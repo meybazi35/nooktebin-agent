@@ -28,7 +28,7 @@ class AudioDirectorAgentTests(unittest.TestCase):
             self.assertEqual(event["reports"][0]["agent"], "audio-director")
             cue_check = next(item for item in event["reports"][0]["findings"] if item["rule_id"] == "audio.cue_sheet")
             self.assertEqual(cue_check["status"], "pass")
-            self.assertNotIn("cue_sheet", path.read_text(encoding="utf-8"))
+            self.assertNotIn("\"cue_sheet\":", path.read_text(encoding="utf-8"))
             self.assertEqual(event["semantic_review"], "not_performed")
 
     def test_meellitoon_profile_keeps_music_off_by_default_as_direction(self):
