@@ -64,6 +64,14 @@ jobs:
           JSON
           python -m unittest discover -s tests -v
           python tools/run_pipeline.py brief.json agent-output.json
+      - name: Run visual specialists and record knowledge audit telemetry
+        run: |
+          mkdir -p artifacts
+          python tools/run_visual_pipeline.py agent-output.json visual-output.json visual-prompt.txt artifacts/knowledge-audit-events.jsonl
+          test -s artifacts/knowledge-audit-events.jsonl
+          test -s visual-output.json
+          test -s visual-prompt.txt
+
       - name: Prepare approved narration and motion props
         run: |
           python - <<'PY'
@@ -138,9 +146,19 @@ jobs:
             production-voice/narration.mp3
             narration.txt
             agent-output.json
+            visual-output.json
+            visual-prompt.txt
+            artifacts/knowledge-audit-events.jsonl
           if-no-files-found: error
           retention-days: 7
       - name: Human review gate
         run: |
           echo "Economic motion-graphics draft rendered. Publishing is not enabled." >> "$GITHUB_STEP_SUMMARY"
           echo "Graphics are illustrative, not live economic statistics." >> "$GITHUB_STEP_SUMMARY"
+
+  collect-knowledge-history:
+    needs: render-economic-motion
+    uses: ./.github/workflows/persistent-knowledge-history.yml
+    with:
+      source_run_id: ${{ github.run_id }}
+      source_artifact_name: noktebin-inflation-motion-draft
