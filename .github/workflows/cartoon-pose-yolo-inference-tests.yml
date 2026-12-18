@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install pyyaml\n      - run: python -m compileall -q tools tests
+      - run: python -m pip install pyyaml
+      - run: python -m compileall -q tools tests
       - run: python -m unittest discover -s tests -p "test_cartoon_pose_yolo_inference.py" -v
-      - run: python -m unittest discover -s tests -p "test_cartoon_pose_evaluation.py" -v\n      - run: python -m unittest discover -s tests -p "test_train_cartoon_pose_yolo.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_evaluation.py" -v
+      - run: python -m unittest discover -s tests -p "test_train_cartoon_pose_yolo.py" -v
