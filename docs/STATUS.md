@@ -30,9 +30,11 @@
 - [x] Add mocked tests for successful model refinement, invalid model output fallback, and no-key deterministic mode.
 - [x] Add an opt-in vision-based Visual QC specialist with conservative pass/revise/human_review decisions and structured findings.
 - [x] Add a CLI entry point and mocked tests for Visual QC, including no-provider pending status and invalid-report rejection.
-- [ ] Run Visual QC against a real generated storyboard image using a configured vision-capable model.
-- [ ] Validate the Hugging Face Space API schema with a real, authorized generation run.
-- [ ] Connect generated-image artifact handoff directly into the Visual QC stage and verify a full image-to-QC run.
+- [x] Connect generated-image artifact handoff directly into the Visual QC stage in the manual Hugging Face workflow.
+- [x] Add separate explicit workflow approvals for free image generation and optional vision-model review; vision calls default to disabled.
+- [x] Ensure generated output is encoded as actual WebP before QC and artifact upload.
+- [ ] Run the free Hugging Face generation once with explicit user approval to validate the live Space API and artifact handoff.
+- [ ] Run Visual QC against that real generated storyboard using an explicitly approved vision-capable model.
 
 ## Capability boundary
 VIE is a deterministic shared knowledge registry, not a trained model. The three visual specialists can now optionally request role-specific model refinements through the existing NOKTEBIN_LLM_API_KEY / NOKTEBIN_LLM_MODEL / NOKTEBIN_LLM_BASE_URL settings. Without a configured key, or if the provider fails or violates guardrails, deterministic drafts are retained. This is model-assisted specialist reasoning, not independent agents with persistent memory or self-directed tool use. The optional Hugging Face generation step has not been validated by a successful image-generation run. Human review remains mandatory; no publishing is automated.
