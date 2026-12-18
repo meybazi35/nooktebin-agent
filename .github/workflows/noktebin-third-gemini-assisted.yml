@@ -57,32 +57,33 @@ jobs:
               print("Gemini assistance skipped: API base URL, key, or model is not configured in Actions.")
               pathlib.Path("gemini-assisted.status").write_text("skipped_missing_configuration", encoding="utf-8")
               raise SystemExit(0)
-          prompt = """You are a senior Remotion/React motion-graphics engineer. The user supplied a working standalone Gemini HTML/CSS/JS motion-graphics reference. Use the design brief below as the source of visual direction and improve the current Remotion renderer.
-
-          HARD RULES:
-          - Return ONLY a minimal standard unified diff patch (git diff format) changing production-studio/src/NoktebinProduction.tsx. Never return the whole source file. No markdown fences or explanation.
-          - Make focused visual improvements only: strengthen motion within each of the four existing scenes, improve transitions, and make the brand/CTA more legible. Keep each scene composition distinct; do not repeat or replace the approved concept.
+          prompt = """You are a senior Remotion/React motion-graphics engineer. Improve the existing renderer using the design reference.
+          
+          OUTPUT CONTRACT:
+          Return the COMPLETE updated contents of production-studio/src/NoktebinProduction.tsx, and nothing else. Do not return a diff, JSON, explanation, or markdown fences. The first non-whitespace characters must be: import React
+          
+          NON-NEGOTIABLE:
           - Preserve the exported NoktebinProduction component and ProductionProps contract.
-          - Preserve the exact 12-second four-beat Persian script and scene timing: 0-3, 3-7, 7-10, 10-12 seconds.
+          - Preserve the exact approved Persian script, four scenes, and timing: 0-3, 3-7, 7-10, 10-12 seconds.
           - Preserve Farid narration and all three existing audio layers.
-          - Do not claim or display a verification result; no green verified tick for the claim.
-          - Use deterministic Remotion frame-based animation only; no setTimeout, requestAnimationFrame, DOM state, or browser-only animation loops.
-          - Use Vazirmatn font with sans-serif fallback and the reference palette.
-          - Ensure text stays within 1080x1920 safe areas and all four scenes have distinct, purposeful compositions.
-          - Keep the renderer type-safe and compatible with the current package versions.
-          - Do not add dependencies, network requests, or external image assets.
+          - Keep the existing four scene concepts distinct: viral phone feed; pause and magnifier; cards converging into Noktebin brand; follow end card.
+          - Improve purposeful frame-based motion, scene transitions, legibility, safe margins, and reduce empty space.
+          - Never imply a claim is verified; no green verified tick.
+          - Use deterministic Remotion frame-based animation only. No timers, requestAnimationFrame, DOM state, or browser loops.
+          - Use local font fallback and existing dependencies only. No network requests or external assets.
+          - Return valid complete TSX. Do not truncate. 
           
           DESIGN REFERENCE:
           """ + reference + """
-
-          CURRENT FILE:
+          
+          CURRENT SOURCE:
           """ + source
           payload = {
             "model": model,
-            "temperature": 0.2,
-            "max_tokens": 12000,
+            "temperature": 0.1,
+            "max_tokens": 14000,
             "messages": [
-              {"role":"system","content":"Output only a minimal valid git unified diff for the specified TSX file. Do not output the whole file, prose, or markdown fences. Do not change the approved script, timing, audio, or component contract."},
+              {"role":"system","content":"Return only the complete updated TSX source file. Start with import React. No diff, no prose, no markdown fences. Preserve the existing component contract, approved script, timing and audio."},
               {"role":"user","content":prompt}
             ]
           }
@@ -90,18 +91,38 @@ jobs:
           req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
               headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}, method="POST")
           try:
-              with urllib.request.urlopen(req, timeout=150) as response:
+              with urllib.request.urlopen(req, timeout=180) as response:
                   result = json.loads(response.read().decode("utf-8"))
-              content = result["choices"][0]["message"]["content"]
+              message = result["choices"][0]["message"]
+              content = message.get("content") or message.get("reasoning_content") or ""
               if isinstance(content, list):
-                  content = "\n".join(x.get("text","") for x in content if isinstance(x,dict))
+                  content = "\\n".join(x.get("text","") for x in content if isinstance(x,dict))
               content = content.strip()
-              content = re.sub(r"^\x60{3}(?:diff)?\s*", "", content)
-              content = re.sub(r"\s*\x60{3}$", "", content)
-              pathlib.Path("gemini-renderer.patch").write_text(content+"\n", encoding="utf-8")
-              if not content.startswith("diff --git ") or "NoktebinProduction.tsx" not in content:
-                  raise ValueError("Gemini response was not a usable unified diff.")
-              print("Gemini returned a renderer patch; validating before application.")
+              content = re.sub(r"^\\x60{3}(?:tsx|typescript)?\\s*", "", content, flags=re.I)
+              content = re.sub(r"\\s*\\x60{3}$", "", content)
+              # Some compatible gateways prepend brief role markers; locate the TSX source start.
+              start = content.find("import React")
+              if start > 0:
+                  content = content[start:]
+              if not content.startswith("import React") or "export const NoktebinProduction" not in content:
+                  preview = content[:240].replace("\\n", " ")
+                  raise ValueError("Gemini did not return complete TSX source; preview=" + preview)
+              if "staticFile(\"audio/farid-narration.mp3\")" not in content:
+                  raise ValueError("Gemini output omitted the Farid narration audio layer.")
+              if content.count("<Audio ") < 3:
+                  raise ValueError("Gemini output did not preserve all three audio layers.")
+              pathlib.Path("gemini-renderer-source.tsx").write_text(content + "\\n", encoding="utf-8")
+              import difflib
+              old = source.splitlines(keepends=True)
+              new = content.splitlines(keepends=True)
+              diff = list(difflib.unified_diff(old, new,
+                  fromfile="a/production-studio/src/NoktebinProduction.tsx",
+                  tofile="b/production-studio/src/NoktebinProduction.tsx"))
+              patch = "diff --git a/production-studio/src/NoktebinProduction.tsx b/production-studio/src/NoktebinProduction.tsx\\n"
+              patch += "--- a/production-studio/src/NoktebinProduction.tsx\\n+++ b/production-studio/src/NoktebinProduction.tsx\\n"
+              patch += "".join(diff[2:])
+              pathlib.Path("gemini-renderer.patch").write_text(patch, encoding="utf-8")
+              print("Gemini returned complete TSX; generated a local unified diff for validation.")
               pathlib.Path("gemini-assisted.status").write_text("patch_received", encoding="utf-8")
           except Exception as exc:
               print("Gemini assistance unavailable or response invalid:", type(exc).__name__, str(exc)[:400])
