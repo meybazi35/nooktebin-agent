@@ -33,4 +33,18 @@ class CartoonStickerTrackerTests(unittest.TestCase):
           {"red-1":{"color":"red","center":[100,100]}},2,50)
         self.assertNotEqual(ids[0],"red-1")
 
+    def test_velocity_prediction_handles_directional_motion(self):
+        previous={"red-1":{"color":"red","center":[100,100],
+          "velocity":[10,0],"last_frame":10,"area":1000}}
+        detections=[{"color":"red","center":[120,100],"area":1000}]
+        ids,_=_assign_ids(detections,previous,2,35,frame_index=12,max_gap_frames=3)
+        self.assertEqual(ids[0],"red-1")
+
+    def test_expired_track_is_not_reused_after_long_gap(self):
+        previous={"red-1":{"color":"red","center":[100,100],
+          "velocity":[0,0],"last_frame":1,"area":1000}}
+        detections=[{"color":"red","center":[101,100],"area":1000}]
+        ids,_=_assign_ids(detections,previous,2,50,frame_index=20,max_gap_frames=2)
+        self.assertNotEqual(ids[0],"red-1")
+
 if __name__=="__main__": unittest.main()
