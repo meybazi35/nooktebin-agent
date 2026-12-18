@@ -31,6 +31,18 @@ class KnowledgeDashboardTests(unittest.TestCase):
         self.assertEqual(result["source_counts"]["audit_reports"], 1)
         self.assertEqual(result["audit"]["passed"], 1)
 
+    def test_counts_audit_run_events_and_projects(self):
+        result = build_dashboard([{
+            "event_type": "knowledge_audit_run", "project": "Noktebin",
+            "run_id": "42", "reports": [
+                {"agent": "visual-art-director", "decision": "review",
+                 "findings": [{"rule_id": "style", "status": "pass"}]}
+            ]
+        }])
+        self.assertEqual(result["runs"]["total"], 1)
+        self.assertEqual(result["runs"]["projects"], {"Noktebin": 1})
+        self.assertEqual(result["runs"]["run_ids"], ["42"])
+
     def test_missing_data_is_not_fabricated(self):
         result = build_dashboard()
         self.assertIsNone(result["audit"]["deterministic_pass_rate_percent"])
