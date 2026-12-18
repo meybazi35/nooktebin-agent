@@ -79,6 +79,15 @@ class CartoonCombatPromptBuilderTests(unittest.TestCase):
         self.assertEqual(finale["finisher"]["character"], "fire")
         self.assertEqual(finale["characters"][0]["design_lock"], "gold shoulder emblem")
 
+    def test_preserves_team_screen_sides_and_shot_continuity(self):
+        plan = build_match(["fire"], ["ice"], duration_seconds=21)
+        shots = build_shot_prompts(plan)["shots"]
+        self.assertEqual(shots[0]["characters"][0]["screen_side"], "left")
+        self.assertEqual(shots[0]["characters"][1]["screen_side"], "right")
+        self.assertIsNone(shots[0]["previous_shot_index"])
+        self.assertEqual(shots[1]["previous_shot_index"], shots[0]["index"])
+        self.assertIn("Match the previous shot", shots[1]["continuity_instruction"])
+
     def test_rejects_non_plan_input(self):
         with self.assertRaises(ValueError):
             build_shot_prompts({"rendering_status": "rendered"})
