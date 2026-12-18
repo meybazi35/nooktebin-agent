@@ -1,23 +1,26 @@
-"""Visual art-direction agent. Uses the project identity profile; no external calls."""
+"""Visual art-direction agent backed by the shared Visual Intelligence Engine."""
 from copy import deepcopy
+from visual_intelligence import get_style_profile, get_style_knowledge
 
 def run(data):
     brief = data["brief"]
     project = brief.get("project", "Noktebin")
-    profile = data.get("style_profile") or {
-        "project": "Noktebin",
-        "identity": "آگاهی، تفکر نقادانه و راستی‌آزمایی",
-        "palette": ["deep navy", "electric blue", "cyan", "white"],
-        "visual_language": "premium cinematic motion graphics, polished 2.5D, glassmorphism, refined editorial hierarchy",
-        "symbol": "modern eye symbol",
-        "typography": "Persian RTL, high legibility, exact spelling, generous spacing",
-        "continuity": ["same eye symbol in all brand appearances", "consistent palette", "no duplicate logo"]
-    }
+    profile = get_style_profile(project, data.get("style_profile"))
+    knowledge = get_style_knowledge()
     return {
         "agent": "visual-art-director",
         "status": "draft",
         "requires_human_review": True,
-        "payload": {"project": project, "style_profile": deepcopy(profile),
-                    "design_constraints": ["No overlapping text/logo", "No watermark",
-                                           "Keep all four panels distinct", "Preserve Persian text exactly"]}
+        "payload": {
+            "project": project,
+            "style_profile": deepcopy(profile),
+            "vie": {"schema_version": knowledge["schema_version"],
+                    "matched_profile": profile.get("project", "Custom"),
+                    "available_profiles": knowledge["available_profiles"],
+                    "style_categories": knowledge["style_categories"]},
+            "design_constraints": ["No overlapping text/logo", "No watermark",
+                                   "Keep all storyboard panels distinct",
+                                   "Preserve supplied text exactly",
+                                   "Respect project-specific character and brand continuity"]
+        }
     }
