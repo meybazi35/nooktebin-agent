@@ -31,3 +31,18 @@ def run(data):
     result["payload"]["knowledge_pack"] = pack
     return attach_knowledge_receipt("audio-director", result, pack,
         applied_rules=["voice intelligibility", "Persian pronunciation review", "motivated SFX", "mix priority", "audio QC"])
+
+
+def run_with_telemetry(data, event_log_path, run_id=None):
+    """Run the audio director and append its compact deterministic audit event."""
+    from knowledge_event_store import record_agent_output
+    result = run(data)
+    project = (data or {}).get("project", "generic")
+    event = record_agent_output(event_log_path, result, project=project, run_id=run_id)
+    result["telemetry"] = {
+        "event_type": event["event_type"],
+        "run_id": event["run_id"],
+        "event_written": True,
+        "semantic_review": "not_performed",
+    }
+    return result
