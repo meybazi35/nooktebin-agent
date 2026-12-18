@@ -84,11 +84,26 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
             shot_cast = [item for item in cast if item["archetype"] in active_keys]
         else:
             shot_cast = cast
+        finisher = beat.get("finisher")
+        finisher_options = beat.get("finisher_options", [])
+        direction = beat.get("direction", beat.get("notes", ""))
+        if finisher:
+            direction += (
+                f" Explicit harmless finale for {finisher['character']}: "
+                f"{finisher['effect']}; finish with every participant visible and unharmed."
+            )
+        elif finisher_options:
+            direction += (
+                " This beat may show only a harmless visual reveal option; do not imply "
+                "a winner or select an option unless the plan explicitly names one. "
+                f"Available options: {finisher_options}."
+            )
         prompt = (
             f"{style} Create one coherent animated shot for beat '{beat['beat']}'. "
             f"Camera: {beat.get('camera', 'wide')}. Cast: {shot_cast}. "
             f"Animation direction: readable anticipation, clear silhouette, "
             f"controlled stylized motion, expressive reaction and reversible recovery. "
+            f"Planner direction: {direction}. "
             f"{identity_lock} Keep the action fictional, non-graphic and playful."
         )
         shots.append({
@@ -98,6 +113,9 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
             "beat": beat["beat"],
             "camera": beat.get("camera", "wide"),
             "characters": shot_cast,
+            "planner_direction": direction,
+            "finisher": deepcopy(finisher) if finisher else None,
+            "finisher_options": deepcopy(finisher_options),
             "prompt": prompt,
             "negative_prompt": list(SAFE_NEGATIVE),
         })
