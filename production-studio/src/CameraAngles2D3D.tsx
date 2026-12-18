@@ -3,7 +3,7 @@ import {AbsoluteFill, interpolate, useCurrentFrame} from "remotion";
 
 const shots=[
  {name:"نمای باز | Eye level",desc:"معرفی فضا و جایگاه شخصیت",angle:"wide",yaw:0,pitch:0,zoom:1,pan:0},
- {name:"نمای نزدیک | Dolly in",desc:"تأکید بر واکنش شخصیت دوبعدی",angle:"close",yaw:0,pitch:0,zoom:1.28,pan:0},
+ {name:"نمای نزدیک | Dolly in",desc:"حرکت فیزیکی دوربین به سمت شخصیت؛ نه زوم",angle:"close",yaw:0,pitch:0,zoom:1,dolly:150,pan:0},
  {name:"زاویه بالا | High angle",desc:"نمایش مسیر و رابطه شخصیت با محیط",angle:"high",yaw:0,pitch:28,zoom:1.05,pan:0},
  {name:"زاویه پایین | Low angle",desc:"تغییر حس مقیاس با حفظ طراحی تخت",angle:"low",yaw:0,pitch:-22,zoom:1.12,pan:0},
  {name:"تعقیب جانبی | Tracking",desc:"حرکت دوربین همراه شخصیت؛ پارالاکس لایه‌ها",angle:"track",yaw:-12,pitch:0,zoom:1.1,pan:-90},
@@ -39,12 +39,12 @@ export const CameraAngles2D3D:React.FC=()=>{
  const shot=shots[shotIndex];
  const yaw=interpolate(local,[0,90],[shot.yaw-3,shot.yaw+3],clamp);
  const scale=interpolate(local,[0,90],[shot.zoom*.98,shot.zoom],clamp);
- const track=shot.angle==="track"?interpolate(local,[0,90],[0,120],clamp):0;
+ const track=shot.angle==="track"?interpolate(local,[0,90],[0,120],clamp):0;\n const dolly=interpolate(local,[0,90],[0,shot.dolly||0],clamp);
  return <AbsoluteFill style={{background:"linear-gradient(160deg,#102b42,#23546b 58%,#102334)",fontFamily:"Noto Naskh Arabic,serif",overflow:"hidden"}}>
   <div style={{position:"absolute",inset:0,background:"radial-gradient(ellipse at 50% 40%,rgba(107,209,196,.25),transparent 60%)"}}/>
   <div style={{position:"absolute",top:48,left:0,right:0,textAlign:"center",fontSize:30,color:"#d5f3ed",fontWeight:800}}>نکته‌بین | آزمایش دانشنامهٔ دوربین</div>
   <div style={{position:"absolute",inset:"210px 0 360px",perspective:1050,perspectiveOrigin:"50% 52%"}}>
-   <div style={{position:"absolute",inset:0,transformStyle:"preserve-3d",transform:`translateX(${shot.pan}px) scale(${scale}) rotateX(${shot.pitch}deg) rotateY(${yaw}deg)`}}>
+   <div style={{position:"absolute",inset:0,transformStyle:"preserve-3d",transform:`translateX(${shot.pan}px) translateZ(${dolly}px) scale(${scale}) rotateX(${shot.pitch}deg) rotateY(${yaw}deg)`}}>
     <div style={{position:"absolute",left:"-12%",top:"52%",width:"124%",height:520,transform:"translateZ(-240px) rotateX(68deg)",background:"repeating-linear-gradient(90deg,#294b59 0 3px,#315866 3px 110px)",borderTop:"5px solid rgba(238,211,154,.5)"}}/>
     <Building left="4%" top="10%" width={230} height={390} z={-260} color="#31536b"/>
     <Building left="70%" top="5%" width={250} height={420} z={-310} color="#3d6272"/>
