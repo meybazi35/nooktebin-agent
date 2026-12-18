@@ -1,9 +1,82 @@
 """Visual production sub-pipeline connected to the six-agent editorial core."""
 import json
 from pathlib import Path
+
 from visual_agents.art_direction import run as run_art_direction
 from visual_agents.storyboard import run as run_storyboard
 from visual_agents.prompt_builder import run as run_prompt_builder
+from visual_agents.model_adapter import enhance as enhance_visual_draft, is_enabled
+
+
+def _apply_model(agent, topic, inputs, output):
+    """Apply a constrained model refinement; keep the deterministic draft on any failure."""
+    baseline = output["payload"]
+    result = dict(output)
+    result["warnings"] = list(output.get("warnings", []))
+    if not is_enabled():
+        result["execution"] = {"mode": "deterministic_fallback", "model_used": False}
+        return result
+    try:
+        candidate = enhance_visual_draft(agent, topic, inputs, baseline)
+        if not isinstance(candidate, dict):
+            raise ValueError("Model returned no payload")
+        if agent == "visual-art-director":
+            # The shared VIE profile is canonical and cannot be model-overwritten.
+            if candidate.get("style_profile") != baseline["style_profile"]:
+                raise ValueError("Model attempted to alter the canonical style profile")
+            if candidate.get("vie") != baseline["vie"]:
+                raise ValueError("Model attempted to alter VIE metadata")
+            if candidate.get("design_constraints") != baseline["design_constraints"]:
+                raise ValueError("Model attempted to alter mandatory design constraints")
+            merged = dict(baseline)
+            for key in ("creative_direction", "composition", "lighting", "typography_notes"):
+                if key in candidate:
+                    merged[key] = candidate[key]
+        elif agent == "visual-storyboard":
+            original = baseline["panels"]
+            revised = candidate.get("panels")
+            if not isinstance(revised, list) or len(revised) != len(original):
+                raise ValueError("Model changed the four-panel storyboard structure")
+            merged_panels = []
+            for old, new in zip(original, revised):
+                if not isinstance(new, dict):
+                    raise ValueError("Invalid storyboard panel")
+                for locked in ("panel", "time", "visual", "on_screen_text"):
+                    if new.get(locked) != old.get(locked):
+                        raise ValueError("Model changed locked storyboard content: " + locked)
+                panel = dict(old)
+                if "visual_notes" in new:
+                    panel["visual_notes"] = new["visual_notes"]
+                if "transition_notes" in new:
+                    panel["transition_notes"] = new["transition_notes"]
+                merged_panels.append(panel)
+            merged = dict(baseline)
+            merged["panels"] = merged_panels
+            for key in ("overall_visual_notes", "transition_strategy"):
+                if key in candidate:
+                    merged[key] = candidate[key]
+        elif agent == "visual-prompt-builder":
+            prompt = candidate.get("prompt")
+            if not isinstance(prompt, str) or not prompt.strip():
+                raise ValueError("Model prompt is empty")
+            # Locked brand and storyboard strings must remain present verbatim.
+            required = [baseline["prompt"]]
+            # Require all original prompt content to survive; model may only append clarity.
+            if not all(token in prompt for token in required):
+                raise ValueError("Model removed or altered locked prompt content")
+            merged = dict(baseline)
+            merged["prompt"] = prompt
+        else:
+            raise ValueError("Unknown visual agent")
+        result["payload"] = merged
+        result["execution"] = {"mode": "model_assisted", "model_used": True}
+    except Exception as exc:
+        # Never leak provider response bodies or credentials into artifacts.
+        result["execution"] = {"mode": "deterministic_fallback", "model_used": False}
+        result["warnings"].append("مدل بصری استفاده نشد؛ خروجی پایه حفظ شد: " + str(exc))
+    result["requires_human_review"] = True
+    return result
+
 
 def run_visual_pipeline(editorial_result, style_profile=None):
     if not isinstance(editorial_result, dict):
@@ -12,23 +85,35 @@ def run_visual_pipeline(editorial_result, style_profile=None):
     script = outputs.get("yt-script")
     if not script:
         raise ValueError("The central editorial pipeline did not return yt-script.")
-    brief = {"project": editorial_result.get("project", "Noktebin"),
-             "topic": editorial_result.get("topic", "")}
+    topic = editorial_result.get("topic", "")
+    brief = {"project": editorial_result.get("project", "Noktebin"), "topic": topic}
     art = run_art_direction({"brief": brief, "style_profile": style_profile})
+    art = _apply_model("visual-art-director", topic, {"brief": brief}, art)
     board = run_storyboard({"script": script, "upstream": {"visual-art-director": art}})
+    board = _apply_model("visual-storyboard", topic,
+                         {"script": script, "art_direction": art["payload"]}, board)
     prompt = run_prompt_builder({"art_direction": art, "storyboard": board})
+    prompt = _apply_model("visual-prompt-builder", topic,
+                          {"art_direction": art["payload"], "storyboard": board["payload"]}, prompt)
+    visual_agents = [art, board, prompt]
+    modes = {x["agent"]: x["execution"]["mode"] for x in visual_agents}
+    model_count = sum(1 for x in visual_agents if x["execution"]["model_used"])
     result = {
         "project": brief["project"],
         "pipeline_status": "visual_prompt_ready_for_generation",
         "upstream_editorial_agents": [x.get("agent") for x in editorial_result.get("outputs", [])],
-        "visual_agent_order": [art["agent"], board["agent"], prompt["agent"]],
-        "handoff_mode": "sequential_full_output",
-        "outputs": [art, board, prompt],
+        "visual_agent_order": [x["agent"] for x in visual_agents],
+        "handoff_mode": "sequential_full_output_with_constrained_model_refinement",
+        "visual_execution": {"configured": is_enabled(), "model_assisted_agents": model_count,
+                             "agent_modes": modes,
+                             "note": "Model output is constrained and structurally validated; fallback preserves deterministic drafts."},
+        "outputs": visual_agents,
         "generation": {"provider": "Hugging Face ZeroGPU", "submitted": False,
                        "reason": "Prompt is prepared; image generation requires HF_TOKEN and an explicit workflow run."},
         "requires_human_review": True
     }
     return result
+
 
 def write_visual_artifacts(editorial_path, visual_path, prompt_path):
     editorial = json.loads(Path(editorial_path).read_text(encoding="utf-8"))
