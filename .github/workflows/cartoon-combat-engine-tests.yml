@@ -22,7 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Run cartoon combat planner and prompt builder tests
+      - name: Run scene, match and shot prompt integration tests
         run: |
           python -m unittest discover -s tests -p "test_cartoon_combat_engine.py" -v
           python -m unittest discover -s tests -p "test_cartoon_combat_prompt_builder.py" -v
