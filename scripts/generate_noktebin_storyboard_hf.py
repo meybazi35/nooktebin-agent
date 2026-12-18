@@ -40,6 +40,9 @@ STRICT DESIGN REQUIREMENTS:
 - Keep all four frames fully visible with clean grid separation.
 - No watermarks."""
 
+prompt_file = os.environ.get("PROMPT_FILE", "noktebin-visual-prompt.txt")
+prompt = pathlib.Path(prompt_file).read_text(encoding="utf-8").strip() if pathlib.Path(prompt_file).exists() else default_prompt
+
 def main():
     token = os.environ.get("HF_TOKEN", "").strip()
     if not token:
