@@ -82,7 +82,8 @@ jobs:
           payload = {
             "model": model,
             "temperature": 0.1,
-            "max_tokens": 24000,
+            "max_tokens": 9000,
+            "stream": True,
             "messages": [
               {"role":"system","content":"Return only the complete updated TSX source file. Start with import React. No diff, no prose, no markdown fences. Preserve the existing component contract, approved script, timing and audio."},
               {"role":"user","content":prompt}
@@ -92,15 +93,48 @@ jobs:
           req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
               headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}, method="POST")
           try:
-              with urllib.request.urlopen(req, timeout=180) as response:
-                  result = json.loads(response.read().decode("utf-8"))
-              choice = result["choices"][0]
-              message = choice["message"]
-              finish_reason = choice.get("finish_reason", "unknown")
-              content = message.get("content") or message.get("reasoning_content") or ""
-              if isinstance(content, list):
-                  content = "\\n".join(x.get("text","") for x in content if isinstance(x,dict))
-              content = content.strip()
+              # Stream the response so Cloudflare does not time out while the model is generating.
+              content_parts = []
+              finish_reason = None
+              usage = {}
+              with urllib.request.urlopen(req, timeout=240) as response:
+                  content_type = response.headers.get("Content-Type", "")
+                  if "text/event-stream" in content_type:
+                      for raw_line in response:
+                          line = raw_line.decode("utf-8", errors="replace").strip()
+                          if not line.startswith("data:"):
+                              continue
+                          event_data = line[5:].strip()
+                          if event_data == "[DONE]":
+                              break
+                          if not event_data:
+                              continue
+                          event = json.loads(event_data)
+                          choices = event.get("choices") or []
+                          if choices:
+                              choice = choices[0]
+                              delta = choice.get("delta") or {}
+                              piece = delta.get("content") or delta.get("reasoning_content") or ""
+                              if isinstance(piece, list):
+                                  piece = "\\n".join(x.get("text", "") for x in piece if isinstance(x, dict))
+                              if piece:
+                                  content_parts.append(piece)
+                              if choice.get("finish_reason"):
+                                  finish_reason = choice["finish_reason"]
+                          if event.get("usage"):
+                              usage = event["usage"]
+                      content = "".join(content_parts).strip()
+                  else:
+                      # Compatible gateways that ignore stream=true may still return one JSON response.
+                      result = json.loads(response.read().decode("utf-8"))
+                      choice = result["choices"][0]
+                      message = choice.get("message", {})
+                      finish_reason = choice.get("finish_reason", "unknown")
+                      content = message.get("content") or message.get("reasoning_content") or ""
+                      if isinstance(content, list):
+                          content = "\\n".join(x.get("text","") for x in content if isinstance(x,dict))
+                      content = content.strip()
+                      usage = result.get("usage", {})
               content = re.sub(r"^\x60{3}(?:tsx|typescript)?\s*", "", content, flags=re.I)
               content = re.sub(r"\s*\x60{3}$", "", content)
               # Some compatible gateways prepend brief role markers; locate the TSX source start.
@@ -118,7 +152,7 @@ jobs:
                   "has_props_contract": has_props,
                   "has_three_audio_layers": has_audio,
                   "component_closed": is_closed,
-                  "usage": result.get("usage", {})
+                  "usage": usage
               }, ensure_ascii=False))
               if finish_reason != "stop":
                   raise ValueError("Gemini response was not complete; finish_reason=" + str(finish_reason))
