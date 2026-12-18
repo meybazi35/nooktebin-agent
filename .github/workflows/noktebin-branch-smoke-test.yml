@@ -44,8 +44,16 @@ jobs:
           cache: npm
           cache-dependency-path: production-studio/package.json
 
-      - name: Run unit tests and compile checks
+      - name: Verify storyboard renderer and run unit tests
         run: |
+          grep -q "const PhoneFeed" production-studio/src/NoktebinProduction.tsx
+          grep -q "const PauseAndInspect" production-studio/src/NoktebinProduction.tsx
+          grep -q "const BrandReveal" production-studio/src/NoktebinProduction.tsx
+          grep -q "const FollowEnd" production-studio/src/NoktebinProduction.tsx
+          if grep -q "FloatingShape" production-studio/src/NoktebinProduction.tsx; then
+            echo "Generic floating-shape renderer is not allowed in this test."
+            exit 1
+          fi
           python -m compileall -q tools production-voice tests
           python -m unittest discover -s tests -v
 
@@ -133,11 +141,19 @@ jobs:
           p = json.load(open("out/ffprobe.json", encoding="utf-8"))
           duration = float(p["format"]["duration"])
           video = next(s for s in p["streams"] if s["codec_type"] == "video")
+          audio = next(s for s in p["streams"] if s["codec_type"] == "audio")
           assert abs(duration - 12.0) <= 1/30, f"Expected 12 seconds, got {duration}"
           assert (video["width"], video["height"]) == (1080, 1920), video
           assert video["r_frame_rate"] == "30/1", video
-          print(f"PASS: duration={duration:.3f}s, 1080x1920, 30fps")
+          assert audio["codec_type"] == "audio", audio
+          print(f"PASS: duration={duration:.3f}s, 1080x1920, 30fps, audio present")
           PY
+
+      - name: Create visual QC contact sheet
+        working-directory: production-studio
+        run: |
+          ffmpeg -y -i out/noktebin-approved-12s.mp4 -vf "fps=1/2,scale=270:480,tile=2x3" -frames:v 1 out/contact-sheet.png
+          test -s out/contact-sheet.png
 
       - name: Upload test video and production evidence
         uses: actions/upload-artifact@v4
@@ -145,6 +161,7 @@ jobs:
           name: noktebin-approved-12s-render
           path: |
             production-studio/out/noktebin-approved-12s.mp4
+            production-studio/out/contact-sheet.png
             production-studio/production-props.json
             production-voice/narration.mp3
             output.json
