@@ -9,7 +9,7 @@ SPACE_ID = "black-forest-labs/FLUX.1-schnell"
 OUT_DIR = pathlib.Path("noktebin-storyboard-image")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-prompt = """Create a premium, professional 2×2 visual storyboard for the Persian digital media brand «نکته‌بین» (Noktebin).
+default_prompt = """Create a premium, professional 2×2 visual storyboard for the Persian digital media brand «نکته‌بین» (Noktebin).
 
 FORMAT: One square 1:1 composition containing four distinct cinematic frames arranged in a perfectly aligned 2×2 grid. Each frame represents one scene from a 12-second promotional motion-graphics advertisement.
 
