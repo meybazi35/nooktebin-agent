@@ -8,7 +8,10 @@ const Ninja:React.FC<NinjaProps>=({color,accent,kind,x,y,scale=1,delay=0,pose=0}
  const t=Math.max(0,f-delay);
  const bob=Math.sin((f-delay)*0.12)*10;
  const jump=pose===1?Math.abs(Math.sin(t*0.16))*95:0;
- const lean=pose===2?Math.sin(t*0.14)*18:pose===1?Math.sin(t*0.22)*12:0;\n const swing=Math.sin(t*(pose===0?0.08:0.28))* (pose===0?8:42);\n const kick=Math.sin(t*0.28)*(pose===1?32:pose===2?18:5);\n const weaponAngle=(kind==="fire"?-38:kind==="storm"?24:-52)+Math.sin(t*0.3)*(pose===0?4:38);
+ const lean=pose===2?Math.sin(t*0.14)*18:pose===1?Math.sin(t*0.22)*12:0;
+ const swing=Math.sin(t*(pose===0?0.08:0.28))* (pose===0?8:42);
+ const kick=Math.sin(t*0.28)*(pose===1?32:pose===2?18:5);
+ const weaponAngle=(kind==="fire"?-38:kind==="storm"?24:-52)+Math.sin(t*0.3)*(pose===0?4:38);
  return <div style={{position:"absolute",left:x,top:y-bob-jump,transform:`translate(-50%,-50%) scale(${scale}) rotate(${lean}deg)`,width:150,height:220,filter:"drop-shadow(0 18px 12px #0009)"}}>
   <div style={{position:"absolute",left:32,top:4,width:86,height:76,borderRadius:"48% 48% 42% 42%",background:color,border:"5px solid #101827"}}/>
   <div style={{position:"absolute",left:20,top:31,width:110,height:25,background:accent,transform:"rotate(-5deg)",border:"3px solid #101827",borderRadius:8}}/>
