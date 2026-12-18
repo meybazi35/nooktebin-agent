@@ -101,8 +101,8 @@ jobs:
               if isinstance(content, list):
                   content = "\\n".join(x.get("text","") for x in content if isinstance(x,dict))
               content = content.strip()
-              content = re.sub(r"^\\x60{3}(?:tsx|typescript)?\\s*", "", content, flags=re.I)
-              content = re.sub(r"\\s*\\x60{3}$", "", content)
+              content = re.sub(r"^\x60{3}(?:tsx|typescript)?\\s*", "", content, flags=re.I)
+              content = re.sub(r"\s*\x60{3}$", "", content)
               # Some compatible gateways prepend brief role markers; locate the TSX source start.
               start = content.find("import React")
               if start > 0:
