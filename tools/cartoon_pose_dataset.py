@@ -76,41 +76,52 @@ def validate_dataset(payload):
             "summary": {"frames": len(frames), "source_videos": len(groups),
                         "character_instances": characters, "landmark_counts": dict(sorted(joint_counts.items()))}}
 
-def split_by_source_video(payload, validation=0.15, test=0.15, seed=17):
-    """Split whole source videos; never split adjacent frames from one video across sets."""
+def split_by_source_video(payload, validation=0.15, test=0.15, seed=17, held_out_test_videos=None):
+    """Split whole videos; optionally pin specified source videos to the test set."""
     if not 0 < validation < 1 or not 0 < test < 1 or validation + test >= 1:
         raise ValueError("validation and test fractions must be positive and sum to less than 1")
-    report = validate_dataset(payload)
-    if not report["valid"]: raise ValueError("invalid dataset: " + "; ".join(report["errors"][:5]))
-    groups = sorted({f["source_video"] for f in payload["frames"]})
-    if len(groups) < 3: raise ValueError("at least 3 distinct source_video groups are required")
-    rng = random.Random(seed); rng.shuffle(groups)
-    n = len(groups)
-    n_test = max(1, round(n * test))
-    n_val = max(1, round(n * validation))
-    while n_test + n_val >= n:
-        if n_val > 1: n_val -= 1
-        else: n_test -= 1
-    test_groups = set(groups[:n_test])
-    val_groups = set(groups[n_test:n_test+n_val])
-    assignment = {g: ("test" if g in test_groups else "validation" if g in val_groups else "train") for g in groups}
-    result = {"schema_version": "1.0", "seed": seed, "source_video_split": assignment,
-              "splits": {"train": [], "validation": [], "test": []}}
-    for frame in payload["frames"]:
-        result["splits"][assignment[frame["source_video"]]].append(frame)
+    report=validate_dataset(payload)
+    if not report["valid"]:raise ValueError("invalid dataset: "+"; ".join(report["errors"][:5]))
+    groups=sorted({f["source_video"] for f in payload["frames"]})
+    if len(groups)<3:raise ValueError("at least 3 distinct source_video groups are required")
+    rng=random.Random(seed)
+    if held_out_test_videos:
+        requested={str(v) for v in held_out_test_videos}
+        unknown=requested-set(groups)
+        if unknown:raise ValueError("held-out test videos not present in annotations: "+", ".join(sorted(unknown)))
+        remaining=[g for g in groups if g not in requested]
+        if len(remaining)<2:raise ValueError("explicit held-out test selection must leave at least two videos for train and validation")
+        rng.shuffle(remaining)
+        n_val=max(1,round(len(groups)*validation))
+        n_val=min(n_val,len(remaining)-1)
+        test_groups=requested
+        val_groups=set(remaining[:n_val])
+        train_groups=set(remaining[n_val:])
+    else:
+        rng.shuffle(groups);n=len(groups)
+        n_test=max(1,round(n*test));n_val=max(1,round(n*validation))
+        while n_test+n_val>=n:
+            if n_val>1:n_val-=1
+            else:n_test-=1
+        test_groups=set(groups[:n_test]);val_groups=set(groups[n_test:n_test+n_val])
+        train_groups=set(groups)-test_groups-val_groups
+    assignment={g:("test" if g in test_groups else "validation" if g in val_groups else "train") for g in groups}
+    result={"schema_version":"1.0","seed":seed,"source_video_split":assignment,
+            "held_out_test_videos":sorted(test_groups),"splits":{"train":[],"validation":[],"test":[]}}
+    for frame in payload["frames"]:result["splits"][assignment[frame["source_video"]]].append(frame)
     return result
 
 def main():
     parser = argparse.ArgumentParser(description="Validate and split cartoon pose annotations")
     parser.add_argument("--input", required=True); parser.add_argument("--report", default="dataset-audit.json")
     parser.add_argument("--split-output"); parser.add_argument("--validation", type=float, default=.15)
-    parser.add_argument("--test", type=float, default=.15); parser.add_argument("--seed", type=int, default=17)
+    parser.add_argument("--test", type=float, default=.15); parser.add_argument("--seed", type=int, default=17)\n    parser.add_argument("--held-out-test-video", action="append", default=[])
     args = parser.parse_args()
     payload = json.loads(Path(args.input).read_text(encoding="utf-8"))
     report = validate_dataset(payload)
     Path(args.report).write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     if args.split_output and report["valid"]:
-        split = split_by_source_video(payload, args.validation, args.test, args.seed)
+        split = split_by_source_video(payload, args.validation, args.test, args.seed, args.held_out_test_video or None)
         Path(args.split_output).write_text(json.dumps(split, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False))
     if not report["valid"]: raise SystemExit(2)
