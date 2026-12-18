@@ -43,6 +43,14 @@ on:
     branches: [feature/agent-quality-evaluation, feature/pose-motion-qc, feature/mediapipe-pose-video-runner, feature/animation-intelligence-overlay]
     paths:
       - "tools/agent_quality_evaluator.py"
+      - "tools/pose_motion_qc.py"
+      - "tests/test_pose_motion_qc.py"
+      - "tools/run_pose_video_qc.py"
+      - "tools/animation_intelligence.py"
+      - "tests/test_pose_video_runner.py"
+      - "tests/test_animation_intelligence.py"
+      - "docs/animation-intelligence-review-signals.md"
+      - "docs/mediapipe-pose-video-runner.md"
       - "tools/run_pose_video_qc.py"
       - "tools/animation_intelligence.py"
       - "tests/test_pose_video_runner.py"
