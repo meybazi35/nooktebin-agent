@@ -44,7 +44,7 @@ function paint(){
  Object.entries(a.landmarks).forEach(([name,p])=>{ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(4,canvas.width/180),0,Math.PI*2);ctx.fill();ctx.fillText(name,p.x*canvas.width+6,p.y*canvas.height-6)});
 }
 function updateSummary(){$("summary").textContent=JSON.stringify(frames.length?{frame_index:frames[index].frameIndex,annotation:current()}:[],null,2)}
-$("files").onchange=async e=>{frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((f,i)=>({file:f,url:URL.createObjectURL(f),frameIndex:i}));index=0;draw();$("status").textContent=frames.length+" frames loaded."};
+$("files").onchange=async e=>{frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((f,i)=>({file:f,url:URL.createObjectURL(f),frameIndex:(f.name.match(/frame-(\\d+)/i)?Number(f.name.match(/frame-(\\d+)/i)[1]):i)}));index=0;draw();$("status").textContent=frames.length+" frames loaded."};
 $("prev").onclick=()=>{if(index>0){index--;draw()}};$("next").onclick=()=>{if(index<frames.length-1){index++;draw()}};
 canvas.addEventListener("pointerdown",e=>{if(!frames.length)return;canvas.setPointerCapture(e.pointerId);let p=point(e);if($("tool").value==="bbox")drag=p;else{undoStack.push(JSON.stringify(current()));current().landmarks[$("joint").value]=p;paint();updateSummary()}});
 canvas.addEventListener("pointerup",e=>{if(!drag)return;let p=point(e),x=Math.min(p.x,drag.x),y=Math.min(p.y,drag.y);current().bbox=[x,y,Math.abs(p.x-drag.x),Math.abs(p.y-drag.y)];drag=null;paint();updateSummary()});
@@ -54,8 +54,15 @@ $("cid").onchange=()=>{paint();updateSummary()};
 $("export").onclick=()=>{
  if(!frames.length)return;
  const source=$("source").value.trim()||"unspecified-source-video";
- const rows=frames.map((f,i)=>{const a=annotations[i+":"+$("cid").value.trim()];if(!a)return null;return {source_video:source,frame_index:f.frameIndex,image:f.file.name,characters:[{character_id:$("cid").value.trim()||"character-1",bbox:a.bbox,landmarks:Object.fromEntries(Object.entries(a.landmarks).map(([k,p])=>[k,{x:p.x,y:p.y,visibility:1}]))}]}}).filter(Boolean);
+ const grouped=new Map();
+ Object.entries(annotations).forEach(([k,a])=>{
+  if(!a || (!a.bbox && !Object.keys(a.landmarks).length))return;
+  const [idx,cid]=k.split(":");const i=Number(idx);if(!frames[i])return;
+  if(!grouped.has(i))grouped.set(i,{source_video:source,frame_index:frames[i].frameIndex,image:frames[i].file.name,characters:[]});
+  grouped.get(i).characters.push({character_id:cid,bbox:a.bbox,landmarks:Object.fromEntries(Object.entries(a.landmarks).map(([name,p])=>[name,{x:p.x,y:p.y,visibility:1}]))});
+ });
+ const rows=Array.from(grouped.values()).sort((a,b)=>a.frame_index-b.frame_index);
  const blob=new Blob([JSON.stringify({frames:rows},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="cartoon-pose-annotations.json";a.click();URL.revokeObjectURL(url);
- $("status").textContent="Exported "+rows.length+" annotated frames. Validate with tools/cartoon_pose_dataset.py.";
+ $("status").textContent="Exported "+rows.length+" annotated frames with "+rows.reduce((n,f)=>n+f.characters.length,0)+" character annotations. Validate with tools/cartoon_pose_dataset.py.";
 };
 </script></html>
