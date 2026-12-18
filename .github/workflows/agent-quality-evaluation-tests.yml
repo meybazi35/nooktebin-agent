@@ -1,0 +1,33 @@
+name: Agent Quality Evaluation Tests
+
+on:
+  pull_request:
+    branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation]
+    paths:
+      - "tools/agent_quality_evaluator.py"
+      - "tools/run_agent_quality_evaluation.py"
+      - "tests/test_agent_quality_evaluator.py"
+      - ".github/workflows/agent-quality-evaluation-tests.yml"
+  push:
+    branches: [feature/agent-quality-evaluation]
+    paths:
+      - "tools/agent_quality_evaluator.py"
+      - "tools/run_agent_quality_evaluation.py"
+      - "tests/test_agent_quality_evaluator.py"
+      - ".github/workflows/agent-quality-evaluation-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  quality-evaluation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test quality evaluator
+        run: python -m unittest discover -s tests -p "test_agent_quality_evaluator.py" -v
