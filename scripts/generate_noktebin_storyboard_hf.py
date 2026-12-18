@@ -1,6 +1,5 @@
 import os
 import pathlib
-import shutil
 import sys
 from gradio_client import Client
 from PIL import Image
@@ -72,9 +71,10 @@ def main():
     if not source_path.exists():
         raise SystemExit("The Space response did not contain a downloadable local image path.")
     target = OUT_DIR / "storyboard.webp"
-    shutil.copy2(source_path, target)
-    with Image.open(target) as im:
+    with Image.open(source_path) as im:
         width, height = im.size
+        im.convert("RGB").save(target, format="WEBP", quality=95, method=6)
+    with Image.open(target) as im:
         im.verify()
     if width != height:
         raise SystemExit(f"Expected square image, received {width}x{height}.")
