@@ -8,7 +8,7 @@ class T(unittest.TestCase):
   for split in ("train","validation","test"):
    (root/"images"/split).mkdir(parents=True);(root/"images"/split/"one.jpg").write_bytes(b"image")
    (root/"labels"/split).mkdir(parents=True);(root/"labels"/split/"one.txt").write_text("0 0.5 0.5 0.2 0.2 "+" ".join(["0 0 0"]*15))
-  data=root/"dataset.yaml";data.write_text("path: "+str(root)+"\ntrain: images/train\nval: images/validation\ntest: images/test\nkpt_shape: [15, 3]\nflip_idx: "+str(FLIP_IDX)+"\nnames: {0: cartoon_character}\n")
+  data=root/"dataset.yaml";data.write_text("path: "+str(root)+"\ntrain: images/train\nval: images/validation\ntest: images/test\nkpt_shape: [15, 3]\nflip_idx: "+str(list(FLIP_IDX))+"\nnames: {0: cartoon_character}\n")
   weights=root/"local.pt";weights.write_bytes(b"fake local checkpoint")
   ready=root/"readiness.json";ready.write_text(json.dumps({"ready":True,"source_video_leakage":False}))
   contract=root/"contract.json";contract.write_text(json.dumps({"keypoint_names":list(CANONICAL_LANDMARKS),"kpt_shape":[15,3],"flip_idx":FLIP_IDX,"bbox_format":"xywh_normalized","declaration":"Verified against custom checkpoint training documentation."}))
