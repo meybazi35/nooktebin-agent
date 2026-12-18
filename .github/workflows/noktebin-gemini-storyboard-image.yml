@@ -47,7 +47,7 @@ jobs:
         env:
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL || 'https://donor-passenger-rooms-fridge.trycloudflare.com' }}
-          NOKTEBIN_IMAGE_MODEL: ${{ vars.NOKTEBIN_IMAGE_MODEL || 'google/gemini-3.1-flash-image' }}
+          NOKTEBIN_IMAGE_MODEL: ${{ 'gemini/gemini-3.1-flash-image-preview' }}
         run: |
           python - <<'PY'
           import json, os, urllib.request, urllib.error
@@ -103,7 +103,7 @@ jobs:
         env:
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
           NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL || 'https://donor-passenger-rooms-fridge.trycloudflare.com' }}
-          NOKTEBIN_IMAGE_MODEL: ${{ vars.NOKTEBIN_IMAGE_MODEL || 'google/gemini-3.1-flash-image' }}
+          NOKTEBIN_IMAGE_MODEL: ${{ 'gemini/gemini-3.1-flash-image-preview' }}
         run: |
           python - <<'PY'
           import base64, json, os, pathlib, re, urllib.request, urllib.error
