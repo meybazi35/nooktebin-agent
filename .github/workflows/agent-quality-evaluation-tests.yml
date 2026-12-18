@@ -1,4 +1,5 @@
 name: Agent Quality Evaluation Tests
+# Includes offline audio/video technical QC and independent semantic-review bridge tests.
 
 on:
   pull_request:
