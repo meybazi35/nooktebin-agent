@@ -97,7 +97,7 @@ export const NoktebinProduction: React.FC<ProductionProps> = (props) => {
   const length = Math.max(1,Math.round(((active?.end ?? props.durationSeconds)-(active?.start ?? 0))*fps));
   const opacity = fade(localFrame,length,fps);
   const sceneStart = active?.start ?? 0;
-  return <AbsoluteFill style={{background:"linear-gradient(160deg,#0c172b 0%,#142b49 58%,#0b172a 100%)",fontFamily:"Arial, sans-serif"}}>
+  return <AbsoluteFill style={{background:"linear-gradient(160deg,#0c172b 0%,#142b49 58%,#0b172a 100%)",fontFamily:"Noto Sans Arabic, sans-serif"}}>
     <AbsoluteFill style={{justifyContent:"flex-start",alignItems:"center",paddingTop:82}}>
       <div style={{display:"flex",alignItems:"center",gap:18}}>
         <BrandMark size={54}/>
