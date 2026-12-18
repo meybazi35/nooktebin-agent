@@ -31,7 +31,7 @@ python tools/cartoon_landmark_qc.py \
 ## Keypoint mapping
 Default mapping expects the standard COCO-17 names exposed by common YOLO pose checkpoints. The adapter maps nose to head center, arms, hips, knees and ankles, and derives neck/hip center from paired points. Hand and foot endpoints are approximated from wrist/ankle and should be treated as proxies.
 
-For a custom cartoon model, provide a JSON object mapping canonical names to the model's keypoint names, for example:
+For a custom cartoon model, provide a JSON array with the source keypoint names in the exact model output order using `--source-keypoint-names names.json`, and a JSON object mapping canonical names to those source names using `--keypoint-map map.json`, for example:
 ```json
 {"head_center":"head","neck":"neck_base","shoulder_left":"left_shoulder"}
 ```
