@@ -37,7 +37,7 @@ on:
       - ".github/workflows/agent-quality-evaluation-tests.yml"
       - ".github/workflows/persistent-knowledge-history.yml"
   push:
-    branches: [feature/agent-quality-evaluation, feature/pose-motion-qc]
+    branches: [feature/agent-quality-evaluation, feature/pose-motion-qc, feature/mediapipe-pose-video-runner]
     paths:
       - "tools/agent_quality_evaluator.py"
       - "tools/media_technical_qc.py"
