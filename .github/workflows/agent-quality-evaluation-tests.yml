@@ -5,6 +5,9 @@ on:
     branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation]
     paths:
       - "tools/agent_quality_evaluator.py"
+      - "tools/media_technical_qc.py"
+      - "tools/run_media_technical_qc.py"
+      - "tests/test_media_technical_qc.py"
       - "tools/multimodal_quality_bridge.py"
       - "tools/run_multimodal_quality_bridge.py"
       - "tools/knowledge_event_store.py"
@@ -45,7 +48,7 @@ jobs:
           python-version: "3.11"
       - name: Compile
         run: python -m compileall -q tools tests
-      - name: Test multimodal bridge
+      - name: Test media technical QC\n        run: python -m unittest discover -s tests -p "test_media_technical_qc.py" -v\n      - name: Test multimodal bridge
         run: python -m unittest discover -s tests -p "test_multimodal_quality_bridge.py" -v
       - name: Test quality evaluator
         run: python -m unittest discover -s tests -p "test_agent_quality_evaluator.py" -v
