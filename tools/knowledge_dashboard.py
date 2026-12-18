@@ -27,6 +27,8 @@ def build_dashboard(audit_records=None, learning_records=None, domain_versions=N
     learning_records = list(learning_records or [])
     versions = domain_versions or {}
     reports = []
+    run_events = [r for r in audit_records if isinstance(r, dict) and r.get('event_type') == 'knowledge_audit_run']
+    projects = Counter(str(r.get('project', 'unknown')) for r in run_events)
     for record in audit_records:
         if not isinstance(record, dict):
             continue
@@ -67,6 +69,8 @@ def build_dashboard(audit_records=None, learning_records=None, domain_versions=N
         "schema_version": "1.0",
         "source_counts": {"audit_records": len(audit_records), "audit_reports": len(reports),
                           "learning_records": len(learning_records)},
+        "runs": {"total": len(run_events), "projects": dict(sorted(projects.items())),
+                 "run_ids": [str(r.get("run_id", "unknown")) for r in run_events]},
         "audit": {
             "checks": checks, "passed": passed, "failed": failed,
             "uncertain": uncertain, "deterministic_pass_rate_percent": compliance,
@@ -97,6 +101,7 @@ def render_markdown(report):
         "# داشبورد سلامت دانش‌نامه و عملکرد ایجنت‌ها", "",
         "> این گزارش فقط داده‌های ورودی را خلاصه می‌کند؛ نرخ عبور ساختاری، سنجش معنایی نیست.", "",
         "## نمای کلی",
+        f"- تعداد اجراهای ثبت‌شده: {report['runs']['total']}",
         f"- گزارش‌های ممیزی: {report['source_counts']['audit_reports']}",
         f"- آزمون‌های ساختاری: {audit['checks']}",
         f"- موفق: {audit['passed']} | ناموفق: {audit['failed']} | نامطمئن: {audit['uncertain']}",
