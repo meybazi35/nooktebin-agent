@@ -8,7 +8,7 @@ def iou(a,b):
     inter=max(0,x2-x1)*max(0,y2-y1);union=aw*ah+bw*bh-inter
     return inter/union if union>0 else 0.0
 
-def evaluate(ground_truth,predictions,pck_threshold=.05,match_iou=.25):
+def evaluate(ground_truth,predictions,pck_threshold=.05,match_iou=.25,split_name='unknown'):
     gt_frames=ground_truth.get("frames",[]);pred_frames=predictions.get("frames",[])
     pred_map={(f.get("source_video"),f.get("frame_index")):list(f.get("characters",[])) for f in pred_frames}
     total_predictions=sum(len(f.get("characters",[])) for f in pred_frames)
@@ -43,7 +43,7 @@ def evaluate(ground_truth,predictions,pck_threshold=.05,match_iou=.25):
     per_landmark={n:{"visible_ground_truth":s["total"],"pck":s["correct"]/s["total"] if s["total"] else 0.0,
       "mean_normalized_error":sum(s["errors"])/len(s["errors"]) if s["errors"] else None,
       "missing_predictions":s["missing"]} for n,s in sorted(per_joint.items())}
-    return {"status":"evaluated","ground_truth_instances":total_gt,"predicted_instances":total_predictions,
+    return {"status":"evaluated","evaluation_split":split_name,"held_out_test_claimed":split_name=="test","ground_truth_instances":total_gt,"predicted_instances":total_predictions,
       "matched_instances":matched,"instance_recall":matched/total_gt if total_gt else 0.0,
       "instance_precision":matched/total_predictions if total_predictions else 0.0,
       "false_positive_instances":max(0,total_predictions-matched),"visible_ground_truth_joints":joint_total,
@@ -56,8 +56,9 @@ def evaluate(ground_truth,predictions,pck_threshold=.05,match_iou=.25):
 def main():
     p=argparse.ArgumentParser();p.add_argument("--ground-truth",required=True);p.add_argument("--predictions",required=True)
     p.add_argument("--output",default="pose-evaluation.json");p.add_argument("--pck-threshold",type=float,default=.05)
+    p.add_argument("--split-name",choices=("train","validation","test","unknown"),default="unknown")
     a=p.parse_args();gt=json.loads(Path(a.ground_truth).read_text(encoding="utf-8"))
-    pred=json.loads(Path(a.predictions).read_text(encoding="utf-8"));report=evaluate(gt,pred,a.pck_threshold)
+    pred=json.loads(Path(a.predictions).read_text(encoding="utf-8"));report=evaluate(gt,pred,a.pck_threshold,split_name=a.split_name)
     Path(a.output).write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
 if __name__=="__main__":main()
