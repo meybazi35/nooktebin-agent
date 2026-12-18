@@ -143,6 +143,8 @@ def plan_audio_cues(scenes, project="generic"):
             (("chart", "نمودار", "data", "داده"), "sfx", "subtle_data_ticks", "accent important graphic reveals"),
         ]
         for keywords, category, cue, purpose in rules:
+            if explicit and category == "transition":
+                continue
             if any(word in text for word in keywords):
                 cues.append({"time_seconds": start, "scene": index + 1, "category": category, "cue": cue, "purpose": purpose, "duration_seconds": min(max(duration, 0), 1.5), "priority": "medium", "duck_music": False, "notes": "Starter suggestion; verify against the actual cut."})
         if explicit and not any(c["scene"] == index + 1 and c["cue"] == explicit for c in cues):
