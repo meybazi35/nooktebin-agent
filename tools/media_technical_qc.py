@@ -25,7 +25,7 @@ def _run(args):
         result = subprocess.run(args, check=True, capture_output=True, text=True)
     except subprocess.CalledProcessError as exc:
         raise MediaToolError((exc.stderr or str(exc)).strip()) from exc
-    return result.stdout
+    return result.stdout + "\n" + result.stderr
 
 
 def probe_media(path):
