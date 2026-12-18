@@ -1,6 +1,6 @@
 # One-command cartoon pose experiment
 
-First merge the per-video annotation exports and keep the extracted images in the merged image folder. Review the annotation overlay and the readiness report before training.
+You can start with either one merged annotation export or several per-video annotation exports. The runner merges per-video batches and stages their images automatically. After preparation, review the annotation overlays and the readiness report before any training.
 
 ## Prepare only
 
@@ -49,6 +49,17 @@ The runner pins the test video into the test partition, verifies that test annot
 
 Training is never started without the explicit confirmation flag and passing readiness checks. Weights must already exist locally; no checkpoint download occurs. The release gate never deploys or publishes a model. A candidate still requires human visual review.
 
+## Practical order of work
+
+1. Collect several short source clips with the same character designs, including different poses, sizes and camera views.
+2. Extract frames at a modest sampling rate; avoid keeping many nearly identical adjacent frames.
+3. Annotate the same 15 canonical landmarks consistently. Keep each clip's annotation JSON and image folder paired.
+4. Review overlays and correct missing, swapped or misplaced landmarks before combining batches.
+5. Run this workflow with `--prepare-only`; inspect split membership, dataset samples and the readiness report.
+6. Only after a compatible checkpoint and a genuinely held-out clip are available should a training run be considered.
+
+Keep all frames from one source video in a single split. Do not use the held-out test clip to tune labels, thresholds or training settings.
+
 ## Limits
 
-The repository does not contain your labelled sticker-character dataset or a verified custom checkpoint. No model is trained by CI. The one-command runner is orchestration code; an actual experiment requires the real labelled frames, a compatible local checkpoint and held-out annotations.
+The repository does not contain your labelled sticker-character dataset or a verified custom checkpoint. No model is trained by CI. The one-command runner is orchestration code; an actual experiment requires the real labelled frames, a compatible local checkpoint and held-out annotations. The SHA-256 contract binds a declaration to a particular file; it does not prove that the checkpoint learned the required landmark semantics.
