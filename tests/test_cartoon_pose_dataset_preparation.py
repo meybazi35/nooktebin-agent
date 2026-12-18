@@ -22,7 +22,9 @@ class CartoonPosePreparationTests(unittest.TestCase):
             self.assertTrue((root/"prepared"/"splits.json").is_file())
             self.assertTrue((root/"prepared"/"quality-audit.json").is_file())
             self.assertTrue((root/"prepared"/"yolo-dataset"/"dataset.yaml").is_file())
-            self.assertFalse(report["training_started"])\n            self.assertFalse(report["training_ready"])\n            self.assertTrue((root/"prepared"/"training-readiness.json").is_file())
+            self.assertFalse(report["training_started"])
+            self.assertFalse(report["training_ready"])
+            self.assertTrue((root/"prepared"/"training-readiness.json").is_file())
             self.assertEqual(set(report["source_video_split"].values()),{"train","validation","test"})
 
     def test_rejects_video_leakage_through_grouped_split_invariant(self):
