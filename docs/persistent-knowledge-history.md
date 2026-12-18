@@ -26,3 +26,29 @@ The workflow downloads the artifact, merges it into the rolling history, removes
 ## Current integration status
 
 This is a reusable collector and manual consolidation path. A producer workflow must still upload the `knowledge-audit-events` artifact and call this workflow (or provide its run ID manually). Existing visual pipeline code writes a local JSONL file, but no production workflow currently exports that file as this artifact. Do not interpret an empty archive as evidence of zero failures or successful agent behavior.
+
+## Producer workflow integration example
+
+After the producer creates `knowledge-audit-events.jsonl`, upload it:
+
+```yaml
+- name: Upload audit events for history collection
+  uses: actions/upload-artifact@v4
+  with:
+    name: knowledge-audit-events
+    path: path/to/knowledge-audit-events.jsonl
+    if-no-files-found: error
+    retention-days: 30
+```
+
+Then call the collector workflow with the producer run ID:
+
+```yaml
+- name: Consolidate audit history
+  uses: ./.github/workflows/persistent-knowledge-history.yml
+  with:
+    source_run_id: ${{ github.run_id }}
+    source_artifact_name: knowledge-audit-events
+```
+
+The second example is a workflow-level reusable call, not a job step; add it as a job with `uses: ./.github/workflows/persistent-knowledge-history.yml` and `with:`. It cannot be placed under `steps`.
