@@ -1,0 +1,91 @@
+"""Shot-level prompt compiler for the safe cartoon combat planner.
+
+Produces structured prompts only; it does not call a model or render media.
+"""
+from copy import deepcopy
+
+from tools.cartoon_combat_engine import ARCHETYPES
+from tools.visual_intelligence import get_style_profile
+
+SCHEMA_VERSION = "1.0"
+SAFE_NEGATIVE = [
+    "no blood, gore, injury detail, fatalities or execution imagery",
+    "no realistic fighting instruction or real-world weapon choreography",
+    "no copied characters, costumes, logos, signature moves or assets from existing games",
+    "no identity drift, costume changes, palette drift, duplicate characters or extra limbs",
+    "no unreadable text, watermark or unrequested branding",
+]
+
+
+def build_shot_prompts(scene_plan, project="generic", character_bible=None):
+    """Compile each planned beat into a continuity-aware production prompt."""
+    if not isinstance(scene_plan, dict) or scene_plan.get("rendering_status") != "plan_only":
+        raise ValueError("scene_plan must be a cartoon combat plan")
+    timeline = scene_plan.get("timeline")
+    characters = scene_plan.get("characters")
+    if not isinstance(timeline, list) or not timeline:
+        raise ValueError("scene_plan must contain a non-empty timeline")
+    if not isinstance(characters, list) or len(characters) < 2:
+        raise ValueError("scene_plan must contain at least two characters")
+    keys = [item.get("archetype") for item in characters if isinstance(item, dict)]
+    if len(keys) != len(characters) or any(key not in ARCHETYPES for key in keys):
+        raise ValueError("scene_plan contains an unknown character")
+    bible = deepcopy(character_bible or {})
+    if not isinstance(bible, dict):
+        raise ValueError("character_bible must be an object")
+    profile = get_style_profile(project)
+    identity_lock = (
+        "Preserve exact character identity, silhouette, face, costume, proportions, "
+        "palette and accessories across every shot. Preserve screen direction and "
+        "relative spacing unless the beat explicitly calls for a harmless reposition."
+    )
+    style = (
+        f"Project identity: {profile['identity']}. Visual language: "
+        f"{profile['visual_language']}. Palette: {', '.join(profile['palette'])}. "
+        f"Typography: {profile['typography']}."
+    )
+    shots = []
+    for beat in timeline:
+        if not isinstance(beat, dict) or not isinstance(beat.get("beat"), str):
+            raise ValueError("each timeline entry must contain a beat")
+        cast = []
+        for key in keys:
+            spec = ARCHETYPES[key]
+            custom = bible.get(key, {})
+            if custom and not isinstance(custom, dict):
+                raise ValueError(f"character bible entry for {key} must be an object")
+            cast.append({
+                "archetype": key,
+                "display_name": custom.get("display_name", spec["display_name"]),
+                "design_lock": custom.get("design_lock", ""),
+                "palette": deepcopy(spec["palette"]),
+                "motion_personality": spec["motion_personality"],
+                "signature_fx": deepcopy(spec["signature_fx"]),
+            })
+        prompt = (
+            f"{style} Create one coherent animated shot for beat '{beat['beat']}'. "
+            f"Camera: {beat.get('camera', 'wide')}. Cast: {cast}. "
+            f"Animation direction: readable anticipation, clear silhouette, "
+            f"controlled stylized motion, expressive reaction and reversible recovery. "
+            f"{identity_lock} Keep the action fictional, non-graphic and playful."
+        )
+        shots.append({
+            "index": beat.get("index", len(shots) + 1),
+            "start_seconds": beat.get("start_seconds"),
+            "duration_seconds": beat.get("duration_seconds"),
+            "beat": beat["beat"],
+            "camera": beat.get("camera", "wide"),
+            "characters": cast,
+            "prompt": prompt,
+            "negative_prompt": list(SAFE_NEGATIVE),
+        })
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "planner": "cartoon_combat_shot_prompt_builder",
+        "rendering_status": "prompt_plan_only",
+        "project": profile["project"],
+        "style_profile": profile,
+        "shots": shots,
+        "global_continuity_lock": identity_lock,
+        "human_review_required": True,
+    }
