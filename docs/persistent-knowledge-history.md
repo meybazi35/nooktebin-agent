@@ -25,7 +25,7 @@ The workflow downloads the artifact, merges it into the rolling history, removes
 
 ## Current integration status
 
-This is a reusable collector and manual consolidation path. A producer workflow must still upload the `knowledge-audit-events` artifact and call this workflow (or provide its run ID manually). Existing visual pipeline code writes a local JSONL file, but no production workflow currently exports that file as this artifact. Do not interpret an empty archive as evidence of zero failures or successful agent behavior.
+The Noktebin economic motion-graphics workflow now exports the compact event JSONL inside its draft artifact and calls this collector as a dependent reusable-workflow job. This wiring is committed but still requires a successful end-to-end Actions run to prove the artifact handoff and cache restoration. Other producers must implement the same artifact contract. Do not interpret an empty archive as evidence of zero failures or successful agent behavior.
 
 ## Producer workflow integration example
 
@@ -63,3 +63,7 @@ The collector is a reusable workflow, so it must be invoked at the job level, no
 The economic motion workflow now runs the editorial pipeline, then the three visual specialists, and writes the compact event file to `artifacts/knowledge-audit-events.jsonl`. That file is included in the existing draft artifact `noktebin-inflation-motion-draft`. A dependent reusable-workflow job then downloads that artifact by the current run ID and consolidates its event into the rolling archive.
 
 This connection is committed on the feature branch. It has not yet been executed end-to-end, so successful cross-job artifact transfer and cache restoration remain unverified until a real Actions run completes.
+
+## Quality review events
+
+The shared event store can also append compact `agent_quality_review` records. The history merger keeps these records alongside knowledge-audit events and publishes separate quality dashboard files (`*-quality.json` and `*-quality.md`). Only explicitly human-approved scores enter quality trends; pending model assessments remain excluded. See `docs/agent-quality-evaluation.md` for the rubric and interpretation rules.
