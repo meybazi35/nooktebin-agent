@@ -1,0 +1,28 @@
+# Persistent Knowledge History
+
+The `Persistent Knowledge History` workflow consolidates compact audit events across separate GitHub Actions runs.
+
+## Source artifact contract
+
+A production workflow that wants its runs included should upload an artifact named `knowledge-audit-events` containing a JSONL file with the same compact event schema written by `tools/knowledge_event_store.py`. Do not upload prompts, source dialogue, complete agent outputs, credentials, or raw evidence.
+
+## Consolidate a source run
+
+1. Open Actions → Persistent Knowledge History → Run workflow.
+2. Enter the source workflow's run ID.
+3. Keep the artifact name as `knowledge-audit-events`, unless the producer used another name.
+4. Run the workflow.
+
+The workflow downloads the artifact, merges it into the rolling history, removes exact duplicates, rebuilds JSON and Persian Markdown dashboards, and uploads a consolidated artifact.
+
+## Persistence and retention
+
+- A rolling GitHub Actions cache is restored and saved on each run.
+- A weekly scheduled run refreshes the cache and republishes the current history.
+- Each consolidated history artifact is retained for 90 days.
+- Cache storage is an acceleration layer, not a permanent database. GitHub may evict inactive caches. The 90-day artifacts are the recovery/export layer; download a consolidated artifact before its expiry if a long-term external archive is needed.
+- The workflow does not modify repository source files or merge pull requests.
+
+## Current integration status
+
+This is a reusable collector and manual consolidation path. A producer workflow must still upload the `knowledge-audit-events` artifact and call this workflow (or provide its run ID manually). Existing visual pipeline code writes a local JSONL file, but no production workflow currently exports that file as this artifact. Do not interpret an empty archive as evidence of zero failures or successful agent behavior.
