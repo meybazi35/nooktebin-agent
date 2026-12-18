@@ -1,4 +1,4 @@
-name: Cartoon Pose Full Batch Runner Tests
+name: Cartoon Pose Full Batch Runner Tests v2
 on:
   pull_request:
     branches: [feature/cartoon-pose-single-command-workflow, feature/cartoon-pose-full-batch-runner]
