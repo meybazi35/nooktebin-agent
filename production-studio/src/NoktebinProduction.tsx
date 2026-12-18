@@ -1,56 +1,90 @@
-import React, {useRef} from "react";
+import React from "react";
 import {AbsoluteFill, Audio, interpolate, staticFile, useCurrentFrame, useVideoConfig} from "remotion";
-import {Canvas, useFrame, useThree} from "@react-three/fiber";
-import type {Mesh} from "three";
 
-type SceneBeat = {start:number;end:number;heading:string;caption:string;direction?:{cameraMove?:string;depthTreatment?:string;actionEvent?:string}};
+type SceneBeat = {start:number;end:number;heading:string;caption:string;purpose?:string};
 export type ProductionProps = {title:string;durationSeconds:number;scenes:SceneBeat[];narrationText:string};
 
-const FloatingShape: React.FC<{position:[number,number,number];color:string;speed:number;scale:number}> = ({position,color,speed,scale}) => {
-  const ref = useRef<Mesh>(null);
-  useFrame(({clock}) => {
-    if (ref.current) {
-      ref.current.rotation.x = clock.getElapsedTime()*speed;
-      ref.current.rotation.y = clock.getElapsedTime()*speed*.7;
-      ref.current.position.y = position[1]+Math.sin(clock.getElapsedTime()*speed)*.18;
-    }
-  });
-  return <mesh ref={ref} position={position} scale={scale}>
-    <icosahedronGeometry args={[1,1]}/>
-    <meshStandardMaterial color={color} metalness={.42} roughness={.32}/>
-  </mesh>;
+const clamp = {extrapolateLeft:"clamp" as const, extrapolateRight:"clamp" as const};
+const fade = (frame:number, length:number, fps:number) =>
+  interpolate(frame,[0,Math.max(1,Math.round(.28*fps)),Math.max(2,length-Math.round(.28*fps)),length],[0,1,1,0],clamp);
+
+const BrandMark: React.FC<{size?:number}> = ({size=88}) => (
+  <svg width={size} height={size} viewBox="0 0 100 100">
+    <circle cx="50" cy="50" r="44" fill="#12c6c8"/>
+    <circle cx="50" cy="50" r="31" fill="#10203a"/>
+    <path d="M22 51 Q50 19 78 51 Q50 82 22 51Z" fill="none" stroke="#fff" strokeWidth="5"/>
+    <circle cx="50" cy="51" r="10" fill="#f4bd55"/>
+    <circle cx="50" cy="51" r="4" fill="#10203a"/>
+    <path d="M75 23 L82 14 M82 14 L86 25" stroke="#f4bd55" strokeWidth="4" strokeLinecap="round"/>
+  </svg>
+);
+
+const PhoneFeed: React.FC<{frame:number}> = ({frame}) => {
+  const lift = interpolate(frame,[0,18,75,89],[55,0,0,-18],clamp);
+  const pulse = 1 + .025*Math.sin(frame/5);
+  return <g transform={`translate(540 820) translate(0 ${lift}) scale(${pulse})`}>
+    <rect x="-250" y="-420" width="500" height="840" rx="64" fill="#0b1426" stroke="#e8f4ff" strokeWidth="9"/>
+    <rect x="-220" y="-385" width="440" height="770" rx="42" fill="#f6f8fc"/>
+    <rect x="-70" y="-370" width="140" height="14" rx="7" fill="#26334b"/>
+    <circle cx="-165" cy="-315" r="25" fill="#13bfc5"/>
+    <text x="-125" y="-305" fontSize="27" fill="#15233b" fontWeight="700">ویدئوی وایرال</text>
+    <rect x="-190" y="-270" width="380" height="360" rx="24" fill="#182c4d"/>
+    <rect x="-165" y="-245" width="330" height="310" rx="18" fill="#26476b"/>
+    <circle cx="0" cy="-95" r="72" fill="#f3b84e" opacity=".96"/>
+    <path d="M-22 -133 L-22 -57 L43 -95Z" fill="#13233c"/>
+    <rect x="-150" y="115" width="260" height="18" rx="9" fill="#243550"/>
+    <rect x="-150" y="150" width="320" height="13" rx="6" fill="#a9b5c7"/>
+    <circle cx="-150" cy="220" r="18" fill="#ef6a76"/>
+    <circle cx="-88" cy="220" r="18" fill="#13bfc5"/>
+    <circle cx="-26" cy="220" r="18" fill="#f3b84e"/>
+    <rect x="70" y="205" width="100" height="28" rx="14" fill="#dbe3ee"/>
+    <text x="0" y="300" fontSize="22" textAnchor="middle" fill="#52627a">ادعاهای پربازدید</text>
+  </g>;
 };
 
-const SceneCamera: React.FC<{sceneIndex:number;progress:number}> = ({sceneIndex,progress}) => {
-  const {camera} = useThree();
-  useFrame(() => {
-    const direction = sceneIndex % 4;
-    const targetX = [0,-.34,.34,0][direction];
-    const targetY = [0,.16,-.12,0][direction] + Math.sin(progress*Math.PI)*.12;
-    const targetZ = 8 - (progress < .55 ? progress*.65 : (1-progress)*.65);
-    camera.position.x += (targetX-camera.position.x)*.035;
-    camera.position.y += (targetY-camera.position.y)*.035;
-    camera.position.z += (targetZ-camera.position.z)*.035;
-    camera.lookAt(0,0,0);
-  });
-  return null;
+const PauseAndInspect: React.FC<{frame:number}> = ({frame}) => {
+  const scale = interpolate(frame,[90,105,205,209],[.72,1,1,1.08],clamp);
+  const ring = interpolate(frame,[90,130,205],[.65,1,1.15],clamp);
+  const turn = interpolate(frame,[90,205],[0,18],clamp);
+  return <g transform={`translate(540 770) scale(${scale})`}>
+    <rect x="-300" y="-255" width="600" height="510" rx="38" fill="#172945" stroke="#2b496d" strokeWidth="3"/>
+    <text x="0" y="-155" fontSize="38" fill="#fff" textAnchor="middle" fontWeight="700">یک ادعا دیدی؟</text>
+    <rect x="-190" y="-105" width="380" height="92" rx="22" fill="#223b5d"/>
+    <text x="0" y="-45" fontSize="31" fill="#f5c15d" textAnchor="middle">قبل از باور...</text>
+    <circle cx="-125" cy="100" r="65" fill="#11bec5" opacity=".18"/>
+    <rect x="-148" y="60" width="22" height="82" rx="7" fill="#f4bd55"/>
+    <rect x="-92" y="60" width="22" height="82" rx="7" fill="#f4bd55"/>
+    <g transform={`translate(110 95) rotate(${turn})`}>
+      <circle r={112*ring} fill="none" stroke="#12c6c8" strokeWidth="12" opacity=".9"/>
+      <circle r={77*ring} fill="none" stroke="#f4bd55" strokeWidth="4" opacity=".55"/>
+      <path d="M78 78 L155 155" stroke="#12c6c8" strokeWidth="24" strokeLinecap="round"/>
+    </g>
+    <text x="0" y="220" fontSize="30" fill="#fff" textAnchor="middle" fontWeight="700">مکث کن • بررسی کن</text>
+  </g>;
 };
 
-const MotionWorld: React.FC<{sceneIndex:number;progress:number}> = ({sceneIndex,progress}) => {
-  const accent = ["#17c6d3","#f4b84b","#5977aa","#b17be8","#37c995"][sceneIndex % 5];
-  return <>
-    <ambientLight intensity={1.3}/>
-    <directionalLight position={[4,6,8]} intensity={2}/>
-    <mesh position={[0,0,-3]} scale={[18,24,1]}><planeGeometry/><meshBasicMaterial color="#101a31"/></mesh>
-    <FloatingShape position={[-3,1,-1]} color={accent} speed={.5 + sceneIndex*.035} scale={1.15}/>
-    <FloatingShape position={[3,-1,-.5]} color="#f4b84b" speed={.38 + sceneIndex*.025} scale={1.5}/>
-    <FloatingShape position={[0,3,-2]} color="#5977aa" speed={.28} scale={.8}/>
-    <mesh position={[0,-2.5,-.8]} rotation={[.35,progress*.7,0]}>
-      <torusGeometry args={[1.15,.035,12,80]}/>
-      <meshStandardMaterial color={accent} metalness={.55} roughness={.3}/>
-    </mesh>
-    <SceneCamera sceneIndex={sceneIndex} progress={progress}/>
-  </>;
+const BrandReveal: React.FC<{frame:number}> = ({frame}) => {
+  const s = interpolate(frame,[210,230,299],[.65,1,1],clamp);
+  const glow = .3 + .2*Math.sin(frame/7);
+  return <g transform={`translate(540 760) scale(${s})`}>
+    <circle r="245" fill="#12c6c8" opacity={glow*.22}/>
+    <circle r="190" fill="none" stroke="#f4bd55" strokeWidth="3" opacity=".8"/>
+    <BrandMark size={230}/>
+    <text x="0" y="315" fontSize="82" fill="#fff" fontWeight="900" textAnchor="middle">نکته‌بین</text>
+    <text x="0" y="380" fontSize="32" fill="#b9d8e8" textAnchor="middle">جایی برای نگاه دقیق‌تر</text>
+    <path d="M-240 440 H240" stroke="#12c6c8" strokeWidth="5" strokeLinecap="round"/>
+  </g>;
+};
+
+const FollowEnd: React.FC<{frame:number}> = ({frame}) => {
+  const bob = Math.sin(frame/5)*8;
+  return <g transform={`translate(540 ${750+bob})`}>
+    <BrandMark size={180}/>
+    <text x="0" y="270" fontSize="76" fill="#fff" fontWeight="900" textAnchor="middle">نکته‌بین</text>
+    <rect x="-230" y="330" width="460" height="112" rx="56" fill="#12c6c8"/>
+    <text x="0" y="402" fontSize="49" fill="#10203a" fontWeight="900" textAnchor="middle">دنبالمون کن</text>
+    <text x="0" y="510" fontSize="29" fill="#c6d7e9" textAnchor="middle">قبل از باور، بررسی کن.</text>
+  </g>;
 };
 
 export const NoktebinProduction: React.FC<ProductionProps> = (props) => {
@@ -59,36 +93,37 @@ export const NoktebinProduction: React.FC<ProductionProps> = (props) => {
   const seconds = frame/fps;
   const sceneIndex = Math.max(0, props.scenes.findIndex(s => seconds>=s.start && seconds<s.end));
   const active = props.scenes[sceneIndex] ?? props.scenes[props.scenes.length-1];
-  const durationFrames = Math.max(1,Math.round(((active?.end ?? props.durationSeconds)-(active?.start ?? 0))*fps));
-  const localFrame = Math.max(0, Math.round((seconds-(active?.start ?? 0))*fps));
-  const sceneProgress = Math.min(1, localFrame/durationFrames);
-  const fadeInEnd = Math.min(8, Math.max(1, Math.floor(durationFrames/4)));
-  const fadeOutStart = Math.max(fadeInEnd+1, durationFrames-fadeInEnd);
-  const opacity = interpolate(localFrame,[0,fadeInEnd,fadeOutStart,durationFrames],[0,1,1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
-  return <AbsoluteFill style={{backgroundColor:"#101a31"}}>
-    <Canvas dpr={1} camera={{position:[0,0,8],fov:42}} gl={{antialias:true,alpha:false}}>
-      <MotionWorld sceneIndex={sceneIndex} progress={sceneProgress}/>
-    </Canvas>
-    <AbsoluteFill style={{padding:"12% 8%",justifyContent:"space-between",pointerEvents:"none"}}>
-      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center"}}>
-        <div style={{color:"#f5f7fb",fontSize:30,fontWeight:900,letterSpacing:2}}>NOKTEBIN</div>
-        <div style={{color:"#17c6d3",fontSize:20}}>فناوری • تحلیل • آگاهی</div>
+  const localFrame = Math.max(0,Math.round((seconds-(active?.start ?? 0))*fps));
+  const length = Math.max(1,Math.round(((active?.end ?? props.durationSeconds)-(active?.start ?? 0))*fps));
+  const opacity = fade(localFrame,length,fps);
+  const sceneStart = active?.start ?? 0;
+  return <AbsoluteFill style={{background:"linear-gradient(160deg,#0c172b 0%,#142b49 58%,#0b172a 100%)",fontFamily:"Arial, sans-serif"}}>
+    <AbsoluteFill style={{justifyContent:"flex-start",alignItems:"center",paddingTop:82}}>
+      <div style={{display:"flex",alignItems:"center",gap:18}}>
+        <BrandMark size={54}/>
+        <div style={{color:"#fff",fontSize:34,fontWeight:900,letterSpacing:1}}>نکته‌بین</div>
       </div>
-      <div style={{opacity,transform:`translateY(${(1-opacity)*24}px)`,textAlign:"center",padding:"36px 22px",background:"rgba(8,15,30,.76)",border:"1px solid rgba(23,198,211,.45)",borderRadius:28}}>
-        <div style={{color:"#f4b84b",fontSize:28,fontWeight:800,marginBottom:24}}>{active?.heading ?? props.title}</div>
-        <div style={{color:"#fff",fontSize:43,fontWeight:800,lineHeight:1.55}}>{active?.caption ?? props.title}</div>
-      </div>
-      <div>
-        <div style={{height:7,background:"rgba(255,255,255,.15)",borderRadius:9,overflow:"hidden"}}>
-          <div style={{height:"100%",width:`${Math.min(100,seconds/props.durationSeconds*100)}%`,background:"#17c6d3"}}/>
-        </div>
-        <div style={{display:"flex",justifyContent:"space-between",marginTop:16,color:"#b9c9e6",fontSize:19}}>
-          <span>{props.title}</span><span>{seconds.toFixed(1)} / {props.durationSeconds}s</span>
-        </div>
+    </AbsoluteFill>
+    <svg width="1080" height="1920" viewBox="0 0 1080 1920" style={{position:"absolute",inset:0}}>
+      <defs>
+        <radialGradient id="halo"><stop offset="0%" stopColor="#1c5470" stopOpacity=".6"/><stop offset="100%" stopColor="#10203a" stopOpacity="0"/></radialGradient>
+      </defs>
+      <circle cx="540" cy="790" r="570" fill="url(#halo)"/>
+      <g opacity={opacity}>
+        {sceneIndex===0 && <PhoneFeed frame={frame}/>}
+        {sceneIndex===1 && <PauseAndInspect frame={frame}/>}
+        {sceneIndex===2 && <BrandReveal frame={frame}/>}
+        {sceneIndex>=3 && <FollowEnd frame={frame}/>}
+      </g>
+    </svg>
+    <AbsoluteFill style={{justifyContent:"flex-end",alignItems:"center",padding:"0 72px 210px",pointerEvents:"none"}}>
+      <div style={{width:"100%",textAlign:"center",opacity:Math.min(1,opacity*1.15),padding:"26px 28px",background:"rgba(5,13,27,.78)",border:"1px solid rgba(18,198,200,.42)",borderRadius:28}}>
+        <div style={{color:"#f4bd55",fontSize:37,fontWeight:800,marginBottom:14}}>{active?.heading}</div>
+        <div style={{color:"#fff",fontSize:49,fontWeight:900,lineHeight:1.45}}>{active?.caption}</div>
       </div>
     </AbsoluteFill>
     <Audio src={staticFile("audio/farid-narration.mp3")} volume={1}/>
-    <Audio src={staticFile("audio/scene-sfx.wav")} volume={0.55}/>
-    <Audio src={staticFile("audio/background-music.wav")} volume={0.18}/>
+    <Audio src={staticFile("audio/scene-sfx.wav")} volume={0.28}/>
+    <Audio src={staticFile("audio/background-music.wav")} volume={0.08}/>
   </AbsoluteFill>;
 };
