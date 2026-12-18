@@ -16,10 +16,12 @@ on:
   workflow_call:
     inputs:
       source_run_id:
+        type: string
         required: false
         type: string
         default: ""
       source_artifact_name:
+        type: string
         required: false
         type: string
         default: "knowledge-audit-events"
