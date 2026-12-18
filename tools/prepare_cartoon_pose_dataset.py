@@ -45,7 +45,8 @@ def training_readiness(split_payload, quality_status, min_instances_per_split=30
 
 def prepare(annotation_payload, images_root, output_dir, validation=.15, test=.15, seed=17,
             min_landmark_coverage=.65, min_character_instances=8, require_clean_audit=False,
-            min_instances_per_split=30, min_source_videos_per_split=1, min_train_landmark_observations=5,\n            held_out_test_videos=None):
+            min_instances_per_split=30, min_source_videos_per_split=1, min_train_landmark_observations=5,
+            held_out_test_videos=None):
     output=Path(output_dir)
     output.mkdir(parents=True,exist_ok=True)
     structural=validate_dataset(annotation_payload)
@@ -59,7 +60,8 @@ def prepare(annotation_payload, images_root, output_dir, validation=.15, test=.1
         raise ValueError("quality audit blocked dataset: "+"; ".join(quality["errors"][:10]))
     if require_clean_audit and quality["status"]!="checks_passed":
         raise ValueError("clean quality audit required; inspect quality-audit.json")
-    split=split_by_source_video(annotation_payload,validation=validation,test=test,seed=seed,\n                                 held_out_test_videos=held_out_test_videos)
+    split=split_by_source_video(annotation_payload,validation=validation,test=test,seed=seed,
+                                 held_out_test_videos=held_out_test_videos)
     (output/"splits.json").write_text(json.dumps(split,ensure_ascii=False,indent=2),encoding="utf-8")
     readiness=training_readiness(split,quality["status"],min_instances_per_split,
                                  min_source_videos_per_split,min_train_landmark_observations)
@@ -84,13 +86,15 @@ def main():
     p.add_argument("--require-clean-audit",action="store_true")
     p.add_argument("--min-instances-per-split",type=int,default=30)
     p.add_argument("--min-source-videos-per-split",type=int,default=1)
-    p.add_argument("--min-train-landmark-observations",type=int,default=5)\n    p.add_argument("--held-out-test-video",action="append",default=[])
+    p.add_argument("--min-train-landmark-observations",type=int,default=5)
+    p.add_argument("--held-out-test-video",action="append",default=[])
     a=p.parse_args()
     payload=json.loads(Path(a.input).read_text(encoding="utf-8"))
     try:
         report=prepare(payload,a.images_root,a.output_dir,a.validation,a.test,a.seed,
                        a.min_landmark_coverage,a.min_character_instances,a.require_clean_audit,
-                       a.min_instances_per_split,a.min_source_videos_per_split,a.min_train_landmark_observations,\n                       a.held_out_test_video or None)
+                       a.min_instances_per_split,a.min_source_videos_per_split,a.min_train_landmark_observations,
+                       a.held_out_test_video or None)
     except (ValueError,FileNotFoundError) as exc:
         print(json.dumps({"status":"blocked","reason":str(exc)},ensure_ascii=False))
         raise SystemExit(2)
