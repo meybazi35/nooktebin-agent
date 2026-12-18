@@ -101,13 +101,13 @@ jobs:
               if isinstance(content, list):
                   content = "\\n".join(x.get("text","") for x in content if isinstance(x,dict))
               content = content.strip()
-              content = re.sub(r"^\x60{3}(?:tsx|typescript)?\\s*", "", content, flags=re.I)
+              content = re.sub(r"^\x60{3}(?:tsx|typescript)?\s*", "", content, flags=re.I)
               content = re.sub(r"\s*\x60{3}$", "", content)
               # Some compatible gateways prepend brief role markers; locate the TSX source start.
               start = content.find("import React")
               if start > 0:
                   content = content[start:]
-              has_component = bool(re.search(r"export\\s+const\\s+NoktebinProduction\\s*:", content))
+              has_component = bool(re.search(r"export\s+const\s+NoktebinProduction\s*:", content))
               has_props = "export type ProductionProps" in content
               has_audio = 'staticFile("audio/farid-narration.mp3")' in content and content.count("<Audio ") >= 3
               is_closed = content.rstrip().endswith("};")
@@ -123,21 +123,21 @@ jobs:
               if finish_reason != "stop":
                   raise ValueError("Gemini response was not complete; finish_reason=" + str(finish_reason))
               if not content.startswith("import React") or not has_component or not has_props or not is_closed:
-                  preview = content[:240].replace("\\n", " ")
+                  preview = content[:240].replace("\n", " ")
                   raise ValueError("Gemini returned incomplete or incompatible TSX; preview=" + preview)
               if "staticFile(\"audio/farid-narration.mp3\")" not in content:
                   raise ValueError("Gemini output omitted the Farid narration audio layer.")
               if content.count("<Audio ") < 3:
                   raise ValueError("Gemini output did not preserve all three audio layers.")
-              pathlib.Path("gemini-renderer-source.tsx").write_text(content + "\\n", encoding="utf-8")
+              pathlib.Path("gemini-renderer-source.tsx").write_text(content + "\n", encoding="utf-8")
               import difflib
               old = source.splitlines(keepends=True)
               new = content.splitlines(keepends=True)
               diff = list(difflib.unified_diff(old, new,
                   fromfile="a/production-studio/src/NoktebinProduction.tsx",
                   tofile="b/production-studio/src/NoktebinProduction.tsx"))
-              patch = "diff --git a/production-studio/src/NoktebinProduction.tsx b/production-studio/src/NoktebinProduction.tsx\\n"
-              patch += "--- a/production-studio/src/NoktebinProduction.tsx\\n+++ b/production-studio/src/NoktebinProduction.tsx\\n"
+              patch = "diff --git a/production-studio/src/NoktebinProduction.tsx b/production-studio/src/NoktebinProduction.tsx\n"
+              patch += "--- a/production-studio/src/NoktebinProduction.tsx\n+++ b/production-studio/src/NoktebinProduction.tsx\\n"
               patch += "".join(diff[2:])
               pathlib.Path("gemini-renderer.patch").write_text(patch, encoding="utf-8")
               print("Gemini returned complete TSX; generated a local unified diff for validation.")
