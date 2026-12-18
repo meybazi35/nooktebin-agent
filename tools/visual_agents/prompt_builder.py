@@ -17,7 +17,8 @@ def run(data):
     for panel in board["panels"]:
         direction = panel.get("camera_direction", {})
         guidance = "; ".join(direction.get("guidance", []))
-        p.append(f'PANEL {panel["panel"]} ({panel["time"]}): {panel["visual"]}. Camera: {panel["camera"]}. Camera intent: {guidance}. Exact Persian on-screen text: «{panel["on_screen_text"]}».')
+        model_camera_notes = panel.get("camera_notes", "")
+        p.append(f'PANEL {panel["panel"]} ({panel["time"]}): {panel["visual"]}. Camera: {panel["camera"]}. Camera intent: {guidance}. Additional cinematography notes: {model_camera_notes}. Exact Persian on-screen text: «{panel["on_screen_text"]}».')
     p.append("Strict requirements: correct Persian spelling and RTL layout; readable text; no random glyphs; no overlap; no duplicated logo; clean panel dividers; all four panels visible; no watermark.")
     prompt = "\n\n".join(p)
     return {"agent": "visual-prompt-builder", "status": "draft", "requires_human_review": True,
