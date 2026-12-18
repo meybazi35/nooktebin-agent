@@ -28,7 +28,7 @@ def run(data):
     is_noktebin_promo = (
         "نکته‌بین" in topic
         and duration == 12
-        and ("تبلیغاتی" in topic or "معرفی صفحه" in topic)
+        and ("تبلیغ" in topic or "معرفی" in topic)
     )
     if is_noktebin_promo:
         hook = "هرچی وایرال شد، حتماً درسته؟"
