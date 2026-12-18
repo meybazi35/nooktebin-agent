@@ -23,7 +23,10 @@ def validate_contract(path,weights_path=None):
     if data.get("flip_idx")!=list(FLIP_IDX):errors.append("flip_idx does not match canonical left/right mapping")
     if data.get("kpt_shape")!=[15,3]:errors.append("kpt_shape must be [15, 3]")
     if data.get("bbox_format")!="xywh_normalized":errors.append("bbox_format must be xywh_normalized")
-    declared_hash=data.get("checkpoint_sha256")\n    if not isinstance(declared_hash,str) or len(declared_hash)!=64 or any(ch not in "0123456789abcdef" for ch in declared_hash.lower()):errors.append("checkpoint_sha256 must be a 64-character hexadecimal digest")\n    if weights_path is not None and Path(weights_path).is_file() and declared_hash!=file_sha256(weights_path):errors.append("checkpoint SHA-256 does not match the supplied weights file")\n    declaration=str(data.get("declaration","")).strip()
+    declared_hash=data.get("checkpoint_sha256")
+    if not isinstance(declared_hash,str) or len(declared_hash)!=64 or any(ch not in "0123456789abcdef" for ch in declared_hash.lower()):errors.append("checkpoint_sha256 must be a 64-character hexadecimal digest")
+    if weights_path is not None and Path(weights_path).is_file() and declared_hash!=file_sha256(weights_path):errors.append("checkpoint SHA-256 does not match the supplied weights file")
+    declaration=str(data.get("declaration","")).strip()
     if len(declaration)<20:errors.append("contract must include a meaningful provenance declaration")
     return {"valid":not errors,"errors":errors,"contract_sha256":file_sha256(path),
             "compatibility_basis":"external_contract_declaration_not_weight_tensor_inspection"}
