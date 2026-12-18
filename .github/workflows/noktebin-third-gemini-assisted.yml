@@ -63,7 +63,8 @@ jobs:
           Return the COMPLETE updated contents of production-studio/src/NoktebinProduction.tsx, and nothing else. Do not return a diff, JSON, explanation, or markdown fences. The first non-whitespace characters must be: import React
           
           NON-NEGOTIABLE:
-          - Preserve the exported NoktebinProduction component and ProductionProps contract.
+          - Preserve the exact existing declaration: export const NoktebinProduction: React.FC<ProductionProps> = (props) => {
+          - Preserve the exported ProductionProps type and all helper components. Keep import React from "react" because the component uses React.FC.
           - Preserve the exact approved Persian script, four scenes, and timing: 0-3, 3-7, 7-10, 10-12 seconds.
           - Preserve Farid narration and all three existing audio layers.
           - Keep the existing four scene concepts distinct: viral phone feed; pause and magnifier; cards converging into Noktebin brand; follow end card.
@@ -93,7 +94,9 @@ jobs:
           try:
               with urllib.request.urlopen(req, timeout=180) as response:
                   result = json.loads(response.read().decode("utf-8"))
-              message = result["choices"][0]["message"]
+              choice = result["choices"][0]
+              message = choice["message"]
+              finish_reason = choice.get("finish_reason", "unknown")
               content = message.get("content") or message.get("reasoning_content") or ""
               if isinstance(content, list):
                   content = "\\n".join(x.get("text","") for x in content if isinstance(x,dict))
@@ -104,9 +107,24 @@ jobs:
               start = content.find("import React")
               if start > 0:
                   content = content[start:]
-              if not content.startswith("import React") or "export const NoktebinProduction" not in content:
+              has_component = bool(re.search(r"export\\s+const\\s+NoktebinProduction\\s*:", content))
+              has_props = "export type ProductionProps" in content
+              has_audio = 'staticFile("audio/farid-narration.mp3")' in content and content.count("<Audio ") >= 3
+              is_closed = content.rstrip().endswith("};")
+              print("Gemini response diagnostics:", json.dumps({
+                  "finish_reason": finish_reason,
+                  "content_chars": len(content),
+                  "has_component_export": has_component,
+                  "has_props_contract": has_props,
+                  "has_three_audio_layers": has_audio,
+                  "component_closed": is_closed,
+                  "usage": result.get("usage", {})
+              }, ensure_ascii=False))
+              if finish_reason != "stop":
+                  raise ValueError("Gemini response was not complete; finish_reason=" + str(finish_reason))
+              if not content.startswith("import React") or not has_component or not has_props or not is_closed:
                   preview = content[:240].replace("\\n", " ")
-                  raise ValueError("Gemini did not return complete TSX source; preview=" + preview)
+                  raise ValueError("Gemini returned incomplete or incompatible TSX; preview=" + preview)
               if "staticFile(\"audio/farid-narration.mp3\")" not in content:
                   raise ValueError("Gemini output omitted the Farid narration audio layer.")
               if content.count("<Audio ") < 3:
