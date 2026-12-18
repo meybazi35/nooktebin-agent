@@ -164,33 +164,23 @@ jobs:
               if content.count("<Audio ") < 3:
                   raise ValueError("Gemini output did not preserve all three audio layers.")
               pathlib.Path("gemini-renderer-source.tsx").write_text(content + "\n", encoding="utf-8")
-              import difflib
-              old = source.splitlines(keepends=True)
-              new = content.splitlines(keepends=True)
-              diff = list(difflib.unified_diff(old, new,
-                  fromfile="a/production-studio/src/NoktebinProduction.tsx",
-                  tofile="b/production-studio/src/NoktebinProduction.tsx"))
-              patch = "diff --git a/production-studio/src/NoktebinProduction.tsx b/production-studio/src/NoktebinProduction.tsx\n"
-              patch += "--- a/production-studio/src/NoktebinProduction.tsx\n+++ b/production-studio/src/NoktebinProduction.tsx\n"
-              patch += "".join(diff[2:])
-              pathlib.Path("gemini-renderer.patch").write_text(patch, encoding="utf-8")
-              print("Gemini returned complete TSX; generated a local unified diff for validation.")
-              pathlib.Path("gemini-assisted.status").write_text("patch_received", encoding="utf-8")
+              print("Gemini returned complete TSX; source passed structural validation.")
+              pathlib.Path("gemini-assisted.status").write_text("source_received", encoding="utf-8")
           except Exception as exc:
               print("Gemini assistance unavailable or response invalid:", type(exc).__name__, str(exc)[:400])
               pathlib.Path("gemini-assisted.status").write_text("request_failed_or_invalid_patch", encoding="utf-8")
           PY
-          if [ -s gemini-renderer.patch ] && grep -q '^diff --git ' gemini-renderer.patch; then
-            if git apply --check gemini-renderer.patch; then
-              git apply gemini-renderer.patch
-              echo "Gemini code patch applied."
+          if [ -s gemini-renderer-source.tsx ]; then
+            cp gemini-renderer-source.tsx production-studio/src/NoktebinProduction.tsx
+            if git diff --check -- production-studio/src/NoktebinProduction.tsx; then
+              echo "Gemini TSX source installed and whitespace validation passed."
               echo "gemini_patch_applied=true" >> "$GITHUB_OUTPUT"
             else
-              echo "Gemini patch did not apply cleanly; retaining the known renderer."
+              echo "Gemini TSX source failed git diff validation."
               echo "gemini_patch_applied=false" >> "$GITHUB_OUTPUT"
             fi
           else
-            echo "No usable Gemini patch; retaining the known renderer."
+            echo "No validated Gemini TSX source was produced."
             echo "gemini_patch_applied=false" >> "$GITHUB_OUTPUT"
           fi
 
