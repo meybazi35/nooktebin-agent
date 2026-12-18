@@ -19,7 +19,7 @@ def validate_training_inputs(data_yaml,weights,readiness_report):
                 entry=cfg.get(key)
                 if not entry:errors.append(f"dataset YAML missing {key} path");continue
                 folder=Path(entry);folder=folder if folder.is_absolute() else root/folder
-                if not folder.exists() or not any(folder.iterdir()):errors.append(f"{key} image folder is missing or empty")
+                if not folder.exists() or not any(folder.iterdir()):errors.append(f"{key} image folder is missing or empty")\n                labels=folder.parent/"labels"\n                if not labels.exists() or not any(labels.glob("*.txt")):errors.append(f"{key} labels folder is missing or has no label files")
         except ImportError: errors.append("PyYAML is required to validate dataset YAML")
         except Exception as exc: errors.append(f"invalid dataset YAML: {exc}")
     return errors
