@@ -90,7 +90,7 @@ def analyze_audio(path):
         checks.append({"name": "channel_count_present", "status": "pass" if channels in (1, 2) else "uncertain"})
     peak = _run([
         "ffmpeg", "-hide_banner", "-i", str(path), "-vn",
-        "-af", "astats=metadata=1:reset=0",
+        "-af", "astats=metadata=1:reset=0,silencedetect=noise=-45dB:d=0.5",
         "-f", "null", "-",
     ])
     peak_line = next((line for line in peak.splitlines() if "Peak level dB" in line), "")
