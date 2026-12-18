@@ -1,0 +1,158 @@
+name: Noktebin — Gemini 2x2 Storyboard Image
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_paid_generation:
+        description: "Confirm that you want to run one Gemini image-generation request; provider charges may apply."
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-gemini-storyboard-image
+  cancel-in-progress: false
+
+jobs:
+  generate-storyboard:
+    if: inputs.confirm_paid_generation == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate the exact approved 2x2 storyboard with Gemini
+        env:
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL || 'https://donor-passenger-rooms-fridge.trycloudflare.com' }}
+          NOKTEBIN_IMAGE_MODEL: ${{ vars.NOKTEBIN_IMAGE_MODEL || 'google/gemini-3.1-flash-image' }}
+        run: |
+          python - <<'PY'
+          import base64, json, os, pathlib, re, urllib.request, urllib.error
+
+          base = os.environ.get("NOKTEBIN_LLM_BASE_URL", "").strip().rstrip("/")
+          key = os.environ.get("NOKTEBIN_LLM_API_KEY", "").strip()
+          model = os.environ.get("NOKTEBIN_IMAGE_MODEL", "").strip()
+          if not base or not key or not model:
+              raise SystemExit("Missing API base URL, key, or image model configuration.")
+
+          prompt = """Create a premium, professional 2×2 visual storyboard for the Persian digital media brand **«نکته‌بین» (Noktebin)**.
+
+          **Format:** One square 1:1 composition containing four distinct cinematic frames arranged in a perfectly aligned 2×2 grid. Each frame represents one scene from a 12-second promotional motion-graphics advertisement.
+
+          **Visual direction:** High-end commercial motion graphics, sophisticated editorial design, modern cinematic lighting, polished 2.5D depth, smooth gradients, glassmorphism, elegant transitions, refined typography, subtle particles, professional visual hierarchy.
+
+          **Brand identity:** A modern eye symbol representing awareness, critical thinking and fact-checking. Use a premium palette of deep navy, electric blue, cyan and subtle white highlights. The Persian brand name «نکته‌بین» must be clearly readable, correctly spelled and visually prominent.
+
+          **FRAME 1 — VIRAL CONTENT (0–3 seconds):**
+          A sleek modern smartphone floating against a dark cinematic background. Its screen displays a fast-moving social media feed with viral news cards, notifications and trending content. Dynamic motion trails and subtle light effects. The visual question: «هرچی وایرال شد، حتماً درسته؟»
+
+          **FRAME 2 — PAUSE & VERIFY (3–7 seconds):**
+          The motion freezes. A sophisticated pause symbol appears. A luminous magnifying glass scans a news card, revealing verification indicators and visual details. Strong contrast between confusion and clarity. Persian text: «قبل از باورش، مکث کن و بررسی کن.»
+
+          **FRAME 3 — BRAND REVEAL (7–10 seconds):**
+          Digital information cards elegantly converge into a glowing eye-shaped brand symbol. The official Persian wordmark «نکته‌بین» appears below the symbol, perfectly centered, with generous spacing. No overlap between the icon and typography. Premium cinematic brand reveal.
+
+          **FRAME 4 — FINAL BRAND CARD (10–12 seconds):**
+          A clean, memorable final composition featuring the eye symbol and the Persian wordmark «نکته‌بین». Below it, a clear call to action: «نکته‌بین رو دنبال کن.» Elegant lighting, balanced negative space and a polished professional advertising finish.
+
+          **STRICT DESIGN REQUIREMENTS:**
+          - All four frames must belong to one coherent visual identity.
+          - Preserve exact Persian spelling and readable typography.
+          - Never overlap the eye logo with the brand name.
+          - No distorted letters, random text, duplicate logos or clutter.
+          - Each frame must have its own clear visual focus.
+          - Professional advertising-agency quality.
+          - The result must look like a real production storyboard, not four unrelated pictures.
+          - Keep all four frames fully visible with clean grid separation.
+          - No watermarks."""
+
+          payload = {
+              "model": model,
+              "messages": [{"role": "user", "content": prompt}],
+              "modalities": ["image", "text"],
+              "stream": False
+          }
+          url = base + ("" if base.endswith("/v1") else "/v1") + "/chat/completions"
+          req = urllib.request.Request(
+              url,
+              data=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+              headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(req, timeout=300) as response:
+                  result = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as exc:
+              detail = exc.read().decode("utf-8", errors="replace")
+              raise SystemExit(f"Gemini image request failed (HTTP {exc.code}): {detail[:1200]}")
+
+          choices = result.get("choices") or []
+          if not choices:
+              raise SystemExit("Gemini response contained no choices.")
+          message = choices[0].get("message") or {}
+          images = message.get("images") or []
+          if not images:
+              content = message.get("content")
+              if isinstance(content, list):
+                  for part in content:
+                      if isinstance(part, dict) and part.get("type") == "image":
+                          images.append({"image_url": {"url": part.get("url") or part.get("image_url", {}).get("url", "")}})
+          if not images:
+              raise SystemExit("Gemini returned no image. Response keys: " + ", ".join(sorted(message.keys())))
+
+          image_url = (images[0].get("image_url") or {}).get("url", "")
+          match = re.match(r"^data:(image/[a-zA-Z0-9.+-]+);base64,(.+)$", image_url, re.S)
+          if not match:
+              raise SystemExit("Gemini image response was not a base64 data URL.")
+          media_type, encoded = match.groups()
+          raw = base64.b64decode(encoded, validate=True)
+
+          pathlib.Path("noktebin-storyboard-image").mkdir(exist_ok=True)
+          ext = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}.get(media_type)
+          if not ext:
+              raise SystemExit("Unsupported image media type: " + media_type)
+          output = pathlib.Path("noktebin-storyboard-image/storyboard." + ext)
+          output.write_bytes(raw)
+          pathlib.Path("noktebin-storyboard-image/result.json").write_text(
+              json.dumps({
+                  "model": model,
+                  "media_type": media_type,
+                  "bytes": len(raw),
+                  "usage": result.get("usage", {}),
+                  "finish_reason": choices[0].get("finish_reason")
+              }, ensure_ascii=False, indent=2),
+              encoding="utf-8"
+          )
+          print(f"Image saved: {output} ({len(raw)} bytes, {media_type})")
+          PY
+
+      - name: Validate image dimensions and square format
+        run: |
+          python -m pip install --disable-pip-version-check Pillow
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          files = list(Path("noktebin-storyboard-image").glob("storyboard.*"))
+          assert len(files) == 1, f"Expected exactly one image, found {len(files)}"
+          with Image.open(files[0]) as im:
+              width, height = im.size
+              assert width == height, f"Expected square 1:1 image, got {width}x{height}"
+              assert width >= 1024, f"Image resolution too small: {width}x{height}"
+              im.verify()
+          print(f"PASS: valid square storyboard image ({width}x{height})")
+          PY
+
+      - name: Upload storyboard image and generation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-gemini-2x2-storyboard
+          path: noktebin-storyboard-image/
+          if-no-files-found: error
+          retention-days: 7
