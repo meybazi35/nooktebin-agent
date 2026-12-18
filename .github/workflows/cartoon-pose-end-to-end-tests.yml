@@ -1,4 +1,4 @@
-name: Cartoon Pose End-to-End Training Pipeline Tests v2
+name: Cartoon Pose End-to-End Training Pipeline Tests v3
 on:
   pull_request:
     branches: [feature/cartoon-pose-visual-review-studio, feature/cartoon-pose-end-to-end-training-pipeline]
