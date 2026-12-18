@@ -5,6 +5,8 @@ on:
     paths:
       - "tools/cartoon_pose_identity_tracker.py"
       - "tools/run_cartoon_pose_yolo_inference.py"
+      - "tools/cartoon_pose_evaluation.py"
+      - "tests/test_cartoon_pose_evaluation.py"
       - "tests/test_cartoon_pose_identity_tracker.py"
       - ".github/workflows/cartoon-pose-identity-tracker-tests.yml"
   push:
@@ -27,3 +29,4 @@ jobs:
       - run: python -m compileall -q tools tests
       - run: python -m unittest discover -s tests -p "test_cartoon_pose_identity_tracker.py" -v
       - run: python -m unittest discover -s tests -p "test_cartoon_pose_yolo_inference.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_evaluation.py" -v
