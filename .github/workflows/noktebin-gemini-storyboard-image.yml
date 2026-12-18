@@ -20,6 +20,24 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  diagnose-approval-input:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report approval selection (no secrets)
+        env:
+          APPROVAL_SELECTION: ${{ inputs.confirm_paid_generation }}
+          EVENT_APPROVAL_SELECTION: ${{ github.event.inputs.confirm_paid_generation }}
+        run: |
+          echo "workflow_dispatch received."
+          echo "inputs.confirm_paid_generation=${APPROVAL_SELECTION}"
+          echo "github.event.inputs.confirm_paid_generation=${EVENT_APPROVAL_SELECTION}"
+          if [ "${APPROVAL_SELECTION}" = "yes" ]; then
+            echo "Approval detected. Generation job should be eligible."
+          else
+            echo "No paid approval detected. Generation remains safely blocked."
+          fi
+
   generate-storyboard:
     if: ${{ inputs.confirm_paid_generation == 'yes' }}
     runs-on: ubuntu-latest
