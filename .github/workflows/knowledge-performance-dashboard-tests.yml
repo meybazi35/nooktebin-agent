@@ -10,6 +10,7 @@ on:
       - "tools/knowledge_dashboard.py"
       - "tools/merge_knowledge_history.py"
       - ".github/workflows/persistent-knowledge-history.yml"
+      - ".github/workflows/noktebin-economic-motion.yml"
       - "tools/knowledge_event_store.py"
       - "tools/audio_agents/audio_director.py"
       - "tools/visual_pipeline.py"
@@ -75,6 +76,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_knowledge_dashboard.py" -v
       - name: Test knowledge event store
         run: python -m unittest discover -s tests -p "test_knowledge_event_store.py" -v
+      - name: Test persistent history merger
+        run: python -m unittest discover -s tests -p "test_merge_knowledge_history.py" -v
       - name: Test agent knowledge integration
         run: python -m unittest discover -s tests -p "test_agent_knowledge_integration.py" -v
       - name: Run existing audio regressions
