@@ -30,7 +30,7 @@ class CartoonPosePreparationTests(unittest.TestCase):
             root=Path(td);images=root/"images";images.mkdir()
             rows=[]
             for video in ("a","b","c"):
-                name=f"{video}.jpg";(images/name).write_bytes(b"img");rows.append(frame(video,0))
+                name=f"{video}-0.jpg";(images/name).write_bytes(b"img");rows.append(frame(video,0))
             report=prepare({"frames":rows},images,root/"out",seed=4,min_character_instances=1)
             mapping=report["source_video_split"]
             self.assertEqual(len(set(mapping.values())),3)
