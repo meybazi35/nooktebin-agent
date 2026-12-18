@@ -1,6 +1,6 @@
 """One-command orchestration for prepare -> train -> infer -> evaluate -> release review."""
 from __future__ import annotations
-import argparse,json,subprocess,sys
+import argparse,hashlib,json,subprocess,sys
 from datetime import datetime
 from pathlib import Path
 
@@ -18,6 +18,19 @@ def choose_annotation_inputs(single_annotations,batch_annotations,batch_image_ro
         if batch_image_roots:raise ValueError("--images-roots is only valid with --annotation-inputs")
         return {"mode":"single","annotations":single_annotations,"image_root":None}
     raise ValueError("provide --annotations or --annotation-inputs")
+
+def create_finetuned_contract(source_contract,trained_weights,output_path):
+    """Bind the fine-tuned checkpoint to the same declared 15-point schema."""
+    source=Path(source_contract)
+    data=json.loads(source.read_text(encoding="utf-8"))
+    digest=hashlib.sha256(Path(trained_weights).read_bytes()).hexdigest()
+    data["checkpoint_sha256"]=digest
+    prior=str(data.get("declaration","")).strip()
+    data["declaration"]=(prior+" Fine-tuned checkpoint produced by the guarded cartoon-pose experiment; "
+                         "schema inheritance is declared, not independently verified from learned tensors.")
+    target=Path(output_path)
+    target.write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
+    return {"path":str(target),"checkpoint_sha256":digest}
 
 def validate_test_holdout(split_payload,ground_truth,test_video_name):
     splits=split_payload.get("splits",{})
@@ -99,9 +112,11 @@ def run(args):
     manifest=json.loads(manifests[0].read_text(encoding="utf-8"));best=Path(manifest["best_weights"])
     report["steps"].append({"name":"train","status":"completed","manifest":str(manifests[0]),"best_weights":str(best)})
     predictions=out/"predictions.json";overlay=out/"predictions-overlay.mp4"
+    finetuned_contract=create_finetuned_contract(args.checkpoint_contract,best,run_dir/"best-checkpoint-contract.json")
+    report["steps"].append({"name":"fine-tuned-checkpoint-contract","status":"created",**finetuned_contract})
     infer_cmd=[sys.executable,str(TOOLS/"run_cartoon_pose_yolo_inference.py"),
       "--video",str(Path(args.test_video).resolve()),"--weights",str(best),
-      "--checkpoint-contract",str(Path(args.checkpoint_contract).resolve()),
+      "--checkpoint-contract",str(Path(finetuned_contract["path"]).resolve()),
       "--output",str(predictions),"--overlay-video",str(overlay),
       "--sample-fps",str(args.sample_fps),"--device",args.device]
     _run(infer_cmd,out/"inference.log")
