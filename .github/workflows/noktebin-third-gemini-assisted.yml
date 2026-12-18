@@ -129,11 +129,11 @@ jobs:
           req = urllib.request.Request(css_url, headers={"User-Agent":"Mozilla/5.0"})
           with urllib.request.urlopen(req, timeout=45) as r:
               css = r.read().decode("utf-8")
-          blocks = re.findall(r"@font-face\\s*\\{[^}]+\\}", css, flags=re.S)
+          blocks = re.findall(r"@font-face\s*\{[^}]+\}", css, flags=re.S)
           chosen = next((b for b in blocks if "U+0600" in b or "U+06" in b), None)
           if not chosen:
               raise RuntimeError("Could not locate the Arabic/Persian Vazirmatn subset.")
-          match = re.search(r"url\\((https:[^)]+)\\)", chosen)
+          match = re.search(r"url\((https:[^)]+)\)", chosen)
           if not match:
               raise RuntimeError("Vazirmatn font URL missing.")
           font_url = match.group(1).strip("\\'\\\"")
