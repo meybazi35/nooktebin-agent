@@ -6,7 +6,7 @@ from pathlib import Path
 CANONICAL_LANDMARKS=("head_center","neck","shoulder_left","elbow_left","wrist_left",
  "shoulder_right","elbow_right","wrist_right","hip_center","hip_left","knee_left",
  "ankle_left","hip_right","knee_right","ankle_right")
-FLIP_IDX=[0,1,5,6,7,2,3,4,8,12,13,14,9,10,11]
+FLIP_IDX=(0,1,5,6,7,2,3,4,8,12,13,14,9,10,11)
 
 def file_sha256(path):
     digest=hashlib.sha256()
@@ -20,7 +20,7 @@ def validate_contract(path):
     try: data=json.loads(path.read_text(encoding="utf-8"))
     except Exception as exc:return {"valid":False,"errors":[f"invalid contract JSON: {exc}"]}
     if data.get("keypoint_names")!=list(CANONICAL_LANDMARKS):errors.append("keypoint_names do not exactly match canonical order")
-    if data.get("flip_idx")!=FLIP_IDX:errors.append("flip_idx does not match canonical left/right mapping")
+    if data.get("flip_idx")!=list(FLIP_IDX):errors.append("flip_idx does not match canonical left/right mapping")
     if data.get("kpt_shape")!=[15,3]:errors.append("kpt_shape must be [15, 3]")
     if data.get("bbox_format")!="xywh_normalized":errors.append("bbox_format must be xywh_normalized")
     declaration=str(data.get("declaration","")).strip()
