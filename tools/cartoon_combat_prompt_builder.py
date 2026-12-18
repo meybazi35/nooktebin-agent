@@ -61,6 +61,7 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
         f"Typography: {profile['typography']}."
     )
     shots = []
+    previous_shot_index = None
     for beat in timeline:
         if not isinstance(beat, dict) or not isinstance(beat.get("beat"), str):
             raise ValueError("each timeline entry must contain a beat")
@@ -73,6 +74,7 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
             cast.append({
                 "archetype": key,
                 "team": team_labels.get(key),
+                "screen_side": {"team_a": "left", "team_b": "right"}.get(team_labels.get(key)),
                 "display_name": custom.get("display_name", spec["display_name"]),
                 "design_lock": custom.get("design_lock", ""),
                 "palette": deepcopy(spec["palette"]),
@@ -99,9 +101,16 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
                 "a winner or select an option unless the plan explicitly names one. "
                 f"Available options: {finisher_options}."
             )
+        continuity = (
+            "Match the previous shot's character designs, screen direction, scale, "
+            "lighting and spatial relationships. "
+            if previous_shot_index is not None else
+            "Establish clear left/right staging and readable spacing in the opening shot. "
+        )
         prompt = (
             f"{style} Create one coherent animated shot for beat '{beat['beat']}'. "
             f"Camera: {beat.get('camera', 'wide')}. Cast: {shot_cast}. "
+            f"Continuity: {continuity} "
             f"Animation direction: readable anticipation, clear silhouette, "
             f"controlled stylized motion, expressive reaction and reversible recovery. "
             f"Planner direction: {direction}. "
@@ -114,12 +123,15 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
             "beat": beat["beat"],
             "camera": beat.get("camera", "wide"),
             "characters": shot_cast,
+            "previous_shot_index": previous_shot_index,
+            "continuity_instruction": continuity,
             "planner_direction": direction,
             "finisher": deepcopy(finisher) if finisher else None,
             "finisher_options": deepcopy(finisher_options),
             "prompt": prompt,
             "negative_prompt": list(SAFE_NEGATIVE),
         })
+        previous_shot_index = beat.get("index", len(shots))
     return {
         "schema_version": SCHEMA_VERSION,
         "planner": "cartoon_combat_shot_prompt_builder",
