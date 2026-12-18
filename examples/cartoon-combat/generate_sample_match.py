@@ -21,10 +21,10 @@ def build_sample_package():
         winner="fire",
         project="noktebin",
         character_bible={
-            "fire": {"display_name": "Ember", "design_lock": "rounded orange-red sticker ninja, gold trim"},
-            "shadow": {"display_name": "Violet", "design_lock": "rounded violet sticker ninja, soft smoky outline"},
-            "ice": {"display_name": "Glacier", "design_lock": "rounded cyan sticker ninja, crystalline trim"},
-            "lightning": {"display_name": "Spark", "design_lock": "rounded yellow sticker ninja, bright zigzag accents"},
+            "fire": {"display_name": "Ember", "design_lock": "rounded ember-red hood, orange scarf tails, gold trim; Sunflare Orb is a floating non-contact light ornament"},
+            "shadow": {"display_name": "Violet", "design_lock": "rounded deep-violet hood, magenta sash; Echo Ribbon is a non-contact afterimage trail"},
+            "ice": {"display_name": "Glacier", "design_lock": "rounded ice-blue hood, white collar, silver-blue trim; Frost Prism is a soft-edged floating ornament"},
+            "lightning": {"display_name": "Spark", "design_lock": "rounded teal-and-lime hood with soft zigzag crest; Glow Loop is a light-only decorative halo"},
         },
     )
     audit = audit_shot_plan(prompt_plan)
