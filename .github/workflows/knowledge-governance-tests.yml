@@ -2,7 +2,7 @@ name: Knowledge Governance Tests
 
 on:
   pull_request:
-    branches: [feature/sound-design-library, feature/knowledge-governance-engine]
+    branches: [feature/sound-design-library, feature/knowledge-governance-engine, feature/knowledge-auditor]
     paths:
       - "tools/knowledge_governance.py"
       - "tools/knowledge_auditor.py"
@@ -20,7 +20,7 @@ on:
       - "tests/test_agent_knowledge_integration.py"
       - ".github/workflows/knowledge-governance-tests.yml"
   push:
-    branches: [feature/knowledge-auditor]
+    branches: [feature/knowledge-correction-loop]
     paths:
       - "tools/knowledge_governance.py"
       - "tools/knowledge_auditor.py"
