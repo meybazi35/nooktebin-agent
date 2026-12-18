@@ -2,7 +2,7 @@ name: Knowledge Governance Tests
 
 on:
   pull_request:
-    branches: [feature/sound-design-library]
+    branches: [feature/sound-design-library, feature/knowledge-governance-engine]
     paths:
       - "tools/knowledge_governance.py"
       - "tools/knowledge_auditor.py"
