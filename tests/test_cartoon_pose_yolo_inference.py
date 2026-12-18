@@ -16,7 +16,7 @@ class InferenceAdapterTests(unittest.TestCase):
  def test_invalid_box_skipped(self):
   frame=build_prediction_frame("x",0,100,100,[[10,10,10,20]],[[[20,20]]*15])
   self.assertEqual(frame["characters"],[])
- def test_empty_predictions_valid_frame(self):
+ def test_points_are_clipped_to_frame_bounds(self):\n  frame=build_prediction_frame("x",0,100,100,[[0,0,100,100]],[[[-10,120]]*15])\n  point=frame["characters"][0]["landmarks"]["head_center"]\n  self.assertEqual((point["x"],point["y"]),(0,1))\n def test_empty_predictions_valid_frame(self):
   frame=build_prediction_frame("x",0,100,100,[],[])
   self.assertEqual(frame["characters"],[])
 if __name__=="__main__":unittest.main()
