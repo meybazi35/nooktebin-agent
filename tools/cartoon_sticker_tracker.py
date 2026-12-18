@@ -72,15 +72,27 @@ def detect_stickers(frame,cv2,min_component_area=35,join_gap=34):
     return sorted(found,key=lambda d:(d["color"],d["center"][0]))
 
 
-def _assign_ids(detections,previous,next_id,max_match_distance):
+def _assign_ids(detections,previous,next_id,max_match_distance,frame_index=None,max_gap_frames=2):
+    """Greedy global-distance association with constant-velocity prediction and short gap tolerance."""
     candidates=[]
     for i,d in enumerate(detections):
         for tid,old in previous.items():
-            if old["color"]==d["color"]:
-                dist=math.dist(d["center"],old["center"])
-                if dist<=max_match_distance: candidates.append((dist,i,tid))
+            if old["color"]!=d["color"]: continue
+            last_frame=old.get("last_frame",frame_index or 0)
+            gap=max(1,(frame_index-last_frame) if frame_index is not None else 1)
+            if gap>max_gap_frames: continue
+            velocity=old.get("velocity",[0.0,0.0])
+            predicted=[old["center"][0]+velocity[0]*gap,old["center"][1]+velocity[1]*gap]
+            dist=math.dist(d["center"],predicted)
+            old_area=old.get("area",d.get("area",1))
+            new_area=d.get("area",old_area)
+            scale_ratio=max(old_area,new_area)/max(1,min(old_area,new_area))
+            # Penalize implausible size changes, but allow moderate perspective/pose changes.
+            score=dist + min(80.0,abs(math.log(max(1.0,scale_ratio)))*18.0)
+            if dist<=max_match_distance and scale_ratio<=3.5:
+                candidates.append((score,dist,i,tid))
     used_i=set(); used_t=set(); ids={}
-    for _,i,tid in sorted(candidates):
+    for _,_,i,tid in sorted(candidates):
         if i not in used_i and tid not in used_t:
             ids[i]=tid; used_i.add(i); used_t.add(tid)
     for i,d in enumerate(detections):
@@ -106,23 +118,43 @@ def analyze_video(video_path,output_path,overlay_path=None,sample_fps=5.0,
         writer=cv2.VideoWriter(str(overlay_path),cv2.VideoWriter_fourcc(*"mp4v"),fps,(width,height))
         if not writer.isOpened(): cap.release(); raise ValueError("Could not create overlay video")
     tracks={}; previous={}; next_id=1; frame_no=0; last_draw=[]; scale=2.0
+    shot_index=1; previous_hist=None; cut_threshold=0.58; max_gap_frames=max(1,round(fps*0.8/stride))
     try:
         while True:
             ok,frame=cap.read()
             if not ok: break
             if frame_no%stride==0:
                 small=cv2.resize(frame,(max(1,width//2),max(1,height//2)),interpolation=cv2.INTER_AREA)
+                hsv_frame=cv2.cvtColor(small,cv2.COLOR_BGR2HSV)
+                hist=cv2.calcHist([hsv_frame],[0,1],None,[24,16],[0,180,0,256])
+                cv2.normalize(hist,hist)
+                if previous_hist is not None:
+                    cut_score=float(cv2.compareHist(previous_hist,hist,cv2.HISTCMP_BHATTACHARYYA))
+                    if cut_score>cut_threshold:
+                        shot_index+=1
+                        previous={}
+                        next_id=1
+                else: cut_score=0.0
+                previous_hist=hist
                 detections=detect_stickers(small,cv2,min_component_area,join_gap)
                 for d in detections:
                     d["bbox"]=[int(round(v*scale)) for v in d["bbox"]]
                     d["center"]=[round(v*scale,2) for v in d["center"]]
                     for point in d["anchors"].values():
                         point[0]=round(point[0]*scale,2); point[1]=round(point[1]*scale,2)
-                ids,next_id=_assign_ids(detections,previous,next_id,max_match_distance)
+                ids,next_id=_assign_ids(detections,previous,next_id,max_match_distance,
+                    frame_index=frame_no,max_gap_frames=max_gap_frames)
                 current={}; last_draw=[]
                 for i,d in enumerate(detections):
-                    tid=ids[i]; current[tid]={"color":d["color"],"center":d["center"]}
-                    tracks.setdefault(tid,[]).append({"frame":frame_no,"time_seconds":round(frame_no/fps,3),
+                    tid=f"shot{shot_index}-{ids[i]}"
+                    old=previous.get(ids[i])
+                    velocity=[0.0,0.0]
+                    if old:
+                        dt=max(1,frame_no-old.get("last_frame",frame_no))
+                        velocity=[(d["center"][k]-old["center"][k])/dt for k in (0,1)]
+                    current[ids[i]]={"color":d["color"],"center":d["center"],
+                        "velocity":velocity,"last_frame":frame_no,"area":d["area"]}
+                    tracks.setdefault(tid,[]).append({"shot":shot_index,"frame":frame_no,"time_seconds":round(frame_no/fps,3),
                       "center":[round(d["center"][0]/width,6),round(d["center"][1]/height,6)],
                       "bbox":[round(d["bbox"][0]/width,6),round(d["bbox"][1]/height,6),
                               round(d["bbox"][2]/width,6),round(d["bbox"][3]/height,6)],
@@ -160,11 +192,12 @@ def analyze_video(video_path,output_path,overlay_path=None,sample_fps=5.0,
     report={"schema_version":"1.0","status":"tracks_found" if reports else "no_reliable_tracks",
       "source":"hsv_color_component_sticker_tracker","video":str(video_path),
       "video_metadata":{"fps":fps,"width":width,"height":height,"frames_processed":frame_no},
-      "sampling":{"sample_fps":sample_fps,"stride_frames":stride},"track_count":len(reports),
+      "sampling":{"sample_fps":sample_fps,"stride_frames":stride},"shot_count":shot_index,"track_count":len(reports),
       "tracks":reports,"observations":tracks,"overlay_video":str(overlay_path) if overlay_path else None,
-      "method":"HSV masks + connected-component clustering + nearest-center association",
+      "method":"HSV masks + connected-component clustering + shot-boundary reset + velocity-predicted, size-penalized center association",
       "limitations":["Requires distinct, saturated character colors.","Props, glow effects, or similar backgrounds may create false detections.",
-        "Track IDs are heuristic and may switch when same-color characters cross or disappear.",
+        "Track IDs are scoped to detected shots; histogram cut detection can miss subtle cuts or over-detect lighting changes.",
+        "Within a shot, velocity-predicted association bridges only short gaps; crossings and occlusion can still switch IDs.",
         "Component anchors are image-region centers, not anatomical joints.",
         "Center trajectories cannot establish anticipation, weight transfer, contact, acting quality, or intent.",
         "Human review and per-project calibration are required."],"human_review_required":True}
