@@ -76,7 +76,7 @@ def export_yolo(split_payload, output_dir, image_root=None, names=CANONICAL_LAND
     config={"path":str(out.resolve()),"train":"train/images","val":"validation/images","test":"test/images",
             "kpt_shape":[len(names),3],"flip_idx":list(range(len(names))),"names":{"0":"cartoon_character"},
             "landmark_names":list(names),"note":"Review flip_idx for left/right landmark swaps before training."}
-    (out/"dataset.yaml").write_text("\n".join([f"path: {config['path']}",f"train: {config['train']}",f"val: {config['val']}",f"test: {config['test']}",f"kpt_shape: [{len(names)}, 3]","names:","  0: cartoon_character","landmark_names:"]+[f"  - {n}" for n in names]),encoding="utf-8")
+    (out/"dataset.yaml").write_text("\n".join([f"path: {config['path']}",f"train: {config['train']}",f"val: {config['val']}",f"test: {config['test']}",f"kpt_shape: [{len(names)}, 3]","flip_idx: [0, 1, 5, 6, 7, 2, 3, 4, 8, 12, 13, 14, 9, 10, 11]","names:","  0: cartoon_character","landmark_names:"]+[f"  - {n}" for n in names]),encoding="utf-8")
     return {"format":"yolo-pose","instances_by_partition":counts,"keypoints":list(names),"yaml":str(out/"dataset.yaml")}
 
 def main():

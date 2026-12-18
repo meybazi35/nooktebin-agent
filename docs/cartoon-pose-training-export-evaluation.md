@@ -13,7 +13,7 @@ python tools/cartoon_pose_training_export.py --input dataset-split.json --output
 
 COCO output contains normalized bounding boxes and a fixed 15-landmark schema. YOLO output writes one normalized pose row per character instance and a dataset YAML. The exact keypoint order is documented in `landmark_names`.
 
-**Important:** verify the chosen trainer's keypoint order and left/right flip mapping before training. The generated YOLO config intentionally uses identity `flip_idx` as a safe placeholder; configure mirrored left/right indices in the trainer-specific config before augmentation. Export does not train a model.
+**Important:** verify the chosen trainer's keypoint order and left/right flip mapping before training. The exporter writes an explicit left/right `flip_idx` mapping for the canonical landmark order. Verify it against the selected trainer and skeleton before augmentation. Export does not train a model.
 
 ## Evaluation
 
