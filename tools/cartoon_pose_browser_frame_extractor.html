@@ -27,10 +27,10 @@ $("videoFile").addEventListener("change",()=>{
  objectUrl=URL.createObjectURL(file);video.src=objectUrl;
  video.onloadedmetadata=()=>{$("extract").disabled=false;$("status").textContent="ویدئو آماده است · مدت: "+video.duration.toFixed(2)+" ثانیه · ابعاد: "+video.videoWidth+"×"+video.videoHeight};
 });
-function seek(time){return new Promise((resolve,reject)=>{
+function seek(time){if(Math.abs(video.currentTime-time)<0.001)return Promise.resolve();return new Promise((resolve,reject)=>{
+ let timer;const cleanup=()=>{video.removeEventListener("seeked",done);video.removeEventListener("error",fail);clearTimeout(timer)};
  const done=()=>{cleanup();resolve()},fail=()=>{cleanup();reject(new Error("خواندن فریم در این زمان ناموفق بود"))};
- const cleanup=()=>{video.removeEventListener("seeked",done);video.removeEventListener("error",fail)};
- video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});video.currentTime=time;
+ video.addEventListener("seeked",done,{once:true});video.addEventListener("error",fail,{once:true});timer=setTimeout(()=>{cleanup();reject(new Error("تغییر زمان ویدئو بیش از حد طول کشید"))},10000);video.currentTime=time;
 });}
 function crc32(bytes){let c=-1;for(const b of bytes){c^=b;for(let k=0;k<8;k++)c=(c>>>1)^((c&1)?0xedb88320:0)}return(c^-1)>>>0}
 function u16(n){return new Uint8Array([n&255,(n>>>8)&255])}
