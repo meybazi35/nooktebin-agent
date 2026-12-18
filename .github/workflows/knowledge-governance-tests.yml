@@ -2,9 +2,10 @@ name: Knowledge Governance Tests
 
 on:
   pull_request:
-    branches: [feature/sound-design-library]
+    branches: [feature/sound-design-library, feature/knowledge-governance-engine]
     paths:
       - "tools/knowledge_governance.py"
+      - "tools/knowledge_auditor.py"
       - "tools/audio_intelligence.py"
       - "tools/visual_intelligence.py"
       - "tools/camera_language.py"
@@ -13,15 +14,18 @@ on:
       - "tools/visual_agents/**"
       - "tools/audio_agents/**"
       - "tests/test_knowledge_governance.py"
+      - "tests/test_knowledge_auditor.py"
       - "tests/test_agent_knowledge_integration.py"
       - ".github/workflows/knowledge-governance-tests.yml"
   push:
-    branches: [feature/knowledge-governance-engine]
+    branches: [feature/knowledge-auditor]
     paths:
       - "tools/knowledge_governance.py"
+      - "tools/knowledge_auditor.py"
       - "tools/visual_agents/**"
       - "tools/audio_agents/**"
       - "tests/test_knowledge_governance.py"
+      - "tests/test_knowledge_auditor.py"
       - "tests/test_agent_knowledge_integration.py"
       - ".github/workflows/knowledge-governance-tests.yml"
 
@@ -40,6 +44,8 @@ jobs:
         run: python -m compileall -q tools tests
       - name: Test knowledge governance
         run: python -m unittest discover -s tests -p "test_knowledge_governance.py" -v
+      - name: Test knowledge auditor
+        run: python -m unittest discover -s tests -p "test_knowledge_auditor.py" -v
       - name: Test agent knowledge integration
         run: python -m unittest discover -s tests -p "test_agent_knowledge_integration.py" -v
       - name: Run existing audio regressions

@@ -7,6 +7,7 @@ from visual_agents.storyboard import run as run_storyboard
 from visual_agents.prompt_builder import run as run_prompt_builder
 from visual_agents.model_adapter import enhance as enhance_visual_draft, is_enabled
 from knowledge_governance import audit_pipeline
+from knowledge_auditor import audit_pipeline as audit_knowledge_compliance
 
 
 def _apply_model(agent, topic, inputs, output):
@@ -110,15 +111,17 @@ def run_visual_pipeline(editorial_result, style_profile=None):
                           {"art_direction": art["payload"], "storyboard": board["payload"]}, prompt)
     visual_agents = [art, board, prompt]
     governance = audit_pipeline(visual_agents)
+    knowledge_audit = audit_knowledge_compliance(visual_agents, project=brief["project"])
     modes = {x["agent"]: x["execution"]["mode"] for x in visual_agents}
     model_count = sum(1 for x in visual_agents if x["execution"]["model_used"])
     result = {
         "project": brief["project"],
-        "pipeline_status": "visual_prompt_ready_for_generation" if governance["passed"] else "blocked_by_knowledge_governance",
+        "pipeline_status": "visual_prompt_ready_for_generation" if governance["passed"] and knowledge_audit["decision"] != "blocked" else "blocked_by_knowledge_audit",
         "upstream_editorial_agents": [x.get("agent") for x in editorial_result.get("outputs", [])],
         "visual_agent_order": [x["agent"] for x in visual_agents],
         "handoff_mode": "sequential_full_output_with_constrained_model_refinement",
         "knowledge_governance": governance,
+        "knowledge_audit": knowledge_audit,
         "visual_execution": {"configured": is_enabled(), "model_assisted_agents": model_count,
                              "agent_modes": modes,
                              "camera_curriculum": "shared camera-language v1.0; shot sizes, angles, movement, lens/focus, composition and continuity",
