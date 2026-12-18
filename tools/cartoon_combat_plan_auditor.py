@@ -41,9 +41,9 @@ def audit_shot_plan(plan):
         if shot.get("previous_shot_index") != expected_previous:
             errors.append(f"{label} previous_shot_index does not match shot order")
         if position == 0:
-            if "Establish clear left/right staging" not in shot.get("continuity_instruction", ""):
+            if not isinstance(shot.get("continuity_instruction"), str) or "Establish clear left/right staging" not in shot["continuity_instruction"]:
                 warnings.append(f"{label} does not explicitly establish opening staging")
-        elif "Match the previous shot" not in shot.get("continuity_instruction", ""):
+        elif not isinstance(shot.get("continuity_instruction"), str) or "Match the previous shot" not in shot["continuity_instruction"]:
             errors.append(f"{label} is missing inter-shot continuity guidance")
 
         start, duration = shot.get("start_seconds"), shot.get("duration_seconds")
@@ -87,7 +87,7 @@ def audit_shot_plan(plan):
             if not isinstance(finisher, dict) or finisher.get("effect") not in SAFE_FINISHERS:
                 errors.append(f"{label} contains an unapproved finisher")
             elif not any(c.get("archetype") == finisher.get("character")
-                         for c in cast if isinstance(c, dict)):
+                         for c in (cast if isinstance(cast, list) else []) if isinstance(c, dict)):
                 errors.append(f"{label} finisher character is absent from the shot")
 
         prompt = shot.get("prompt")
