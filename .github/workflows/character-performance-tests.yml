@@ -1,4 +1,5 @@
 name: Character Performance Curriculum Tests
+# Re-run after classifier coverage correction.
 
 on:
   pull_request:
