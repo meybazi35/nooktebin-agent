@@ -44,7 +44,7 @@ function paint(){
  Object.entries(a.landmarks).forEach(([name,p])=>{ctx.beginPath();ctx.arc(p.x*canvas.width,p.y*canvas.height,Math.max(4,canvas.width/180),0,Math.PI*2);ctx.fill();ctx.fillText(name,p.x*canvas.width+6,p.y*canvas.height-6)});
 }
 function updateSummary(){$("summary").textContent=JSON.stringify(frames.length?{frame_index:frames[index].frameIndex,annotation:current()}:[],null,2)}
-$("files").onchange=async e=>{frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((f,i)=>({file:f,url:URL.createObjectURL(f),frameIndex:(f.name.match(/frame-(\\d+)/i)?Number(f.name.match(/frame-(\\d+)/i)[1]):i)}));index=0;draw();$("status").textContent=frames.length+" frames loaded."};
+$("files").onchange=async e=>{frames=Array.from(e.target.files).sort((a,b)=>a.name.localeCompare(b.name)).map((f,i)=>({file:f,url:URL.createObjectURL(f),frameIndex:(f.name.match(/frame-(\d+)/i)?Number(f.name.match(/frame-(\d+)/i)[1]):i)}));index=0;draw();$("status").textContent=frames.length+" frames loaded."};
 $("prev").onclick=()=>{if(index>0){index--;draw()}};$("next").onclick=()=>{if(index<frames.length-1){index++;draw()}};
 canvas.addEventListener("pointerdown",e=>{if(!frames.length)return;canvas.setPointerCapture(e.pointerId);let p=point(e);if($("tool").value==="bbox")drag=p;else{undoStack.push(JSON.stringify(current()));current().landmarks[$("joint").value]=p;paint();updateSummary()}});
 canvas.addEventListener("pointerup",e=>{if(!drag)return;let p=point(e),x=Math.min(p.x,drag.x),y=Math.min(p.y,drag.y);current().bbox=[x,y,Math.abs(p.x-drag.x),Math.abs(p.y-drag.y)];drag=null;paint();updateSummary()});
