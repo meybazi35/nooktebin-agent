@@ -50,6 +50,23 @@ const Burst:React.FC<{color:string;at:number}>=({color,at})=>{
  const f=useCurrentFrame(),p=Math.max(0,f-at),s=interpolate(p,[0,18],[.2,2.4],clamp),o=interpolate(p,[0,4,22],[0,.8,0],clamp);
  return <div style={{position:"absolute",left:"50%",top:"52%",width:180,height:180,borderRadius:"50%",border:`9px solid ${color}`,transform:`translate(-50%,-50%) scale(${s})`,opacity:o,boxShadow:`0 0 55px ${color}`}}/>;
 };
+
+const ActionFX:React.FC<{color:string;phase:number;kind:"slash"|"spin"|"dash"|"team"}>=({color,phase,kind})=>{
+ const f=useCurrentFrame(),p=f-phase;
+ const sweep=interpolate(p,[0,8,24,42],[0,1.15,1.65,2.1],clamp);
+ const opacity=interpolate(p,[0,4,20,38,48],[0,.95,.7,.25,0],clamp);
+ const rotation=kind==="spin"?p*19:kind==="dash"?-18:kind==="team"?p*3:-32+p*2.8;
+ return <div style={{position:"absolute",left:"50%",top:kind==="dash"?"55%":"53%",width:kind==="team"?520:kind==="spin"?420:350,height:kind==="spin"?260:kind==="team"?190:150,transform:`translate(-50%,-50%) rotate(${rotation}deg) scale(${sweep})`,opacity, pointerEvents:"none"}}>
+  <div style={{position:"absolute",inset:"15% 2%",borderTop:`12px solid ${color}`,borderRadius:"50%",filter:`drop-shadow(0 0 18px ${color}) blur(1px)`}}/>
+  <div style={{position:"absolute",left:"15%",right:"15%",top:"48%",height:5,background:`linear-gradient(90deg,transparent,${color},#fff,transparent)`,boxShadow:`0 0 24px ${color}`}}/>
+  {Array.from({length:9},(_,i)=><div key={i} style={{position:"absolute",left:`${10+i*10}%`,top:`${20+(i%3)*25}%`,width:5,height:26,background:color,borderRadius:8,transform:`rotate(${i*41+p*4}deg)`,boxShadow:`0 0 12px ${color}`}}/>)}
+ </div>;
+};
+const LightStone:React.FC=()=>{
+ const f=useCurrentFrame(),glow=.55+Math.sin(f*.16)*.25;
+ return <div style={{position:"absolute",left:"50%",top:"47%",width:150,height:190,transform:`translate(-50%,-50%) rotate(45deg) scale(${1+Math.sin(f*.12)*.045})`,background:"linear-gradient(135deg,#fff8bd,#ffe16a 45%,#ff9e38)",clipPath:"polygon(50% 0,100% 28%,82% 100%,18% 100%,0 28%)",filter:`drop-shadow(0 0 24px #ffe16a) drop-shadow(0 0 ${38*glow}px #fff2a8)`,opacity:.95}}/>
+};
+
 export const NinjaStickerTest:React.FC=()=>{
  const f=useCurrentFrame();
  const section=Math.floor(f/150);
@@ -57,11 +74,11 @@ export const NinjaStickerTest:React.FC=()=>{
  return <Stage accent={section===1?"#ff784f":section===2?"#58d8ff":"#b58cff"}>
   <AbsoluteFill style={{background:"#fff",opacity:flash,pointerEvents:"none"}}/>
   {section===0&&<><SceneTitle tag="MYTHIC STICKER SQUAD" title="سه نگهبان افسانه‌ای" sub="سه نگهبان برای بیدار کردن سنگِ نور گرد هم می‌آیند"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={330} y={1050} scale={1.05}/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={1000} scale={1.12}/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={760} y={1050} scale={1.05}/></>}
-  {section===1&&<><SceneTitle tag="01 / FIRE" title="جهش شعله" sub="نگهبان آتش، مُهر نخست را فعال می‌کند"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={540+Math.sin(f*.1)*120} y={1000} scale={1.5} pose={1}/><Burst color="#ff9a42" at={170}/></>}
-  {section===2&&<><SceneTitle tag="02 / STORM" title="چرخش رعد" sub="نیزه‌ی رعد، موج دوم را آزاد می‌کند"/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={1010} scale={1.5} pose={2}/><Burst color="#62eaff" at={320}/></>}
-  {section===3&&<><SceneTitle tag="03 / SHADOW" title="لغزش سایه" sub="نینجای سایه از میان شکاف‌ها عبور می‌کند"/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={540+Math.sin(f*.18)*210} y={1000} scale={1.45} pose={1}/><Burst color="#b98aff" at={470}/></>}
-  {section===4&&<><SceneTitle tag="TEAM COMBO" title="مُهر سه‌گانه" sub="سه نیرو هم‌زمان، سپر نور را روشن می‌کنند"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={330} y={1010} scale={1.05} pose={1}/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={980} scale={1.1} pose={2}/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={750} y={1010} scale={1.05} pose={1}/><Burst color="#fff0a0" at={620}/></>}
-  {section===5&&<><SceneTitle tag="NEXT CHAPTER" title="سنگِ نور بیدار شد" sub="NINJA STICKER TEST"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={330} y={1010} scale={1.0}/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={980} scale={1.05}/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={750} y={1010} scale={1.0}/></>}
+  {section===1&&<><ActionFX color="#ff9a42" phase={160} kind="slash"/><SceneTitle tag="01 / FIRE" title="جهش شعله" sub="نگهبان آتش، مُهر نخست را فعال می‌کند"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={540+Math.sin(f*.1)*120} y={1000} scale={1.5} pose={1}/><Burst color="#ff9a42" at={170}/></>}
+  {section===2&&<><ActionFX color="#62eaff" phase={310} kind="spin"/><SceneTitle tag="02 / STORM" title="چرخش رعد" sub="نیزه‌ی رعد، موج دوم را آزاد می‌کند"/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={1010} scale={1.5} pose={2}/><Burst color="#62eaff" at={320}/></>}
+  {section===3&&<><ActionFX color="#b98aff" phase={460} kind="dash"/><SceneTitle tag="03 / SHADOW" title="لغزش سایه" sub="نینجای سایه از میان شکاف‌ها عبور می‌کند"/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={540+Math.sin(f*.18)*210} y={1000} scale={1.45} pose={1}/><Burst color="#b98aff" at={470}/></>}
+  {section===4&&<><ActionFX color="#fff0a0" phase={610} kind="team"/><SceneTitle tag="TEAM COMBO" title="مُهر سه‌گانه" sub="سه نیرو هم‌زمان، سپر نور را روشن می‌کنند"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={330} y={1010} scale={1.05} pose={1}/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={980} scale={1.1} pose={2}/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={750} y={1010} scale={1.05} pose={1}/><Burst color="#fff0a0" at={620}/></>}
+  {section===5&&<><LightStone/><SceneTitle tag="NEXT CHAPTER" title="سنگِ نور بیدار شد" sub="NINJA STICKER TEST"/><Ninja color="#ed493e" accent="#ffb24c" kind="fire" x={330} y={1010} scale={1.0}/><Ninja color="#258bd8" accent="#7df2ff" kind="storm" x={540} y={980} scale={1.05}/><Ninja color="#7548b9" accent="#d5a5ff" kind="shadow" x={750} y={1010} scale={1.0}/></>}
   <div style={{position:"absolute",bottom:45,left:0,right:0,textAlign:"center",fontFamily:"Arial,sans-serif",fontSize:19,letterSpacing:5,color:"#b9c9e8"}}>2D STICKERS  ×  2.5D CINEMATIC WORLD</div>
  </Stage>;
 };
