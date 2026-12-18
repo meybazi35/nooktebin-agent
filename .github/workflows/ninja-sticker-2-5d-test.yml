@@ -3,6 +3,8 @@ name: Mythic Ninja Sticker 2.5D Motion Test
 on:
   push:
     branches: [feature/ninja-sticker-2-5d-test]
+  pull_request:
+    branches: [feature/camera-language-training]
     paths:
       - "production-studio/src/**"
       - ".github/workflows/ninja-sticker-2-5d-test.yml"
