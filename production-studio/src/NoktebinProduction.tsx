@@ -23,8 +23,10 @@ const PhoneFeed: React.FC<{frame:number}> = ({frame}) => {
   const lift = interpolate(frame,[0,18,75,89],[55,0,0,-18],clamp);
   const pulse = 1 + .025*Math.sin(frame/5);
   return <g transform={`translate(540 820) translate(0 ${lift}) scale(${pulse})`}>
+    <defs><clipPath id="phone-feed-screen"><rect x="-220" y="-385" width="440" height="770" rx="42"/></clipPath></defs>
     <rect x="-250" y="-420" width="500" height="840" rx="64" fill="#0b1426" stroke="#e8f4ff" strokeWidth="9"/>
     <rect x="-220" y="-385" width="440" height="770" rx="42" fill="#f6f8fc"/>
+    <g clipPath="url(#phone-feed-screen)">
     <rect x="-70" y="-370" width="140" height="14" rx="7" fill="#26334b"/>
     <circle cx="-165" cy="-315" r="25" fill="#13bfc5"/>
     <text x="-125" y="-305" fontSize="27" fill="#15233b" fontWeight="700">ویدئوی وایرال</text>
@@ -39,6 +41,7 @@ const PhoneFeed: React.FC<{frame:number}> = ({frame}) => {
     <circle cx="-26" cy="220" r="18" fill="#f3b84e"/>
     <rect x="70" y="205" width="100" height="28" rx="14" fill="#dbe3ee"/>
     <text x="0" y="300" fontSize="22" textAnchor="middle" fill="#52627a">ادعاهای پربازدید</text>
+    </g>
   </g>;
 };
 
