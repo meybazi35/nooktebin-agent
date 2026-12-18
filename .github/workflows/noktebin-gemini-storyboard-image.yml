@@ -38,6 +38,57 @@ jobs:
             echo "No paid approval detected. Generation remains safely blocked."
           fi
 
+  inspect-model-catalog:
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Inspect available Gemini image models (read-only, no generation)
+        env:
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL || 'https://donor-passenger-rooms-fridge.trycloudflare.com' }}
+          NOKTEBIN_IMAGE_MODEL: ${{ vars.NOKTEBIN_IMAGE_MODEL || 'google/gemini-3.1-flash-image' }}
+        run: |
+          python - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          base = os.environ.get("NOKTEBIN_LLM_BASE_URL", "").strip().rstrip("/")
+          key = os.environ.get("NOKTEBIN_LLM_API_KEY", "").strip()
+          configured = os.environ.get("NOKTEBIN_IMAGE_MODEL", "").strip()
+          print("Configured image model:", configured or "(not set)")
+          if not base or not key:
+              raise SystemExit("Missing API base URL or API key configuration.")
+          url = base + ("" if base.endswith("/v1") else "/v1") + "/models"
+          req = urllib.request.Request(url, headers={"Authorization": "Bearer " + key}, method="GET")
+          try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  payload = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as exc:
+              raise SystemExit(f"Model catalog request failed (HTTP {exc.code}); response intentionally suppressed.")
+          items = payload.get("data") or payload.get("models") or []
+          if not isinstance(items, list):
+              raise SystemExit("Unexpected model catalog format.")
+          matches = []
+          for item in items:
+              if not isinstance(item, dict):
+                  continue
+              model_id = str(item.get("id") or item.get("name") or "")
+              owner = str(item.get("owned_by") or item.get("provider") or "")
+              endpoints = item.get("supported_endpoint_types") or item.get("endpoints") or []
+              if "gemini" in model_id.lower() or "image" in model_id.lower() or "gemini" in owner.lower():
+                  matches.append({
+                      "id": model_id,
+                      "owned_by": owner,
+                      "supported_endpoint_types": endpoints
+                  })
+          if not matches:
+              print("No Gemini/image-related models were listed for this API key.")
+          else:
+              print("Matching model catalog entries (IDs and capabilities only):")
+              print(json.dumps(matches, ensure_ascii=False, indent=2))
+          print("Catalog entries checked:", len(items))
+          PY
+
   generate-storyboard:
     if: ${{ inputs.confirm_paid_generation == 'yes' }}
     runs-on: ubuntu-latest
