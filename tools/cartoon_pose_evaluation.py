@@ -19,7 +19,7 @@ def evaluate(ground_truth, predictions, pck_threshold=.05, match_iou=.25):
     pred_map = {(f.get("source_video"), f.get("frame_index")): list(f.get("characters", [])) for f in pred_frames}
     total_predictions = sum(len(f.get("characters", [])) for f in pred_frames)
     total_gt = matched = joint_total = joint_correct = 0
-    errors, missed = [], []
+    errors, missed = [], []\n    per_joint = {}
     for frame in gt_frames:
         key = (frame.get("source_video"), frame.get("frame_index"))
         candidates = pred_map.get(key, [])
@@ -64,7 +64,7 @@ def evaluate(ground_truth, predictions, pck_threshold=.05, match_iou=.25):
         "pck_threshold_normalized_by_bbox_diagonal": pck_threshold,
         "pck": joint_correct / joint_total if joint_total else 0.0,
         "mean_normalized_joint_error": sum(valid_errors) / len(valid_errors) if valid_errors else None,
-        "missing_joint_predictions": sum(error is None for error in errors),
+        "missing_joint_predictions": sum(error is None for error in errors),\n        "per_landmark": per_joint_report,
         "unmatched_instances": missed,
         "limitations": [
             "PCK is a geometric metric, not an artistic-quality score.",
