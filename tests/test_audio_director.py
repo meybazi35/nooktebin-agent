@@ -26,6 +26,8 @@ class AudioDirectorAgentTests(unittest.TestCase):
             event = json.loads(path.read_text(encoding="utf-8").strip())
             self.assertEqual(event["run_id"], "audio-42")
             self.assertEqual(event["reports"][0]["agent"], "audio-director")
+            cue_check = next(item for item in event["reports"][0]["findings"] if item["rule_id"] == "audio.cue_sheet")
+            self.assertEqual(cue_check["status"], "pass")
             self.assertNotIn("cue_sheet", path.read_text(encoding="utf-8"))
             self.assertEqual(event["semantic_review"], "not_performed")
 
