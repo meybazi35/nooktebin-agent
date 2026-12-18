@@ -1,0 +1,51 @@
+name: Noktebin — Free Hugging Face ZeroGPU Storyboard
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_free_test:
+        description: "Confirm one free-tier image generation request (no paid provider)"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-hf-zerogpu-storyboard
+  cancel-in-progress: false
+
+jobs:
+  generate-storyboard:
+    if: ${{ inputs.run_free_test == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install image generation client
+        run: |
+          python -m pip install --disable-pip-version-check "gradio_client>=1.12,<2" Pillow
+
+      - name: Generate storyboard through Hugging Face ZeroGPU
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: python scripts/generate_noktebin_storyboard_hf.py
+
+      - name: Upload storyboard and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-free-hf-zerogpu-storyboard
+          path: noktebin-storyboard-image/
+          if-no-files-found: error
+          retention-days: 7
