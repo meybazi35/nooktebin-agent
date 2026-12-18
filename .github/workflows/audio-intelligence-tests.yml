@@ -5,13 +5,17 @@ on:
     branches: [feature/character-performance-library]
     paths:
       - "tools/audio_intelligence.py"
+      - "tools/audio_agents/**"
       - "tests/test_audio_intelligence.py"
+      - "tests/test_audio_director.py"
       - ".github/workflows/audio-intelligence-tests.yml"
   push:
     branches: [feature/sound-design-library]
     paths:
       - "tools/audio_intelligence.py"
+      - "tools/audio_agents/**"
       - "tests/test_audio_intelligence.py"
+      - "tests/test_audio_director.py"
       - ".github/workflows/audio-intelligence-tests.yml"
 
 permissions:
@@ -29,5 +33,7 @@ jobs:
         run: python -m compileall -q tools tests
       - name: Test sound design knowledge and cue planner
         run: python -m unittest discover -s tests -p "test_audio_intelligence.py" -v
-      - name: Test audio director agent\n        run: python -m unittest discover -s tests -p "test_audio_director.py" -v\n      - name: Test character performance regression
+      - name: Test audio director agent
+        run: python -m unittest discover -s tests -p "test_audio_director.py" -v
+      - name: Test character performance regression
         run: python -m unittest discover -s tests -p "test_character_performance.py" -v
