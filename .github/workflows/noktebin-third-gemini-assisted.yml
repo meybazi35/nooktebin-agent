@@ -43,7 +43,7 @@ jobs:
         id: gemini
         env:
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
-          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_BASE_URL: https://defense-lights-cups-agricultural.trycloudflare.com
           NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
         run: |
           python - <<'PY'
