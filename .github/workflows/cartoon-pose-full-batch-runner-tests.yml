@@ -29,6 +29,16 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m compileall -q tools tests
-      - run: python -m unittest discover -s tests -p "test_cartoon_pose_experiment_runner.py" -v
+      - name: Run end-to-end synthetic prepare-only integration
+        env:
+          CARTOON_POSE_SMOKE_ARTIFACT: ${{ github.workspace }}/cartoon-pose-smoke-artifact
+        run: python -m unittest discover -s tests -p "test_cartoon_pose_experiment_runner.py" -v
+      - name: Upload prepare-only smoke artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-pose-prepare-only-smoke
+          path: cartoon-pose-smoke-artifact/synthetic-prepare-only/
+          if-no-files-found: error
+          retention-days: 7
       - run: python -m unittest discover -s tests -p "test_merge_cartoon_pose_annotations.py" -v
       - run: python -m unittest discover -s tests -p "test_cartoon_pose_explicit_holdout.py" -v
