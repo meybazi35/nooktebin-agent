@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   generate-storyboard:
-    if: inputs.confirm_paid_generation == true
+    if: ${{ inputs.confirm_paid_generation }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
