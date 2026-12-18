@@ -2,7 +2,9 @@ import unittest
 
 from tools.cartoon_combat_engine import build_scene
 from tools.cartoon_combat_match_planner import build_match
-from tools.cartoon_combat_prompt_builder import SAFE_NEGATIVE, build_shot_prompts
+from tools.cartoon_combat_prompt_builder import (
+    SAFE_NEGATIVE, build_match_prompt_plan, build_shot_prompts,
+)
 
 
 class CartoonCombatPromptBuilderTests(unittest.TestCase):
@@ -63,6 +65,19 @@ class CartoonCombatPromptBuilderTests(unittest.TestCase):
         self.assertEqual(len(finale["finisher_options"]), 2)
         self.assertIsNone(finale["finisher"])
         self.assertIn("do not imply a winner", finale["prompt"])
+
+    def test_one_call_pipeline_returns_match_and_shot_plans(self):
+        result = build_match_prompt_plan(
+            ["fire", "ice"], ["shadow"], duration_seconds=24,
+            winner="fire", project="meellitoon",
+            character_bible={"fire": {"design_lock": "gold shoulder emblem"}},
+        )
+        self.assertEqual(result["project"], "MeelliToon")
+        self.assertEqual(result["match_plan"]["winner"], "fire")
+        self.assertEqual(len(result["shots"]), 7)
+        finale = result["shots"][-1]
+        self.assertEqual(finale["finisher"]["character"], "fire")
+        self.assertEqual(finale["characters"][0]["design_lock"], "gold shoulder emblem")
 
     def test_rejects_non_plan_input(self):
         with self.assertRaises(ValueError):
