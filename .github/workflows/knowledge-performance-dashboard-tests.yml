@@ -33,6 +33,9 @@ on:
   push:
     branches: [feature/knowledge-correction-loop, feature/knowledge-performance-dashboard, feature/cross-agent-telemetry]
     paths:
+      - "tools/merge_knowledge_history.py"
+      - ".github/workflows/persistent-knowledge-history.yml"
+      - "tests/test_merge_knowledge_history.py"
       - "tools/knowledge_governance.py"
       - "tools/knowledge_auditor.py"
       - "tools/knowledge_dashboard.py"
