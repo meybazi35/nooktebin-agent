@@ -19,6 +19,16 @@ class VisualQCTests(unittest.TestCase):
         self.assertIsNone(result["semantic_review"])
         self.assertTrue(result["requires_human_review"])
 
+    def test_text_model_alone_does_not_trigger_paid_image_review(self):
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"board.png"; p.write_bytes(b"fake png bytes")
+            env={"NOKTEBIN_LLM_API_KEY":"test-only","NOKTEBIN_LLM_MODEL":"text-only",
+                 "NOKTEBIN_VISION_MODEL":"","NOKTEBIN_LLM_BASE_URL":"https://example.invalid/v1"}
+            with patch.dict(os.environ,env),patch("visual_agents.visual_qc.urlopen") as call:
+                result=review_image(p,{})
+        call.assert_not_called()
+        self.assertEqual(result["status"],"pending_vision_model")
+
     def test_unsupported_format_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"board.gif"; p.write_bytes(b"GIF89a")
