@@ -7,9 +7,9 @@ from run_cartoon_pose_experiment import validate_test_holdout,choose_annotation_
 def png_fixture():
  def chunk(kind,data):
   return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
- return (b"\\x89PNG\\r\\n\\x1a\\n"+
+ return (b"\x89PNG\r\n\x1a\n"+
   chunk(b"IHDR",struct.pack(">IIBBBBB",1,1,8,6,0,0,0))+
-  chunk(b"IDAT",zlib.compress(b"\\x00\\x7f\\xa0\\xbe\\xff"))+chunk(b"IEND",b""))
+  chunk(b"IDAT",zlib.compress(b"\x00\x7f\xa0\xbe\xff"))+chunk(b"IEND",b""))
 class T(unittest.TestCase):
  def split(self):
   return {"splits":{"train":[{"source_video":"train.mp4","frame_index":0}],
