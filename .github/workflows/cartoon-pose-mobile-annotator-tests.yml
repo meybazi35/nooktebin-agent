@@ -1,4 +1,4 @@
-name: Cartoon Pose Mobile Annotation Studio Tests
+name: Cartoon Pose Mobile Annotation Studio Tests v2
 on:
   pull_request:
     branches: [feature/cartoon-pose-end-to-end-training-pipeline, feature/cartoon-pose-mobile-annotation-workflow]
