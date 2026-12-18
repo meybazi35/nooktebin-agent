@@ -16,7 +16,7 @@ class ActionMotionTests(unittest.TestCase):
         self.assertEqual(knowledge["schema_version"], "1.0")
         self.assertIn("anticipation", knowledge["principles"])
         self.assertIn("team_choreography", knowledge["action_families"])
-        self.assertEqual(sum(x["share"] for x in knowledge["timing_beats"]), 1.0)
+        self.assertAlmostEqual(sum(x["share"] for x in knowledge["timing_beats"]), 1.0)
 
     def test_describe_action_classifies_fantasy_and_team_beats(self):
         result = describe_action("ninja sword jump and team combo")
