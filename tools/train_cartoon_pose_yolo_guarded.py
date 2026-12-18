@@ -1,6 +1,6 @@
 """Guarded local YOLO Pose training with explicit keypoint-contract verification."""
 from __future__ import annotations
-import argparse, hashlib, json
+import argparse, json
 from pathlib import Path
 
 CANONICAL_LANDMARKS = (
@@ -56,8 +56,8 @@ def validate_training_inputs(data_yaml, weights, readiness_report, checkpoint_co
         notes.append("Checkpoint compatibility is based on the supplied contract declaration; weight tensors are not independently inspected.")
     except Exception as exc: errors.append(f"invalid checkpoint contract: {exc}")
     return {"valid":not errors,"errors":errors,"notes":notes,
-            "checkpoint_sha256":sha256_file(weight) if weight.is_file() else None,
-            "checkpoint_contract_sha256":sha256_file(contract_path) if contract_path.is_file() else None}
+            "checkpoint_sha256":file_sha256(weight) if weight.is_file() else None,
+            "checkpoint_contract_sha256":contract.get("contract_sha256")}
 
 def main():
     p=argparse.ArgumentParser(description="Train a local cartoon-pose YOLO checkpoint after all safety gates pass")
