@@ -5,6 +5,9 @@ on:
     branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation]
     paths:
       - "tools/agent_quality_evaluator.py"
+      - "tools/multimodal_quality_bridge.py"
+      - "tools/run_multimodal_quality_bridge.py"
+      - "tests/test_multimodal_quality_bridge.py"
       - "tools/knowledge_event_store.py"
       - "tools/merge_knowledge_history.py"
       - ".github/workflows/persistent-knowledge-history.yml"
@@ -34,7 +37,7 @@ jobs:
           python-version: "3.11"
       - name: Compile
         run: python -m compileall -q tools tests
-      - name: Test quality evaluator
+      - name: Test multimodal bridge\n        run: python -m unittest discover -s tests -p "test_multimodal_quality_bridge.py" -v\n      - name: Test quality evaluator
         run: python -m unittest discover -s tests -p "test_agent_quality_evaluator.py" -v
       - name: Test event store
         run: python -m unittest discover -s tests -p "test_knowledge_event_store.py" -v
