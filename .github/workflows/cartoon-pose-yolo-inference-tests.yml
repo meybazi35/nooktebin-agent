@@ -4,14 +4,18 @@ on:
     branches: [feature/cartoon-pose-training-readiness, feature/cartoon-pose-yolo-inference-adapter]
     paths:
       - "tools/run_cartoon_pose_yolo_inference.py"
+      - "tools/cartoon_pose_evaluation.py"
       - "tests/test_cartoon_pose_yolo_inference.py"
+      - "tests/test_cartoon_pose_evaluation.py"
       - "docs/cartoon-pose-yolo-inference.md"
       - ".github/workflows/cartoon-pose-yolo-inference-tests.yml"
   push:
     branches: [feature/cartoon-pose-yolo-inference-adapter]
     paths:
       - "tools/run_cartoon_pose_yolo_inference.py"
+      - "tools/cartoon_pose_evaluation.py"
       - "tests/test_cartoon_pose_yolo_inference.py"
+      - "tests/test_cartoon_pose_evaluation.py"
       - "docs/cartoon-pose-yolo-inference.md"
       - ".github/workflows/cartoon-pose-yolo-inference-tests.yml"
 permissions:
