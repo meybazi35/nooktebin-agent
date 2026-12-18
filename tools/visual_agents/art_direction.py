@@ -1,12 +1,14 @@
 """Visual art-direction agent backed by the shared Visual Intelligence Engine."""
 from copy import deepcopy
 from visual_intelligence import get_style_profile, get_style_knowledge
+from camera_language import get_camera_knowledge
 
 def run(data):
     brief = data["brief"]
     project = brief.get("project", "Noktebin")
     profile = get_style_profile(project, data.get("style_profile"))
     knowledge = get_style_knowledge()
+    camera = get_camera_knowledge()
     return {
         "agent": "visual-art-director",
         "status": "draft",
@@ -18,9 +20,12 @@ def run(data):
                     "matched_profile": profile.get("project", "Custom"),
                     "available_profiles": knowledge["available_profiles"],
                     "style_categories": knowledge["style_categories"]},
+            "camera_language": camera,
             "design_constraints": ["No overlapping text/logo", "No watermark",
                                    "Keep all storyboard panels distinct",
                                    "Preserve supplied text exactly",
-                                   "Respect project-specific character and brand continuity"]
+                                   "Respect project-specific character and brand continuity",
+                                   "Every shot must have a narrative camera purpose",
+                                   "Maintain screen direction, eyelines and spatial continuity"]
         }
     }
