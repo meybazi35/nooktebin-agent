@@ -12,7 +12,7 @@ The preparation command writes `training-readiness.json`. Its structural thresho
 
 The custom model must have been trained with the same 15 landmarks in the exact canonical order and left/right flip mapping. A generic human-pose checkpoint is not automatically compatible.
 
-Copy `examples/cartoon-pose-checkpoint-contract.example.json` and complete it only from verified checkpoint documentation or training metadata. The contract is a declaration; the runner cannot inspect the semantic meaning of weight tensors. If compatibility is unknown, do not train or evaluate against the custom labels.
+Copy `examples/cartoon-pose-checkpoint-contract.example.json` and complete it only from verified checkpoint documentation or training metadata. Replace `checkpoint_sha256` with the exact digest of the local checkpoint (for example, run `sha256sum local-compatible-pose-checkpoint.pt` in Termux). The runner rejects a contract whose digest does not match the selected checkpoint. The contract is a declaration; the runner cannot inspect the semantic meaning of weight tensors. If compatibility is unknown, do not train or evaluate against the custom labels.
 
 ## C. Optional local training
 
