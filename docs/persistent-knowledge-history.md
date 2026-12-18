@@ -57,3 +57,9 @@ jobs:
 ```
 
 The collector is a reusable workflow, so it must be invoked at the job level, not under `steps`.
+
+## Wired producer: Noktebin economic motion graphics
+
+The economic motion workflow now runs the editorial pipeline, then the three visual specialists, and writes the compact event file to `artifacts/knowledge-audit-events.jsonl`. That file is included in the existing draft artifact `noktebin-inflation-motion-draft`. A dependent reusable-workflow job then downloads that artifact by the current run ID and consolidates its event into the rolling archive.
+
+This connection is committed on the feature branch. It has not yet been executed end-to-end, so successful cross-job artifact transfer and cache restoration remain unverified until a real Actions run completes.
