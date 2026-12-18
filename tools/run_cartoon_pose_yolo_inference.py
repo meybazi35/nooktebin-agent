@@ -36,7 +36,7 @@ def main():
     a=p.parse_args();video=Path(a.video);weights=Path(a.weights)
     if not video.is_file():raise SystemExit("Input video does not exist")
     if not weights.is_file():raise SystemExit("Weights must be a local checkpoint; downloads are disabled")
-    contract=validate_contract(a.checkpoint_contract)
+    contract=validate_contract(a.checkpoint_contract,weights)
     if not contract["valid"]:raise SystemExit("Checkpoint contract rejected:\\n- "+"\\n- ".join(contract["errors"]))
     if a.sample_fps<=0:raise SystemExit("sample-fps must be positive")
     try:
