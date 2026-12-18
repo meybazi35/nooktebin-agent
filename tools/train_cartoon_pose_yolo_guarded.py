@@ -34,7 +34,7 @@ def validate_training_inputs(data_yaml,weights,readiness_report,checkpoint_contr
         if report.get("ready") is not True:errors.append("training-readiness report is not ready")
         if report.get("source_video_leakage") is not False:errors.append("source-video leakage is not explicitly ruled out")
     except Exception as exc:errors.append(f"invalid readiness report: {exc}")
-    contract=validate_contract(contract_path)
+    contract=validate_contract(contract_path,weight)
     if not contract["valid"]:errors.extend(contract["errors"])
     notes.append("Checkpoint compatibility is based on the supplied contract declaration; weight tensors are not independently inspected.")
     return {"valid":not errors,"errors":errors,"notes":notes,
