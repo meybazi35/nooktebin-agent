@@ -1,6 +1,7 @@
 import React from "react";
 import {Composition} from "remotion";
 import {NoktebinProduction, ProductionProps} from "./NoktebinProduction";
+import {InflationExplainer} from "./InflationExplainer";
 
 const defaults: ProductionProps = {
   title: "نکته‌بین",
@@ -15,7 +16,16 @@ const defaults: ProductionProps = {
   ]
 };
 
-export const Root: React.FC = () => <Composition
+export const Root: React.FC = () => <>
+  <Composition
+    id="InflationExplainer"
+    component={InflationExplainer}
+    durationInFrames={1080}
+    fps={30}
+    width={1080}
+    height={1920}
+  />
+  <Composition
   id="NoktebinProduction"
   component={NoktebinProduction}
   durationInFrames={450}
@@ -26,4 +36,5 @@ export const Root: React.FC = () => <Composition
   calculateMetadata={({props}) => ({
     durationInFrames: Math.max(1, Math.round(props.durationSeconds * 30))
   })}
-/>;
+  />
+</>;
