@@ -15,7 +15,7 @@ class T(unittest.TestCase):
   return data,weights,ready,contract
  def test_valid_inputs(self):
   with tempfile.TemporaryDirectory() as d:
-   r=validate_training_inputs(*self.setup_files(Path(d)));self.assertTrue(r["valid"]);self.assertEqual(len(r["checkpoint_sha256"]),64)
+   r=validate_training_inputs(*self.setup_files(Path(d)));self.assertTrue(r["valid"],r["errors"]);self.assertEqual(len(r["checkpoint_sha256"]),64)
  def test_failed_readiness_blocks(self):
   with tempfile.TemporaryDirectory() as d:
    a=list(self.setup_files(Path(d)));a[2].write_text(json.dumps({"ready":False,"source_video_leakage":False}));self.assertFalse(validate_training_inputs(*a)["valid"])
