@@ -28,9 +28,16 @@ def export_coco(split_payload, output_dir, image_root=None, names=CANONICAL_LAND
             for character in frame["characters"]:
                 bbox=character["bbox"]; x,y,w,h=bbox
                 keypoints=_xyv(character["landmarks"],names)
+                width,height=frame.get("width"),frame.get("height")
+                if width and height:
+                    for ki in range(0,len(keypoints),3):
+                        keypoints[ki] *= width; keypoints[ki+1] *= height
+                    bbox=[x*width,y*height,w*width,h*height]
+                else:
+                    raise ValueError("COCO export requires width and height on every frame")
                 visible=sum(1 for i in range(2,len(keypoints),3) if keypoints[i]>0)
                 annotations.append({"id":next_ann,"image_id":image_id,"category_id":1,
-                    "character_id":character["character_id"],"bbox":[x,y,w,h],"area":w*h,
+                    "character_id":character["character_id"],"bbox":bbox,"area":bbox[2]*bbox[3],
                     "keypoints":keypoints,"num_keypoints":visible,"iscrowd":0})
                 next_ann+=1
             if image_root:
@@ -38,7 +45,7 @@ def export_coco(split_payload, output_dir, image_root=None, names=CANONICAL_LAND
                 if src.exists():
                     dest=out/partition/"images"/Path(filename).name; dest.parent.mkdir(parents=True,exist_ok=True)
                     shutil.copy2(src,dest)
-        doc={"info":{"description":"Cartoon pose dataset","format":"COCO keypoints normalized xy coordinates"},
+        doc={"info":{"description":"Cartoon pose dataset","format":"COCO keypoints pixel xy coordinates"},
              "images":images,"annotations":annotations,"categories":categories}
         target=out/partition; target.mkdir(parents=True,exist_ok=True)
         (target/"annotations.json").write_text(json.dumps(doc,ensure_ascii=False,indent=2),encoding="utf-8")
