@@ -1,0 +1,18 @@
+{
+  "name": "noktebin-economic-motion",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "remotion": "^4.0.300",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@remotion/cli": "^4.0.300",
+    "@types/react": "^18.3.18",
+    "typescript": "^5.7.3"
+  }
+}
