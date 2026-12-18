@@ -4,7 +4,7 @@ name: Agent Quality Evaluation Tests
 
 on:
   pull_request:
-    branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation, feature/character-continuity-qc]
+    branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation, feature/character-continuity-qc, feature/pose-motion-qc]
     paths:
       - "tools/agent_quality_evaluator.py"
       - "tools/media_technical_qc.py"
