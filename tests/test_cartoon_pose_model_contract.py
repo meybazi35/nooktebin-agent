@@ -3,7 +3,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 from cartoon_pose_model_contract import CANONICAL_LANDMARKS,FLIP_IDX,validate_contract
 class T(unittest.TestCase):
- def base(self): return {"keypoint_names":list(CANONICAL_LANDMARKS),"kpt_shape":[15,3],"flip_idx":FLIP_IDX,"bbox_format":"xywh_normalized","declaration":"Verified against documented custom checkpoint training schema."}
+ def base(self): return {"keypoint_names":list(CANONICAL_LANDMARKS),"kpt_shape":[15,3],"flip_idx":list(FLIP_IDX),"bbox_format":"xywh_normalized","declaration":"Verified against documented custom checkpoint training schema."}
  def test_valid(self):
   with tempfile.TemporaryDirectory() as d:
    p=Path(d)/"c.json";p.write_text(json.dumps(self.base()));r=validate_contract(p);self.assertTrue(r["valid"]);self.assertEqual(len(r["contract_sha256"]),64)
