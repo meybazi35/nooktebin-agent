@@ -1,6 +1,7 @@
 """Storyboard planning agent. Converts the approved script handoff into timed visual panels."""
 from camera_language import describe_camera, get_camera_knowledge
 from action_motion import describe_action, get_action_knowledge
+from character_performance import describe_character_performance, get_character_performance_knowledge
 
 def run(data):
     script = data["script"]
@@ -16,17 +17,21 @@ def run(data):
         panels.append({"panel": index, "time": shot["time"], "visual": shot["visual"],
                        "camera": camera, "camera_direction": describe_camera(camera),
                        "action_direction": describe_action(shot["visual"]),
+                       "character_performance": describe_character_performance(shot["visual"] + " " + dialogue),
                        "on_screen_text": dialogue})
     return {"agent": "visual-storyboard", "status": "draft", "requires_human_review": True,
             "payload": {"layout": "2x2", "aspect_ratio": "1:1", "duration_seconds": 12,
                         "camera_curriculum_version": get_camera_knowledge()["schema_version"],
                         "action_motion_curriculum_version": get_action_knowledge()["schema_version"],
+                        "character_performance_curriculum_version": get_character_performance_knowledge()["schema_version"],
                         "sequence_camera_checks": [
                             "Preserve 180-degree line and screen direction where applicable",
                             "Vary shot size only when it improves information or emotion",
                             "Use motivated movement; static framing is valid",
                             "Keep all essential text, faces and actions visible",
                             "Stage major movements with anticipation, action, accent, follow-through and settle",
-                            "Keep fictional action non-graphic and silhouettes spatially distinct"
+                            "Keep fictional action non-graphic and silhouettes spatially distinct",
+                            "Coordinate body mechanics, face, gaze, gesture, dialogue and secondary motion",
+                            "Preserve approved character model sheets and identity across panels"
                         ],
                         "panels": panels}}

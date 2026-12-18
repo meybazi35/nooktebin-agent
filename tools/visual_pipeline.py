@@ -55,6 +55,10 @@ def _apply_model(agent, topic, inputs, output):
                     if not isinstance(new["action_notes"], str):
                         raise ValueError("action_notes must be a string")
                     panel["action_notes"] = new["action_notes"]
+                if "performance_notes" in new:
+                    if not isinstance(new["performance_notes"], str):
+                        raise ValueError("performance_notes must be a string")
+                    panel["performance_notes"] = new["performance_notes"]
                 if "transition_notes" in new:
                     panel["transition_notes"] = new["transition_notes"]
                 merged_panels.append(panel)
@@ -116,6 +120,7 @@ def run_visual_pipeline(editorial_result, style_profile=None):
                              "agent_modes": modes,
                              "camera_curriculum": "shared camera-language v1.0; shot sizes, angles, movement, lens/focus, composition and continuity",
                              "action_motion_curriculum": "shared action-motion v1.0; anticipation, action, accent, follow-through, settle, silhouette, weight, prop continuity and non-graphic staging",
+                             "character_performance_curriculum": "shared character-performance v1.0; body mechanics, facial acting, gesture, secondary motion, lip sync, timing/spacing and identity continuity",
                              "note": "Model output is constrained and structurally validated; fallback preserves deterministic drafts."},
         "outputs": visual_agents,
         "generation": {"provider": "Hugging Face ZeroGPU", "submitted": False,

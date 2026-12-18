@@ -3,6 +3,7 @@ from copy import deepcopy
 from visual_intelligence import get_style_profile, get_style_knowledge
 from camera_language import get_camera_knowledge
 from action_motion import get_action_knowledge
+from character_performance import get_character_performance_knowledge
 
 def run(data):
     brief = data["brief"]
@@ -11,6 +12,7 @@ def run(data):
     knowledge = get_style_knowledge()
     camera = get_camera_knowledge()
     action_motion = get_action_knowledge()
+    character_performance = get_character_performance_knowledge()
     return {
         "agent": "visual-art-director",
         "status": "draft",
@@ -24,6 +26,7 @@ def run(data):
                     "style_categories": knowledge["style_categories"]},
             "camera_language": camera,
             "action_motion": action_motion,
+            "character_performance": character_performance,
             "design_constraints": ["No overlapping text/logo", "No watermark",
                                    "Keep all storyboard panels distinct",
                                    "Preserve supplied text exactly",
@@ -31,6 +34,8 @@ def run(data):
                                    "Every shot must have a narrative camera purpose",
                                    "Maintain screen direction, eyelines and spatial continuity",
                                    "Use readable anticipation, action, follow-through and settle for major movement",
-                                   "Keep action fictional, stylized and non-graphic"]
+                                   "Keep action fictional, stylized and non-graphic",
+                                   "Preserve character model sheets, facial identity and costume continuity",
+                                   "Coordinate body mechanics, facial acting, gestures, secondary motion and lip sync"]
         }
     }
