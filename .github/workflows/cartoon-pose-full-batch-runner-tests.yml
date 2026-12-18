@@ -1,0 +1,34 @@
+name: Cartoon Pose Full Batch Runner Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-single-command-workflow, feature/cartoon-pose-full-batch-runner]
+    paths:
+      - "tools/run_cartoon_pose_experiment.py"
+      - "tools/merge_cartoon_pose_annotations.py"
+      - "tests/test_cartoon_pose_experiment_runner.py"
+      - "tests/test_merge_cartoon_pose_annotations.py"
+      - "docs/cartoon-pose-one-command-experiment.md"
+      - ".github/workflows/cartoon-pose-full-batch-runner-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-full-batch-runner]
+    paths:
+      - "tools/run_cartoon_pose_experiment.py"
+      - "tools/merge_cartoon_pose_annotations.py"
+      - "tests/test_cartoon_pose_experiment_runner.py"
+      - "tests/test_merge_cartoon_pose_annotations.py"
+      - "docs/cartoon-pose-one-command-experiment.md"
+      - ".github/workflows/cartoon-pose-full-batch-runner-tests.yml"
+permissions:
+  contents: read
+jobs:
+  batch-runner:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m compileall -q tools tests
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_experiment_runner.py" -v
+      - run: python -m unittest discover -s tests -p "test_merge_cartoon_pose_annotations.py" -v
+      - run: python -m unittest discover -s tests -p "test_cartoon_pose_explicit_holdout.py" -v
