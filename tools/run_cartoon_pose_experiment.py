@@ -7,6 +7,18 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 TOOLS=ROOT/"tools"
 
+def choose_annotation_inputs(single_annotations,batch_annotations,batch_image_roots):
+    if single_annotations and batch_annotations:
+        raise ValueError("use either --annotations or --annotation-inputs, not both")
+    if batch_annotations:
+        if not batch_image_roots or len(batch_annotations)!=len(batch_image_roots):
+            raise ValueError("each --annotation-inputs entry needs exactly one matching --images-roots entry")
+        return {"mode":"merge_batches","annotations":list(batch_annotations),"image_roots":list(batch_image_roots)}
+    if single_annotations:
+        if batch_image_roots:raise ValueError("--images-roots is only valid with --annotation-inputs")
+        return {"mode":"single","annotations":single_annotations,"image_root":None}
+    raise ValueError("provide --annotations or --annotation-inputs")
+
 def validate_test_holdout(split_payload,ground_truth,test_video_name):
     splits=split_payload.get("splits",{})
     test_frames=splits.get("test",[])
@@ -103,7 +115,7 @@ def run(args):
 
 def main():
     p=argparse.ArgumentParser(description="Prepare and optionally train/evaluate a custom cartoon pose model")
-    p.add_argument("--annotations",required=True);p.add_argument("--images-root",default=".")
+    p.add_argument("--annotations");p.add_argument("--annotation-inputs",nargs="+");p.add_argument("--images-roots",nargs="+");p.add_argument("--images-root",default=".")
     p.add_argument("--output-dir",default="cartoon-pose-experiment")
     p.add_argument("--prepare-only",action="store_true");p.add_argument("--confirm-training",action="store_true")
     p.add_argument("--weights");p.add_argument("--checkpoint-contract");p.add_argument("--test-video");p.add_argument("--test-annotations")
