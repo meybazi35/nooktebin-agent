@@ -34,7 +34,7 @@ function current(){return annotations[key()]||(annotations[key()]={bbox:null,lan
 function point(e){let r=canvas.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(e.clientX-r.left)/r.width)),y:Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))}}
 function draw(){
  if(!frames.length)return;
- img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;paint()};
+ img.onload=()=>{canvas.width=img.naturalWidth;canvas.height=img.naturalHeight;frames[index].width=img.naturalWidth;frames[index].height=img.naturalHeight;paint()};
  img.src=frames[index].url;$("counter").textContent=(index+1)+" / "+frames.length;updateSummary();
 }
 function paint(){
@@ -58,7 +58,7 @@ $("export").onclick=()=>{
  Object.entries(annotations).forEach(([k,a])=>{
   if(!a || (!a.bbox && !Object.keys(a.landmarks).length))return;
   const [idx,cid]=k.split(":");const i=Number(idx);if(!frames[i])return;
-  if(!grouped.has(i))grouped.set(i,{source_video:source,frame_index:frames[i].frameIndex,image:frames[i].file.name,characters:[]});
+  if(!grouped.has(i))grouped.set(i,{source_video:source,frame_index:frames[i].frameIndex,image:frames[i].file.name,width:frames[i].width,height:frames[i].height,characters:[]});
   grouped.get(i).characters.push({character_id:cid,bbox:a.bbox,landmarks:Object.fromEntries(Object.entries(a.landmarks).map(([name,p])=>[name,{x:p.x,y:p.y,visibility:1}]))});
  });
  const rows=Array.from(grouped.values()).sort((a,b)=>a.frame_index-b.frame_index);
