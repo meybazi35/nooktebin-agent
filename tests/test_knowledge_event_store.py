@@ -48,5 +48,23 @@ class KnowledgeEventStoreTests(unittest.TestCase):
             self.assertNotIn("full_output", raw)
             self.assertIn('"scores"', raw)
 
+
+    def test_quality_events_are_valid_jsonl_lines(self):
+        import json
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
+        from knowledge_event_store import record_quality_review
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "quality.jsonl"
+            review = {
+                "agent": "audio-director", "source": "audio_model",
+                "human_approved": False, "scores": {"cue_timing": 4},
+            }
+            record_quality_review(path, review)
+            record_quality_review(path, review)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(all(json.loads(line)["event_type"] == "agent_quality_review" for line in lines))
+
 if __name__ == "__main__":
     unittest.main()
