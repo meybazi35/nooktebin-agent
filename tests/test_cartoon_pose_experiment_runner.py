@@ -1,4 +1,4 @@
-import json,os,shutil,sys,tempfile,unittest
+import base64,json,os,shutil,sys,tempfile,unittest
 from types import SimpleNamespace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
@@ -23,7 +23,7 @@ class T(unittest.TestCase):
   with tempfile.TemporaryDirectory() as td:
    root=Path(td);inputs=[];roots=[]
    for video in ("a","b","c"):
-    folder=root/video;folder.mkdir();(folder/"frame-0000000.jpg").write_bytes(b"jpeg")
+    folder=root/video;folder.mkdir();(folder/"frame-0000000.jpg").write_bytes(base64.b64decode("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx7/2wBDAQUFBQcGBw4ICA4eFBEUHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh7/wAARCAAgACADASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDqqKKK+iPBCiiigAooooAKKKKAP//Z"))
     data={"frames":[{"source_video":video+".mp4","frame_index":0,"image":"frame-0000000.jpg",
       "characters":[{"character_id":"hero","bbox":[.1,.1,.8,.8],"landmarks":{
        "head_center":{"x":.5,"y":.2,"visibility":1},"neck":{"x":.5,"y":.3,"visibility":1},
