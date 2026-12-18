@@ -19,7 +19,7 @@
 - [ ] Configure a real LLM provider and run a controlled end-to-end model test.
 - [ ] Verify the latest CI run for the search integration commits.
 - [ ] Add source credibility and claim-support review beyond structural validation.
-- [ ] Add real YouTube Analytics integration (requires explicit setup and permissions).
+- [ ] Add real YouTube Analytics integration (requires explicit setup and permissions).\n- [x] Add a visual production sub-pipeline connected to the six-agent editorial output.\n- [x] Add art-direction, four-panel storyboard, and visual-prompt specialist modules with sequential handoffs.\n- [x] Add optional Hugging Face ZeroGPU generation step to the promo workflow; requires `HF_TOKEN` and explicit manual approval.\n- [ ] Add model-backed autonomous reasoning to the three visual specialists.\n- [ ] Add semantic image QC using a vision model and human review.
 
 ## Capability boundary
 The optional Brave adapter performs a live search request and stores returned result metadata/snippets. It does not open pages, verify publisher identity, assess source credibility, or prove that a result supports a claim. The manual workflow can run from GitHub Actions but requires the user to configure secrets for live search or model drafting. Human review remains mandatory, and publishing is not automated.
