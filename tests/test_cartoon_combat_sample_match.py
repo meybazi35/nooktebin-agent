@@ -21,6 +21,12 @@ class CartoonCombatSampleMatchTests(unittest.TestCase):
         self.assertEqual(package["shots"][-1]["finale"]["selected_finisher"]["character"], "fire")
         self.assertTrue(all(shot["finale"]["all_characters_unharmed"] for shot in package["shots"]))
         self.assertTrue(all(shot["review"]["human_review_required"] for shot in package["shots"]))
+        expected_props = {"fire": "sunflare_orb", "shadow": "echo_ribbon", "ice": "frost_prism", "lightning": "glow_loop"}
+        for shot in package["shots"]:
+            for character in shot["cast"]:
+                self.assertEqual(character["signature_prop"]["id"], expected_props[character["archetype"]])
+                self.assertTrue(character["signature_prop"]["safety"])
+                self.assertTrue(character["continuity_locks"])
 
     def test_shots_keep_team_staging_and_continuity_chain(self):
         package = build_sample_package()
