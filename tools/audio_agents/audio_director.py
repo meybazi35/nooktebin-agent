@@ -1,5 +1,6 @@
 """Deterministic audio director using the shared sound-design knowledge."""
 from audio_intelligence import get_audio_knowledge, plan_audio_cues
+from knowledge_governance import build_knowledge_pack, attach_knowledge_receipt
 
 def run(data):
     data = data or {}
@@ -19,3 +20,14 @@ def run(data):
             "qc_checklist": knowledge["quality_control"],
         },
     }
+
+
+_run_audio_director = run
+def run(data):
+    data = data or {}
+    result = _run_audio_director(data)
+    project = data.get("project", "generic")
+    pack = build_knowledge_pack("audio-director", project)
+    result["payload"]["knowledge_pack"] = pack
+    return attach_knowledge_receipt("audio-director", result, pack,
+        applied_rules=["voice intelligibility", "Persian pronunciation review", "motivated SFX", "mix priority", "audio QC"])
