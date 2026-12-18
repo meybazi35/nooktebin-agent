@@ -1,3 +1,4 @@
+// Dedicated economic motion-graphics entry point.
 import React from "react";
 import {Composition} from "remotion";
 import {InflationExplainer} from "./InflationExplainer";
