@@ -1,5 +1,6 @@
 name: Agent Quality Evaluation Tests
 # Includes offline audio/video technical QC and independent semantic-review bridge tests.
+# Audio silence detector fixture and report fields are covered by unit tests.
 
 on:
   pull_request:
