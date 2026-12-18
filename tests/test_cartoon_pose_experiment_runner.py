@@ -1,4 +1,4 @@
-import json,sys,tempfile,unittest
+import json,os,shutil,sys,tempfile,unittest
 from types import SimpleNamespace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
@@ -43,6 +43,10 @@ class T(unittest.TestCase):
    self.assertEqual(result["status"],"prepared_only")
    self.assertTrue((root/"out"/"merged-annotations.json").is_file())
    self.assertTrue((root/"out"/"prepared"/"yolo-dataset"/"dataset.yaml").is_file())
+   artifact=os.environ.get("CARTOON_POSE_SMOKE_ARTIFACT")
+   if artifact:
+    destination=Path(artifact);destination.mkdir(parents=True,exist_ok=True)
+    shutil.copytree(root/"out",destination/"synthetic-prepare-only",dirs_exist_ok=True)
  def test_finetuned_contract_binds_new_weights_hash(self):
   import hashlib
   from run_cartoon_pose_experiment import create_finetuned_contract
