@@ -21,6 +21,36 @@ def _load_records(path):
     return records
 
 
+
+def _agent_progress(run_events, minimum_reports=4):
+    """Compare chronological early/late samples without scoring tiny samples."""
+    observations = {}
+    for event in sorted(run_events, key=lambda item: str(item.get("recorded_at", ""))):
+        for report in event.get("reports", []):
+            if not isinstance(report, dict):
+                continue
+            agent = str(report.get("agent", "unknown"))
+            findings = [f for f in report.get("findings", []) if isinstance(f, dict) and f.get("status") in {"pass", "fail"}]
+            if not findings:
+                continue
+            rate = sum(1 for f in findings if f.get("status") == "pass") / len(findings) * 100
+            observations.setdefault(agent, []).append({"pass_rate": rate})
+    result = {}
+    for agent, rows in sorted(observations.items()):
+        count = len(rows)
+        if count < minimum_reports:
+            result[agent] = {"sample_reports": count, "status": "insufficient_sample", "minimum_reports": minimum_reports, "early_pass_rate_percent": None, "recent_pass_rate_percent": None, "change_percentage_points": None, "trend": "not_assessed"}
+            continue
+        midpoint = count // 2
+        early, recent = rows[:midpoint], rows[midpoint:]
+        early_rate = sum(x["pass_rate"] for x in early) / len(early)
+        recent_rate = sum(x["pass_rate"] for x in recent) / len(recent)
+        change = recent_rate - early_rate
+        trend = "improving" if change > 1 else ("declining" if change < -1 else "stable")
+        result[agent] = {"sample_reports": count, "status": "assessed", "early_sample_reports": len(early), "recent_sample_reports": len(recent), "early_pass_rate_percent": round(early_rate, 1), "recent_pass_rate_percent": round(recent_rate, 1), "change_percentage_points": round(change, 1), "trend": trend}
+    return result
+
+
 def build_dashboard(audit_records=None, learning_records=None, domain_versions=None):
     """Aggregate only supplied records; absent data remains explicitly unavailable."""
     audit_records = list(audit_records or [])
@@ -66,11 +96,12 @@ def build_dashboard(audit_records=None, learning_records=None, domain_versions=N
 
     compliance = round((passed / checks) * 100, 1) if checks else None
     return {
-        "schema_version": "1.0",
+        "schema_version": "1.1",
         "source_counts": {"audit_records": len(audit_records), "audit_reports": len(reports),
                           "learning_records": len(learning_records)},
         "runs": {"total": len(run_events), "projects": dict(sorted(projects.items())),
                  "run_ids": [str(r.get("run_id", "unknown")) for r in run_events]},
+        "agent_progress": _agent_progress(run_events),
         "audit": {
             "checks": checks, "passed": passed, "failed": failed,
             "uncertain": uncertain, "deterministic_pass_rate_percent": compliance,
