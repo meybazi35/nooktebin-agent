@@ -24,7 +24,7 @@ on:
         type: string
         default: "knowledge-audit-events"
   schedule:
-    - cron: "23 3 * * 1"
+    - cron: "23 3 * * 1,4"
 
 permissions:
   actions: read
