@@ -28,7 +28,7 @@ issue exists; otherwise choose revise or human_review."""
 def _config():
     key=os.getenv("NOKTEBIN_LLM_API_KEY","").strip()
     if not key: return None
-    model=os.getenv("NOKTEBIN_LLM_MODEL","").strip()
+    model=(os.getenv("NOKTEBIN_VISION_MODEL","").strip() or os.getenv("NOKTEBIN_LLM_MODEL","").strip())
     base=(os.getenv("NOKTEBIN_LLM_BASE_URL","").strip() or "https://api.openai.com/v1").rstrip("/")
     parsed=urlparse(base)
     if not model: raise ValueError("NOKTEBIN_LLM_MODEL is required when the LLM key is configured")
