@@ -144,6 +144,14 @@ def render_markdown(report):
     lines.extend([f"- {key}: {value}" for key, value in audit["decisions"].items()] or ["- داده‌ای موجود نیست"])
     lines += ["", "## خطاهای پرتکرار"]
     lines.extend([f"- {item['rule_id']}: {item['count']}" for item in audit["most_frequent_failures"]] or ["- داده‌ای موجود نیست"])
+    lines += ["", "## روند عملکرد ایجنت‌ها"]
+    for agent, item in report.get("agent_progress", {}).items():
+        if item["status"] == "assessed":
+            lines.append("- %s: %s (%s واحد درصد)" % (agent, item["trend"], item["change_percentage_points"]))
+        else:
+            lines.append("- %s: نمونه ناکافی (%s/%s)" % (agent, item["sample_reports"], item["minimum_reports"]))
+    if not report.get("agent_progress"):
+        lines.append("- داده زمانی کافی وجود ندارد")
     lines += ["", "## نسخه حوزه‌های دانش"]
     lines.extend([f"- {key}: {value}" for key, value in report["domain_versions"].items()] or ["- نسخه‌ای ارائه نشده است"])
     lines += ["", "## محدودیت‌ها",
