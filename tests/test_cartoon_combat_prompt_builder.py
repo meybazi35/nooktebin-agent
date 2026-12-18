@@ -1,6 +1,7 @@
 import unittest
 
 from tools.cartoon_combat_engine import build_scene
+from tools.cartoon_combat_match_planner import build_match
 from tools.cartoon_combat_prompt_builder import SAFE_NEGATIVE, build_shot_prompts
 
 
@@ -27,6 +28,16 @@ class CartoonCombatPromptBuilderTests(unittest.TestCase):
         result = build_shot_prompts(build_scene(["fire", "ice"]))
         self.assertEqual(result["shots"][0]["negative_prompt"], SAFE_NEGATIVE)
         self.assertTrue(any("no blood" in item for item in SAFE_NEGATIVE))
+
+    def test_compiles_multi_team_match_and_filters_active_participants(self):
+        plan = build_match(["fire", "ice"], ["shadow", "lightning"], duration_seconds=28)
+        result = build_shot_prompts(plan, project="noktebin")
+        active = next(item for item in result["shots"] if item["beat"] == "alternating_flourish")
+        self.assertEqual({item["archetype"] for item in active["characters"]},
+                         {"fire", "ice", "shadow", "lightning"})
+        self.assertEqual(active["characters"][0]["team"], "team_a")
+        self.assertEqual(active["characters"][2]["team"], "team_b")
+        self.assertEqual(result["project"], "Noktebin")
 
     def test_rejects_non_plan_input(self):
         with self.assertRaises(ValueError):
