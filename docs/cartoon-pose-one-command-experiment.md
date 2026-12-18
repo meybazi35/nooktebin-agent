@@ -14,6 +14,20 @@ python tools/run_cartoon_pose_experiment.py \
 
 This validates annotations, pins a chosen held-out video if supplied, creates source-video-disjoint splits, exports YOLO labels and writes a training-readiness report. It does not train.
 
+## Start directly from per-video annotation exports
+
+If you have not merged the video batches yet, pass each annotation JSON with its matching image folder. The runner merges them into collision-safe filenames before preparing the dataset:
+
+```bash
+python tools/run_cartoon_pose_experiment.py \
+  --annotation-inputs episode-a.json episode-b.json episode-c.json \
+  --images-roots frames/episode-a frames/episode-b frames/episode-c \
+  --output-dir cartoon-pose-experiment \
+  --prepare-only
+```
+
+For a single already-merged annotation JSON, use `--annotations` with `--images-root` as shown above. Do not mix the two input modes.
+
 ## Full opt-in experiment
 
 The held-out video must be one of the source videos in the annotation file. Its ground-truth annotations must use the exact video filename as source_video and frame indices from that same test partition.
