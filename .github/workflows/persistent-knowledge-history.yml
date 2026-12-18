@@ -18,7 +18,6 @@ on:
       source_run_id:
         type: string
         required: false
-        type: string
         default: ""
       source_artifact_name:
         type: string
@@ -97,5 +96,7 @@ jobs:
             artifacts/knowledge-history/events.jsonl
             artifacts/knowledge-dashboard.json
             artifacts/knowledge-dashboard.md
+            artifacts/knowledge-dashboard-quality.json
+            artifacts/knowledge-dashboard-quality.md
           if-no-files-found: error
           retention-days: 90
