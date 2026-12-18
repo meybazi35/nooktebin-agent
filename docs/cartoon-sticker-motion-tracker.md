@@ -5,7 +5,8 @@ An optional experimental baseline for flat 2D sticker characters. It is separate
 ## Method
 - HSV color masks for high-saturation red, cyan, and purple character families (customization is possible in the module).
 - Connected-component grouping to combine nearby colored pieces into a character candidate.
-- Heuristic nearest-center association between sampled frames.
+- Shot-boundary detection using HSV histograms; track IDs are scoped to detected shots.
+- Velocity-predicted nearest-center association with size-change penalties and short-gap tolerance.
 - Normalized center and bounding-box tracks, component counts, and geometric path metrics.
 - Optional MP4 overlay with colored boxes, center markers, and component-derived anchors.
 
