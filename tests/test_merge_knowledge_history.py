@@ -40,5 +40,22 @@ class KnowledgeHistoryMergeTests(unittest.TestCase):
             self.assertEqual(result, [])
 
 
+
+    def test_preserves_quality_review_events_for_quality_dashboard(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "incoming.jsonl"
+            review = {
+                "event_type": "agent_quality_review", "run_id": "quality-1",
+                "project": "Noktebin", "agent": "visual-storyboard",
+                "recorded_at": "2026-12-18T12:00:00Z",
+                "human_approved": True, "status": "approved",
+                "weighted_score_5": 4.5, "scores": {"continuity": 5},
+            }
+            source.write_text(json.dumps(review) + "\\n", encoding="utf-8")
+            merged = merge_history(root / "history.jsonl", [source])
+            self.assertEqual(len(merged), 1)
+            self.assertEqual(merged[0]["event_type"], "agent_quality_review")
+
 if __name__ == "__main__":
     unittest.main()
