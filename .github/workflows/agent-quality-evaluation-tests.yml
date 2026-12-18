@@ -5,6 +5,11 @@ on:
     branches: [feature/cross-agent-telemetry, feature/agent-quality-evaluation]
     paths:
       - "tools/agent_quality_evaluator.py"
+      - "tools/knowledge_event_store.py"
+      - "tools/merge_knowledge_history.py"
+      - ".github/workflows/persistent-knowledge-history.yml"
+      - "tests/test_knowledge_event_store.py"
+      - "tests/test_merge_knowledge_history.py"
       - "tools/run_agent_quality_evaluation.py"
       - "tests/test_agent_quality_evaluator.py"
       - ".github/workflows/agent-quality-evaluation-tests.yml"
@@ -31,3 +36,7 @@ jobs:
         run: python -m compileall -q tools tests
       - name: Test quality evaluator
         run: python -m unittest discover -s tests -p "test_agent_quality_evaluator.py" -v
+      - name: Test event store
+        run: python -m unittest discover -s tests -p "test_knowledge_event_store.py" -v
+      - name: Test history merge
+        run: python -m unittest discover -s tests -p "test_merge_knowledge_history.py" -v
