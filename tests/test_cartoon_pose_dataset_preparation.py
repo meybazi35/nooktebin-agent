@@ -42,7 +42,7 @@ class CartoonPosePreparationTests(unittest.TestCase):
             root=Path(td);images=root/"images";images.mkdir()
             rows=[]
             for video in ("a","b","c"):
-                name=f"{video}.jpg";(images/name).write_bytes(b"img");rows.append(frame(video,0))
+                name=f"{video}-0.jpg";(images/name).write_bytes(b"img");rows.append(frame(video,0))
             with self.assertRaises(ValueError):
                 prepare({"frames":rows},images,root/"out",min_character_instances=1,require_clean_audit=True)
 
