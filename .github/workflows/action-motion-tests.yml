@@ -1,4 +1,5 @@
 name: Action Motion Curriculum Tests
+# Updated after fixing floating-point tolerance in the unit test.
 
 on:
   pull_request:
