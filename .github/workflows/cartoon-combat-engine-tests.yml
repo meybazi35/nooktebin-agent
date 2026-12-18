@@ -17,6 +17,8 @@ on:
       - "tests/test_cartoon_combat_plan_auditor.py"
       - "tests/test_cartoon_combat_shot_exporter.py"
       - "tests/test_cartoon_combat_match_planner.py"
+      - "tests/test_cartoon_combat_sample_match.py"
+      - "examples/cartoon-combat/**"
       - "docs/cartoon-combat-shot-prompt-builder.md"
       - "docs/cartoon-combat-plan-auditor.md"
       - "docs/cartoon-combat-shot-exporter.md"
@@ -37,3 +39,13 @@ jobs:
           python -m unittest discover -s tests -p "test_cartoon_combat_plan_auditor.py" -v
           python -m unittest discover -s tests -p "test_cartoon_combat_shot_exporter.py" -v
           python -m unittest discover -s tests -p "test_cartoon_combat_match_planner.py" -v
+          python -m unittest discover -s tests -p "test_cartoon_combat_sample_match.py" -v
+      - name: Generate audited four-character sample package
+        run: python examples/cartoon-combat/generate_sample_match.py --output artifacts/cartoon-combat/sample-match-package.json
+      - name: Upload sample match package
+        uses: actions/upload-artifact@v4
+        with:
+          name: cartoon-combat-sample-match
+          path: artifacts/cartoon-combat/sample-match-package.json
+          if-no-files-found: error
+          retention-days: 14
