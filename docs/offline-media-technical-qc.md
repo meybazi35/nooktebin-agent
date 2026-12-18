@@ -17,7 +17,7 @@ For video it reports stream codec, duration, dimensions, frame rate, pixel forma
 - Unexpected or low frame rate.
 - Missing dimensions or duration metadata.
 - Potential black segments and long frozen frames.
-- Potentially clipped peaks and very low RMS levels.
+- Potentially clipped peaks, very low RMS levels, and long silence segments.
 - Basic format/stream metadata issues.
 
 ## What this cannot determine
