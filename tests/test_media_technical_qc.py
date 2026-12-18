@@ -19,7 +19,7 @@ class MediaTechnicalQCTests(unittest.TestCase):
                 "sample_rate": "44100", "channels": 2, "channel_layout": "stereo",
             }],
         }
-        run.return_value = "Peak level dB: -1.2\nRMS level dB: -22.5\n"
+        run.return_value = "Peak level dB: -1.2\nRMS level dB: -22.5\nsilence_start: 2.0\n"
         with patch.object(qc.shutil, "which", return_value="/usr/bin/ffmpeg"):
             result = qc.analyze_audio("voice.wav")
         self.assertEqual(result["status"], "analyzed")
