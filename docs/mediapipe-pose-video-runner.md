@@ -16,6 +16,6 @@ The runner samples frames, detects up to the configured number of people, and cu
 ## Important limitations
 - The current QC pass follows only the first detected person; it is not multi-character identity tracking.
 - MediaPipe is designed for human pose estimation. It may fail on sticker characters, stylized cartoon proportions, extreme poses, or heavy occlusion. Do not treat missed cartoon landmarks as a character failure.
-- Sampling at 5 FPS can miss short actions. Increase sample FPS for short/fast scenes while keeping compute limits in mind.
+- Sampling at 5 FPS can miss short actions. Increase sample FPS for short/fast scenes while keeping compute limits in mind. The sampler uses source-frame timestamps so MediaPipe VIDEO mode receives strictly increasing timestamps.
 - This is signal analysis, not a semantic animation-quality score. Human review is required.
 - The model is an external dependency and must be re-downloaded in each fresh environment unless cached.
