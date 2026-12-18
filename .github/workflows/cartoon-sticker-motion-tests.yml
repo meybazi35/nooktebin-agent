@@ -1,7 +1,7 @@
 name: Cartoon Sticker Motion Tracker Tests
 on:
   pull_request:
-    branches: [feature/animation-intelligence-overlay, feature/cartoon-sticker-motion-tracker]
+    branches: [feature/animation-intelligence-overlay, feature/cartoon-sticker-motion-tracker, feature/sticker-tracking-continuity]
     paths:
       - "tools/cartoon_sticker_tracker.py"
       - "tools/run_cartoon_sticker_motion.py"
@@ -9,7 +9,7 @@ on:
       - "docs/cartoon-sticker-motion-tracker.md"
       - ".github/workflows/cartoon-sticker-motion-tests.yml"
   push:
-    branches: [feature/cartoon-sticker-motion-tracker]
+    branches: [feature/cartoon-sticker-motion-tracker, feature/sticker-tracking-continuity]
     paths:
       - "tools/cartoon_sticker_tracker.py"
       - "tools/run_cartoon_sticker_motion.py"
