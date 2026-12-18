@@ -50,6 +50,25 @@ class KnowledgeDashboardTests(unittest.TestCase):
         self.assertEqual(result["corrections"]["approved_proposals"], 0)
         self.assertIn("اندازه‌گیری نشده", render_markdown(result))
 
+    def test_agent_progress_compares_early_and_recent_runs(self):
+        events = []
+        statuses = ["fail", "fail", "pass", "pass"]
+        for index, status in enumerate(statuses):
+            events.append({"event_type": "knowledge_audit_run", "recorded_at": "2026-12-18T10:0%d:00+00:00" % index, "run_id": str(index), "reports": [{"agent": "audio-director", "decision": "review", "findings": [{"rule_id": "audio.test", "status": status}]}]})
+        result = build_dashboard(events)
+        progress = result["agent_progress"]["audio-director"]
+        self.assertEqual(progress["status"], "assessed")
+        self.assertEqual(progress["early_pass_rate_percent"], 0.0)
+        self.assertEqual(progress["recent_pass_rate_percent"], 100.0)
+        self.assertEqual(progress["change_percentage_points"], 100.0)
+        self.assertEqual(progress["trend"], "improving")
+
+    def test_agent_progress_does_not_score_small_samples(self):
+        events = [{"event_type": "knowledge_audit_run", "recorded_at": "2026-12-18T10:00:00Z", "reports": [{"agent": "audio-director", "findings": [{"status": "pass"}]}]}]
+        progress = build_dashboard(events)["agent_progress"]["audio-director"]
+        self.assertEqual(progress["status"], "insufficient_sample")
+        self.assertIsNone(progress["change_percentage_points"])
+
 
 if __name__ == "__main__":
     unittest.main()
