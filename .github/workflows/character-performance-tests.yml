@@ -1,0 +1,39 @@
+name: Character Performance Curriculum Tests
+
+on:
+  pull_request:
+    branches: [feature/action-motion-library]
+    paths:
+      - "tools/character_performance.py"
+      - "tools/visual_agents/**"
+      - "tools/visual_pipeline.py"
+      - "tests/test_character_performance.py"
+      - ".github/workflows/character-performance-tests.yml"
+  push:
+    branches: [feature/character-performance-library]
+    paths:
+      - "tools/character_performance.py"
+      - "tools/visual_agents/**"
+      - "tools/visual_pipeline.py"
+      - "tests/test_character_performance.py"
+      - ".github/workflows/character-performance-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  character-performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile tools and tests
+        run: python -m compileall -q tools tests
+      - name: Test character performance curriculum and agent integration
+        run: python -m unittest discover -s tests -p "test_character_performance.py" -v
+      - name: Test action motion regression
+        run: python -m unittest discover -s tests -p "test_action_motion.py" -v
+      - name: Test camera language regression
+        run: python -m unittest discover -s tests -p "test_camera_language.py" -v
