@@ -17,7 +17,7 @@ def validate_training_inputs(data_yaml,weights,readiness_report,checkpoint_contr
         if not root.is_absolute():root=(data.parent/root).resolve()
         expected=[len(CANONICAL_LANDMARKS),3]
         if cfg.get("kpt_shape")!=expected:errors.append(f"dataset kpt_shape must be {expected}")
-        if cfg.get("flip_idx")!=FLIP_IDX:errors.append("dataset flip_idx does not match canonical left/right mapping")
+        if cfg.get("flip_idx")!=list(FLIP_IDX):errors.append("dataset flip_idx does not match canonical left/right mapping")
         for key in ("train","val","test"):
             value=cfg.get(key)
             if not value:errors.append(f"dataset YAML missing {key} path");continue
