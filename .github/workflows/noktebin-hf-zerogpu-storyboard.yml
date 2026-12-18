@@ -11,6 +11,14 @@ on:
           - "no"
           - "yes"
         default: "no"
+      run_vision_qc:
+        description: "Allow one vision-model image review; your model provider may charge for this call"
+        required: true
+        type: choice
+        options:
+          - "no"
+          - "yes"
+        default: "no"
 
 permissions:
   contents: read
@@ -44,9 +52,9 @@ jobs:
 
       - name: Run optional vision QC on the generated image
         env:
-          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_API_KEY: ${{ inputs.run_vision_qc == 'yes' && secrets.NOKTEBIN_LLM_API_KEY || '' }}
           NOKTEBIN_LLM_MODEL: ${{ secrets.NOKTEBIN_LLM_MODEL }}
-          NOKTEBIN_VISION_MODEL: ${{ secrets.NOKTEBIN_VISION_MODEL }}
+          NOKTEBIN_VISION_MODEL: ${{ inputs.run_vision_qc == 'yes' && secrets.NOKTEBIN_VISION_MODEL || '' }}
           NOKTEBIN_LLM_BASE_URL: ${{ secrets.NOKTEBIN_LLM_BASE_URL }}
         run: |
           python - <<'PY'
