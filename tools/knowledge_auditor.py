@@ -94,10 +94,12 @@ def audit_agent_output(output, project="generic", expected=None):
                 "عبارت‌های الزام‌آور کاربر بررسی شدند."))
 
     elif agent == "audio-director":
-        cues = payload.get("cue_sheet", [])
+        cue_sheet = payload.get("cue_sheet", [])
+        cues = cue_sheet.get("cues") if isinstance(cue_sheet, dict) else cue_sheet
+        valid_cues = isinstance(cues, list)
         findings.append(_finding("audio.cue_sheet",
-            "pass" if isinstance(cues, list) else "fail", "high",
-            {"cue_count": len(cues) if isinstance(cues, list) else None},
+            "pass" if valid_cues else "fail", "high",
+            {"cue_count": len(cues) if valid_cues else None},
             "ساختار فهرست نشانه‌های صوتی بررسی شد."))
         if str(project).lower() == "meellitoon":
             profile = payload.get("audio_direction", {}).get("project_profile", {})
