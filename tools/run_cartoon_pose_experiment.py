@@ -63,7 +63,7 @@ def run(args):
     holdout=validate_test_holdout(splits,gt,Path(args.test_video).name)
     if not holdout["valid"]:raise RuntimeError("held-out test validation failed: "+"; ".join(holdout["errors"]))
     report["steps"].append({"name":"test-holdout-validation","status":"passed","details":holdout})
-    run_dir=out/"model-run";run_dir.mkdir(parents=True,exist_ok=False)
+    run_dir=out/("model-run-"+datetime.now().strftime("%Y%m%d-%H%M%S-%f"));run_dir.mkdir(parents=True,exist_ok=False)
     train_cmd=[sys.executable,str(TOOLS/"train_cartoon_pose_yolo_guarded.py"),
       "--data",str((out/"prepared"/"yolo-dataset"/"dataset.yaml").resolve()),
       "--weights",str(Path(args.weights).resolve()),"--readiness-report",str(readiness_path.resolve()),
