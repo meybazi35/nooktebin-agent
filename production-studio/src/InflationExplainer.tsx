@@ -91,7 +91,7 @@ export const InflationExplainer:React.FC = () => {
   const scene=scenes[idx]||scenes[4];
   const local=frame-Math.round(scene.a*fps);
   const opacity=fade(local,Math.round((scene.b-scene.a)*fps));
-  return <AbsoluteFill style={{background:"linear-gradient(155deg,#091629 0%,#102b47 58%,#0a192d 100%)",fontFamily:"Noto Sans Arabic, sans-serif"}}>
+  return <AbsoluteFill style={{background:"linear-gradient(155deg,#091629 0%,#102b47 58%,#0a192d 100%)",fontFamily:"Noto Naskh Arabic, serif"}}>
     <AbsoluteFill style={{justifyContent:"flex-start",alignItems:"center",paddingTop:70}}>
       <div style={{fontSize:32,color:"#c8f6f1",fontWeight:900}}>نکته‌بین</div>
     </AbsoluteFill>
