@@ -29,7 +29,7 @@ def _apply_model(agent, topic, inputs, output):
             if candidate.get("design_constraints") != baseline["design_constraints"]:
                 raise ValueError("Model attempted to alter mandatory design constraints")
             merged = dict(baseline)
-            for key in ("creative_direction", "composition", "lighting", "typography_notes"):
+            for key in ("creative_direction", "composition", "lighting", "typography_notes", "camera_strategy"):
                 if key in candidate:
                     merged[key] = candidate[key]
         elif agent == "visual-storyboard":
