@@ -1,4 +1,4 @@
-import re,unittest
+import re,unittest,subprocess,shutil
 from pathlib import Path
 class MobileAnnotatorTests(unittest.TestCase):
  def setUp(self):
