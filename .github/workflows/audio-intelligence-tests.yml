@@ -1,4 +1,4 @@
-name: Sound Design Intelligence Tests
+name: Sound Design Intelligence Tests (verified cue precedence)
 
 on:
   pull_request:
