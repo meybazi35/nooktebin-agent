@@ -8,7 +8,7 @@ from train_cartoon_pose_yolo import validate_training_inputs
 
 class TrainingGateTests(unittest.TestCase):
     def make_inputs(self, root, ready=True):
-        yaml_text = f"path: {root.as_posix()}\\ntrain: train/images\\nval: val/images\\ntest: test/images\\n"
+        yaml_text = f"path: {root.as_posix()}\ntrain: train/images\nval: val/images\ntest: test/images\n"
         (root / "data.yaml").write_text(yaml_text)
         for name in ("train", "val", "test"):
             (root / name / "images").mkdir(parents=True)
