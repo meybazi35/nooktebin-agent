@@ -11,3 +11,7 @@
 
 ## Limits
 This is a deterministic prompt compiler, not a generative model, renderer, animation system or semantic QC tool. It does not create images, video or audio. A downstream provider or animator must execute the prompts, followed by visual review.
+
+## One-call team workflow
+
+Use `build_match_prompt_plan(team_a, team_b, duration_seconds=30, winner=None, project="generic", character_bible=None)` to create the match plan and compile it into shot prompts in one call. The result contains both `match_plan` and the compiled `shots`. A winner is never inferred; omit it when the story has no declared winner.
