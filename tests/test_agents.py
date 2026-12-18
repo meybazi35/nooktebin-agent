@@ -39,7 +39,8 @@ class AgentTests(unittest.TestCase):
         self.assertFalse(result["production_gate"]["video_rendered"])
 
     def test_pipeline_handoffs_are_consumed_by_downstream_agents(self):
-        result = run_pipeline(BRIEF)
+        promo_brief = {**BRIEF, "topic": "تبلیغ نکته‌بین؛ قبل از باور محتوای وایرال مکث و بررسی کن", "duration_seconds": 12}
+        result = run_pipeline(promo_brief)
         outputs = {item["agent"]: item for item in result["outputs"]}
         script = outputs["yt-script"]["payload"]
         package = outputs["yt-package"]["payload"]
