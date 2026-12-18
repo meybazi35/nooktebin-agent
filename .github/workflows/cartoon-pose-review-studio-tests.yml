@@ -3,16 +3,22 @@ on:
   pull_request:
     branches: [feature/cartoon-pose-dataset-preparation-pipeline, feature/cartoon-pose-visual-review-studio]
     paths:
-      - "tools/cartoon_pose_review_studio.html"\n      - "tools/prepare_cartoon_pose_dataset.py"
-      - "tests/test_cartoon_pose_visual_review_studio.py"\n      - "tests/test_cartoon_pose_dataset_preparation.py"
-      - "docs/cartoon-pose-visual-review-studio.md"\n      - "docs/cartoon-pose-dataset-preparation.md"
+      - "tools/cartoon_pose_review_studio.html"
+      - "tools/prepare_cartoon_pose_dataset.py"
+      - "tests/test_cartoon_pose_visual_review_studio.py"
+      - "tests/test_cartoon_pose_dataset_preparation.py"
+      - "docs/cartoon-pose-visual-review-studio.md"
+      - "docs/cartoon-pose-dataset-preparation.md"
       - ".github/workflows/cartoon-pose-review-studio-tests.yml"
   push:
     branches: [feature/cartoon-pose-visual-review-studio]
     paths:
       - "tools/cartoon_pose_review_studio.html"
+      - "tools/prepare_cartoon_pose_dataset.py"
       - "tests/test_cartoon_pose_visual_review_studio.py"
+      - "tests/test_cartoon_pose_dataset_preparation.py"
       - "docs/cartoon-pose-visual-review-studio.md"
+      - "docs/cartoon-pose-dataset-preparation.md"
       - ".github/workflows/cartoon-pose-review-studio-tests.yml"
 permissions:
   contents: read
