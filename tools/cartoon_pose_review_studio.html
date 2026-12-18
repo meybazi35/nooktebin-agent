@@ -17,7 +17,7 @@
 <script>
 const joints=["head_center","neck","shoulder_left","elbow_left","wrist_left","shoulder_right","elbow_right","wrist_right","hip_center","hip_left","knee_left","ankle_left","hip_right","knee_right","ankle_right"];
 const $=id=>document.getElementById(id),canvas=$("canvas"),ctx=canvas.getContext("2d");
-let frames=[],index=0,fileMap=new Map(),urls=[],image=null,review=[];
+let frames=[],index=0,fileMap=new Map(),image=null,review=[],currentUrl=null;
 function setStatus(s){$("status").textContent=s}
 function scan(){
  const rows=[];
@@ -42,7 +42,8 @@ function draw(){
  $("counter").textContent=(index+1)+" / "+frames.length;
  $("prev").disabled=index===0;$("next").disabled=index===frames.length-1;
  if(!file){canvas.width=960;canvas.height=240;ctx.clearRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fecaca";ctx.font="24px system-ui";ctx.fillText("Image not loaded: "+name,24,80);$("details").textContent=JSON.stringify(f,null,2);return}
- const url=URL.createObjectURL(file);urls.push(url);image=new Image();
+ if(currentUrl)URL.revokeObjectURL(currentUrl);
+ currentUrl=URL.createObjectURL(file);image=new Image();
  image.onload=()=>{
   canvas.width=image.naturalWidth;canvas.height=image.naturalHeight;ctx.drawImage(image,0,0);
   const selected=$("character").value;
@@ -58,7 +59,7 @@ function draw(){
    ctx.font="bold "+Math.max(16,canvas.width/65)+"px system-ui";ctx.fillText(String(ch.character_id||"character"),(b?.[0]||0)*canvas.width,Math.max(20,(b?.[1]||0)*canvas.height-8));
   });
  };
- image.onerror=()=>setStatus("Could not decode image: "+name);image.src=url;
+ image.onerror=()=>setStatus("Could not decode image: "+name);image.src=currentUrl;
  const chars=f.characters||[];
  $("details").textContent=JSON.stringify({source_video:f.source_video,frame_index:f.frame_index,image:f.image,
   characters:chars.map(ch=>({character_id:ch.character_id,bbox:ch.bbox,landmarks:Object.keys(ch.landmarks||{}).length+"/15",
@@ -72,7 +73,7 @@ $("build").onclick=()=>{
   if(!payload||!Array.isArray(payload.frames))throw new Error("JSON must contain a frames array.");
   frames=payload.frames;fileMap=new Map(ims.map(f=>[f.name,f]));index=0;
   const ids=[...new Set(frames.flatMap(f=>(f.characters||[]).map(c=>String(c.character_id))))].sort();
-  $("character").innerHTML='<option value="all">All characters</option>'+ids.map(x=>'<option value="'+x.replaceAll('"','&quot;')+'">'+x+'</option>').join("");
+  $("character").replaceChildren(new Option("All characters","all"));ids.forEach(x=>$("character").add(new Option(x,x)));
   $("prev").disabled=false;$("next").disabled=false;review=scan();
   const missing=new Set(frames.filter(f=>!fileMap.has(String(f.image||"").split(/[\\/]/).pop())).map(f=>f.image));
   setStatus(frames.length+" frames, "+ims.length+" images, "+ids.length+" character IDs. Missing images: "+missing.size+".");
