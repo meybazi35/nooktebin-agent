@@ -1,6 +1,12 @@
+import importlib.util
 import unittest
+from pathlib import Path
 
-from examples.cartoon_combat.generate_sample_match import build_sample_package
+SCRIPT = Path(__file__).resolve().parents[1] / "examples" / "cartoon-combat" / "generate_sample_match.py"
+SPEC = importlib.util.spec_from_file_location("sample_match_generator", SCRIPT)
+MODULE = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(MODULE)
+build_sample_package = MODULE.build_sample_package
 
 
 class CartoonCombatSampleMatchTests(unittest.TestCase):
