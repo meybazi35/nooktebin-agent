@@ -25,9 +25,11 @@
 - [x] Add shared Visual Intelligence Engine (VIE) registry with reusable style categories and project profiles.
 - [x] Add initial Noktebin, MeelliToon, and generic style adapters.
 - [x] Connect the art-director stage to VIE with custom-profile validation.
-- [ ] Add model-backed autonomous reasoning to the visual specialists.
+- [x] Add optional model-backed reasoning to all three visual specialists using the existing provider configuration, with role-specific instructions and deterministic fallback.
+- [x] Add structural guardrails: VIE/brand profile is immutable, storyboard panel count/timing/story text is locked, and prompt refinements must retain the complete baseline prompt.
+- [x] Add mocked tests for successful model refinement, invalid model output fallback, and no-key deterministic mode.
 - [ ] Add semantic image QC using a vision model and human review.
 - [ ] Validate the Hugging Face Space API schema with a real, authorized generation run.
 
 ## Capability boundary
-VIE is currently a deterministic shared knowledge registry, not a trained model or autonomous creative agent. The three visual stages still use rule-based specialist modules. The optional Hugging Face generation step has not been validated by a successful image-generation run. Human review remains mandatory; no publishing is automated.
+VIE is a deterministic shared knowledge registry, not a trained model. The three visual specialists can now optionally request role-specific model refinements through the existing NOKTEBIN_LLM_API_KEY / NOKTEBIN_LLM_MODEL / NOKTEBIN_LLM_BASE_URL settings. Without a configured key, or if the provider fails or violates guardrails, deterministic drafts are retained. This is model-assisted specialist reasoning, not independent agents with persistent memory or self-directed tool use. The optional Hugging Face generation step has not been validated by a successful image-generation run. Human review remains mandatory; no publishing is automated.
