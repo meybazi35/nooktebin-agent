@@ -51,7 +51,7 @@ class VisualQCTests(unittest.TestCase):
             def read(self): return json.dumps(response).encode()
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/"board.png"; p.write_bytes(b"x")
-            env={"NOKTEBIN_LLM_API_KEY":"test-only","NOKTEBIN_LLM_MODEL":"vision-test",
+            env={"NOKTEBIN_LLM_API_KEY":"test-only","NOKTEBIN_LLM_MODEL":"text-test","NOKTEBIN_VISION_MODEL":"vision-test",
                  "NOKTEBIN_LLM_BASE_URL":"https://example.invalid/v1"}
             with patch.dict(os.environ,env),patch("visual_agents.visual_qc.urlopen",return_value=FakeResponse()):
                 with self.assertRaises(RuntimeError): review_image(p,{})
