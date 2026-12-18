@@ -21,7 +21,7 @@ class PoseMotionQCTests(unittest.TestCase):
         result = analyze_pose_sequence([
             {"frame": 1, "keypoints": {"wrist": {"x": .1, "y": .1}}},
             {"frame": 2, "keypoints": {"wrist": {"x": .8, "y": .8}}},
-        ])
+        ], max_joint_speed=0.5)
         self.assertIn("high_joint_displacement_rate", {x["code"] for x in result["findings"]})
 
     def test_low_confidence_is_reported(self):
