@@ -13,6 +13,8 @@ on:
       - "tests/test_character_continuity_qc.py"
       - "tools/lipsync_timing_qc.py"
       - "tests/test_lipsync_timing_qc.py"
+      - "tools/pose_motion_qc.py"
+      - "tests/test_pose_motion_qc.py"
       - "tools/run_video_motion_qc.py"
       - "tests/test_video_motion_qc.py"
       - "tools/run_media_technical_qc.py"
@@ -70,6 +72,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_character_continuity_qc.py" -v
       - name: Test lip-sync timing QC
         run: python -m unittest discover -s tests -p "test_lipsync_timing_qc.py" -v
+      - name: Test pose and motion QC
+        run: python -m unittest discover -s tests -p "test_pose_motion_qc.py" -v
       - name: Test multimodal bridge
         run: python -m unittest discover -s tests -p "test_multimodal_quality_bridge.py" -v
       - name: Test quality evaluator
