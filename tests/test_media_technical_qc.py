@@ -24,7 +24,8 @@ class MediaTechnicalQCTests(unittest.TestCase):
             result = qc.analyze_audio("voice.wav")
         self.assertEqual(result["status"], "analyzed")
         self.assertEqual(result["measurements"]["sample_rate_hz"], 44100)
-        self.assertEqual(result["measurements"]["peak_db"], -1.2)\n        self.assertEqual(result["measurements"]["silence_segment_count"], 1)
+        self.assertEqual(result["measurements"]["peak_db"], -1.2)
+        self.assertEqual(result["measurements"]["silence_segment_count"], 1)
         self.assertTrue(any("pronunciation" in item for item in result["limitations"]))
 
     @patch.object(qc, "probe_media")
