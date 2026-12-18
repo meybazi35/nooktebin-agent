@@ -34,7 +34,7 @@ jobs:
         run: python -m compileall -q tools tests
       - name: Test knowledge governance
         run: python -m unittest discover -s tests -p "test_knowledge_governance.py" -v
-      - name: Run existing audio regressions
+      - name: Test agent knowledge integration\n        run: python -m unittest discover -s tests -p "test_agent_knowledge_integration.py" -v\n      - name: Run existing audio regressions
         run: |
           python -m unittest discover -s tests -p "test_audio_intelligence.py" -v
           python -m unittest discover -s tests -p "test_audio_director.py" -v
