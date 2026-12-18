@@ -1,0 +1,52 @@
+{
+  "version": "1.0",
+  "project": "generic",
+  "characters": [
+    {
+      "id": "ember",
+      "name": "Ember",
+      "archetype": "fire",
+      "palette": [
+        "#C9362B",
+        "#FF8A32",
+        "#F8C84A"
+      ],
+      "signature_prop": "sunflare_orb"
+    },
+    {
+      "id": "glacier",
+      "name": "Glacier",
+      "archetype": "ice",
+      "palette": [
+        "#77DDF4",
+        "#DDF8FF",
+        "#A9BBD0"
+      ],
+      "signature_prop": "frost_prism"
+    },
+    {
+      "id": "violet",
+      "name": "Violet",
+      "archetype": "shadow",
+      "palette": [
+        "#4C287E",
+        "#9B59D0",
+        "#E27BEA"
+      ],
+      "signature_prop": "echo_ribbon"
+    },
+    {
+      "id": "spark",
+      "name": "Spark",
+      "archetype": "lightning",
+      "palette": [
+        "#147E83",
+        "#A6E84C",
+        "#F5D94E"
+      ],
+      "signature_prop": "glow_loop"
+    }
+  ],
+  "prop_policy": "non-contact magical light ornaments only",
+  "human_review_required": true
+}
