@@ -137,7 +137,7 @@ jobs:
                   fromfile="a/production-studio/src/NoktebinProduction.tsx",
                   tofile="b/production-studio/src/NoktebinProduction.tsx"))
               patch = "diff --git a/production-studio/src/NoktebinProduction.tsx b/production-studio/src/NoktebinProduction.tsx\n"
-              patch += "--- a/production-studio/src/NoktebinProduction.tsx\n+++ b/production-studio/src/NoktebinProduction.tsx\\n"
+              patch += "--- a/production-studio/src/NoktebinProduction.tsx\n+++ b/production-studio/src/NoktebinProduction.tsx\n"
               patch += "".join(diff[2:])
               pathlib.Path("gemini-renderer.patch").write_text(patch, encoding="utf-8")
               print("Gemini returned complete TSX; generated a local unified diff for validation.")
