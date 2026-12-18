@@ -17,6 +17,7 @@ on:
       - ".github/workflows/noktebin-economic-motion.yml"
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
