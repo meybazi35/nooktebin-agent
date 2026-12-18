@@ -20,7 +20,7 @@ on:
       - "tools/cartoon_pose_evaluation.py"
       - "tests/test_cartoon_pose_model_contract.py"
       - "tests/test_cartoon_pose_guarded_training.py"
-      - "tests/test_cartoon_pose_end_to_end-evaluation.py"
+      - "tests/test_cartoon_pose_end_to_end_evaluation.py"
       - ".github/workflows/cartoon-pose-end-to-end-tests.yml"
 permissions:
   contents: read
