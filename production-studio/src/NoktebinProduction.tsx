@@ -69,21 +69,21 @@ const BrandReveal: React.FC<{frame:number}> = ({frame}) => {
   return <g transform={`translate(540 760) scale(${s})`}>
     <circle r="245" fill="#12c6c8" opacity={glow*.22}/>
     <circle r="190" fill="none" stroke="#f4bd55" strokeWidth="3" opacity=".8"/>
-    <BrandMark size={230}/>
-    <text x="0" y="315" fontSize="82" fill="#fff" fontWeight="900" textAnchor="middle">نکته‌بین</text>
-    <text x="0" y="380" fontSize="32" fill="#b9d8e8" textAnchor="middle">جایی برای نگاه دقیق‌تر</text>
-    <path d="M-240 440 H240" stroke="#12c6c8" strokeWidth="5" strokeLinecap="round"/>
+    <g transform="translate(-100 -120)"><BrandMark size={200}/></g>
+    <text x="0" y="165" fontSize="72" fill="#fff" fontWeight="900" textAnchor="middle">نکته‌بین</text>
+    <text x="0" y="235" fontSize="30" fill="#b9d8e8" textAnchor="middle">جایی برای نگاه دقیق‌تر</text>
+    <path d="M-220 300 H220" stroke="#12c6c8" strokeWidth="5" strokeLinecap="round"/>
   </g>;
 };
 
 const FollowEnd: React.FC<{frame:number}> = ({frame}) => {
   const bob = Math.sin(frame/5)*8;
   return <g transform={`translate(540 ${750+bob})`}>
-    <BrandMark size={180}/>
-    <text x="0" y="270" fontSize="76" fill="#fff" fontWeight="900" textAnchor="middle">نکته‌بین</text>
-    <rect x="-230" y="330" width="460" height="112" rx="56" fill="#12c6c8"/>
-    <text x="0" y="402" fontSize="49" fill="#10203a" fontWeight="900" textAnchor="middle">دنبالمون کن</text>
-    <text x="0" y="510" fontSize="29" fill="#c6d7e9" textAnchor="middle">قبل از باور، بررسی کن.</text>
+    <g transform="translate(-90 -105)"><BrandMark size={180}/></g>
+    <text x="0" y="165" fontSize="70" fill="#fff" fontWeight="900" textAnchor="middle">نکته‌بین</text>
+    <rect x="-210" y="225" width="420" height="100" rx="50" fill="#12c6c8"/>
+    <text x="0" y="290" fontSize="46" fill="#10203a" fontWeight="900" textAnchor="middle">دنبال کنید</text>
+    <text x="0" y="390" fontSize="29" fill="#c6d7e9" textAnchor="middle">قبل از باور، بررسی کن.</text>
   </g>;
 };
 
