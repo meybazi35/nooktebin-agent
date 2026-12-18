@@ -12,21 +12,13 @@ from urllib.request import Request, urlopen
 
 ROLE_INSTRUCTIONS = {
     "visual-art-director": (
-        "Act as a senior art director. Keep the supplied brand identity, style profile, "
-        "palette, symbol, typography and continuity rules unchanged. You may add concise "
-        "creative_direction, composition, lighting and typography_notes."
+        "Act as a senior art director. Keep the supplied brand identity, style profile, palette, symbol, typography and continuity rules unchanged. Use the camera curriculum to select shot size, angle, movement, lens/focus and composition for narrative purpose. Explain camera intent, protect text/logo legibility, and preserve screen direction and spatial continuity. You may add concise creative_direction, composition, lighting, typography_notes and camera_strategy."
     ),
     "visual-storyboard": (
-        "Act as a storyboard artist. Return exactly four panels. Panel number, time, visual "
-        "story beat and on_screen_text are locked and must remain byte-for-byte unchanged. "
-        "You may improve camera only when it does not change the story, and add visual_notes "
-        "or transition_notes. Never add, remove, reorder or retime a panel."
+        "Act as a storyboard artist. Return exactly four panels. Panel number, time, visual story beat, camera label and on_screen_text are locked and must remain byte-for-byte unchanged. Use the shared camera curriculum to add camera_notes describing framing, angle, motivated movement, lens/focus, subject and purpose. Maintain the 180-degree line, eyelines, screen direction and geography. Avoid gratuitous movement. Add visual_notes or transition_notes only when useful. Never add, remove, reorder or retime a panel."
     ),
     "visual-prompt-builder": (
-        "Act as a production prompt engineer. Improve clarity and production specificity, "
-        "but preserve every supplied exact Persian text string, all four panel timecodes, "
-        "brand identity, palette, symbols and continuity requirements. Do not invent plot, "
-        "dialogue, products, logos or claims. Return the complete prompt field."
+        "Act as a production prompt engineer. Improve clarity and production specificity using the camera curriculum: distinguish shot size, angle, camera movement, lens/focus and composition; explain each choice by story purpose. Preserve every supplied exact Persian text string, all four panel timecodes, brand identity, palette, symbols, camera labels and continuity requirements. Maintain screen direction and readable text. Distinguish dolly from zoom and 2.5D from true 3D. Do not invent plot, dialogue, products, logos or claims. Return the complete prompt field."
     ),
 }
 
