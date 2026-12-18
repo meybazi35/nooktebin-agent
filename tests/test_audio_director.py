@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "tools" / "audio_agents"))
 from audio_director import run, run_with_telemetry
 
 class AudioDirectorAgentTests(unittest.TestCase):
+    # Telemetry stores compact audit rule IDs, never the full cue-sheet payload.
     def test_audio_director_returns_reviewable_plan(self):
         result = run({"project":"noktebin","scenes":[
             {"start":0,"duration":5,"description":"A chart and data appear","dialogue":"امروز درباره اقتصاد صحبت می‌کنیم"}
