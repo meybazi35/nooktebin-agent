@@ -1,7 +1,7 @@
 import sys,unittest
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
-from run_cartoon_pose_experiment import validate_test_holdout
+from run_cartoon_pose_experiment import validate_test_holdout,choose_annotation_inputs
 class T(unittest.TestCase):
  def split(self):
   return {"splits":{"train":[{"source_video":"train.mp4","frame_index":0}],
@@ -9,6 +9,15 @@ class T(unittest.TestCase):
    "test":[{"source_video":"test.mp4","frame_index":0},{"source_video":"test.mp4","frame_index":10}]}}
  def gt(self):
   return {"frames":[{"source_video":"test.mp4","frame_index":0},{"source_video":"test.mp4","frame_index":10}]}
+ def test_accepts_single_annotation_export(self):
+  r=choose_annotation_inputs("merged.json",None,None);self.assertEqual(r["mode"],"single")
+ def test_accepts_matching_per_video_batches(self):
+  r=choose_annotation_inputs(None,["a.json","b.json"],["a-frames","b-frames"])
+  self.assertEqual(r["mode"],"merge_batches")
+ def test_rejects_mismatched_batch_roots(self):
+  with self.assertRaises(ValueError):choose_annotation_inputs(None,["a.json","b.json"],["a-frames"])
+ def test_rejects_ambiguous_single_and_batch_inputs(self):
+  with self.assertRaises(ValueError):choose_annotation_inputs("merged.json",["a.json"],["a-frames"])
  def test_matching_test_video_and_annotations_pass(self):
   self.assertTrue(validate_test_holdout(self.split(),self.gt(),"test.mp4")["valid"])
  def test_training_video_cannot_be_used_as_test(self):
