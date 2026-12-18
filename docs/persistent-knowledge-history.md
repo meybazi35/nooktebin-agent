@@ -18,7 +18,7 @@ The workflow downloads the artifact, merges it into the rolling history, removes
 ## Persistence and retention
 
 - A rolling GitHub Actions cache is restored and saved on each run.
-- A weekly scheduled run refreshes the cache and republishes the current history.
+- A twice-weekly scheduled run refreshes the cache and republishes the current history.
 - Each consolidated history artifact is retained for 90 days.
 - Cache storage is an acceleration layer, not a permanent database. GitHub may evict inactive caches. The 90-day artifacts are the recovery/export layer; download a consolidated artifact before its expiry if a long-term external archive is needed.
 - The workflow does not modify repository source files or merge pull requests.
