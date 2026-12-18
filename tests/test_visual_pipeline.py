@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 import sys
 ROOT = Path(__file__).resolve().parents[1]
@@ -41,6 +42,76 @@ class VisualPipelineTests(unittest.TestCase):
     def test_custom_profile_override_is_validated(self):
         with self.assertRaises(ValueError):
             get_style_profile("Noktebin", {"identity":"incomplete"})
+
+    def test_visual_pipeline_uses_constrained_model_refinement_when_enabled(self):
+        editorial = {
+            "project": "MeelliToon", "topic": "Test",
+            "outputs": [{"agent": "yt-script", "payload": {
+                "shot_list": [
+                    {"time": f"{i*3}-{(i+1)*3}s", "visual": f"Beat {i+1}", "camera": "wide"}
+                    for i in range(4)
+                ], "script_text": []
+            }}]
+        }
+
+        def fake_model(agent, topic, inputs, draft):
+            revised = dict(draft)
+            if agent == "visual-art-director":
+                revised["creative_direction"] = "Warm storybook lighting"
+            elif agent == "visual-storyboard":
+                revised["panels"] = [dict(p, visual_notes="Keep character silhouette clear")
+                                     for p in draft["panels"]]
+            elif agent == "visual-prompt-builder":
+                revised["prompt"] = draft["prompt"] + "\n\nAdditional production note: stable character proportions."
+            return revised
+
+        with patch("visual_pipeline.is_enabled", return_value=True), \
+             patch("visual_pipeline.enhance_visual_draft", side_effect=fake_model):
+            result = run_visual_pipeline(editorial)
+        self.assertEqual(result["visual_execution"]["model_assisted_agents"], 3)
+        self.assertEqual(result["outputs"][0]["payload"]["creative_direction"], "Warm storybook lighting")
+        self.assertIn("visual_notes", result["outputs"][1]["payload"]["panels"][0])
+        self.assertIn("Additional production note", result["outputs"][2]["payload"]["prompt"])
+
+    def test_invalid_model_storyboard_is_rejected_and_baseline_survives(self):
+        editorial = {
+            "project": "Noktebin", "topic": "Test",
+            "outputs": [{"agent": "yt-script", "payload": {
+                "shot_list": [
+                    {"time": f"{i*3}-{(i+1)*3}s", "visual": f"Beat {i+1}", "camera": "wide"}
+                    for i in range(4)
+                ], "script_text": []
+            }}]
+        }
+
+        def fake_model(agent, topic, inputs, draft):
+            if agent == "visual-storyboard":
+                return dict(draft, panels=draft["panels"][:-1])
+            return draft
+
+        with patch("visual_pipeline.is_enabled", return_value=True), \
+             patch("visual_pipeline.enhance_visual_draft", side_effect=fake_model):
+            result = run_visual_pipeline(editorial)
+        storyboard = result["outputs"][1]
+        self.assertEqual(len(storyboard["payload"]["panels"]), 4)
+        self.assertEqual(storyboard["execution"]["mode"], "deterministic_fallback")
+        self.assertTrue(any("four-panel" in warning for warning in storyboard["warnings"]))
+
+    def test_visual_pipeline_marks_no_key_as_deterministic_fallback(self):
+        editorial = {
+            "project": "Noktebin", "topic": "Test",
+            "outputs": [{"agent": "yt-script", "payload": {
+                "shot_list": [
+                    {"time": f"{i*3}-{(i+1)*3}s", "visual": f"Beat {i+1}", "camera": "wide"}
+                    for i in range(4)
+                ], "script_text": []
+            }}]
+        }
+        with patch("visual_pipeline.is_enabled", return_value=False):
+            result = run_visual_pipeline(editorial)
+        self.assertEqual(result["visual_execution"]["model_assisted_agents"], 0)
+        self.assertTrue(all(x["execution"]["mode"] == "deterministic_fallback"
+                            for x in result["outputs"]))
 
     def test_existing_noktebin_editorial_handoff_still_works(self):
         brief = {"project":"Noktebin","topic":"ساخت ویدئوی تبلیغاتی ۱۲ ثانیه‌ای برای معرفی صفحه نکته‌بین و ترغیب مخاطب به دنبال‌کردن آن",
