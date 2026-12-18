@@ -39,5 +39,6 @@
     11
   ],
   "bbox_format": "xywh_normalized",
-  "declaration": "This file must be based on verified documentation or metadata for the supplied checkpoint. It does not inspect the checkpoint weights."
+  "declaration": "This file must be based on verified documentation or metadata for the supplied checkpoint. It does not inspect the checkpoint weights.",
+  "checkpoint_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
 }
