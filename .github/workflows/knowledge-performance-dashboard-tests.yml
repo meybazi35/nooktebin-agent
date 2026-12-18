@@ -1,0 +1,74 @@
+name: Knowledge Governance Tests
+
+on:
+  pull_request:
+    branches: [feature/sound-design-library, feature/knowledge-governance-engine, feature/knowledge-auditor, feature/knowledge-correction-loop]
+    paths:
+      - "tools/knowledge_governance.py"
+      - "tools/knowledge_auditor.py"
+      - "tools/knowledge_correction_loop.py"
+      - "tools/knowledge_dashboard.py"
+      - "tools/knowledge_event_store.py"
+      - "tools/visual_pipeline.py"
+      - "tools/audio_intelligence.py"
+      - "tools/visual_intelligence.py"
+      - "tools/camera_language.py"
+      - "tools/action_motion.py"
+      - "tools/character_performance.py"
+      - "tools/visual_agents/**"
+      - "tools/audio_agents/**"
+      - "tests/test_knowledge_governance.py"
+      - "tests/test_knowledge_auditor.py"
+      - "tests/test_knowledge_correction_loop.py"
+      - "tests/test_knowledge_dashboard.py"
+      - "tests/test_knowledge_event_store.py"
+      - "tests/test_agent_knowledge_integration.py"
+      - "tests/test_audio_intelligence.py"
+      - "tests/test_audio_director.py"
+      - ".github/workflows/knowledge-performance-dashboard-tests.yml"
+  push:
+    branches: [feature/knowledge-correction-loop, feature/knowledge-performance-dashboard]
+    paths:
+      - "tools/knowledge_governance.py"
+      - "tools/knowledge_auditor.py"
+      - "tools/knowledge_dashboard.py"
+      - "tools/knowledge_event_store.py"
+      - "tools/visual_pipeline.py"
+      - "tools/visual_agents/**"
+      - "tools/audio_agents/**"
+      - "tests/test_knowledge_governance.py"
+      - "tests/test_knowledge_auditor.py"
+      - "tests/test_knowledge_dashboard.py"
+      - "tests/test_knowledge_event_store.py"
+      - "tests/test_agent_knowledge_integration.py"
+      - ".github/workflows/knowledge-performance-dashboard-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  governance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Test knowledge governance
+        run: python -m unittest discover -s tests -p "test_knowledge_governance.py" -v
+      - name: Test knowledge auditor
+        run: python -m unittest discover -s tests -p "test_knowledge_auditor.py" -v
+      - name: Test knowledge correction loop
+        run: python -m unittest discover -s tests -p "test_knowledge_correction_loop.py" -v
+      - name: Test knowledge dashboard
+        run: python -m unittest discover -s tests -p "test_knowledge_dashboard.py" -v
+      - name: Test knowledge event store
+        run: python -m unittest discover -s tests -p "test_knowledge_event_store.py" -v
+      - name: Test agent knowledge integration
+        run: python -m unittest discover -s tests -p "test_agent_knowledge_integration.py" -v
+      - name: Run existing audio regressions
+        run: |
+          python -m unittest discover -s tests -p "test_audio_intelligence.py" -v
+          python -m unittest discover -s tests -p "test_audio_director.py" -v

@@ -24,10 +24,14 @@ on:
     paths:
       - "tools/knowledge_governance.py"
       - "tools/knowledge_auditor.py"
+      - "tools/knowledge_correction_loop.py"
+      - "tools/knowledge_dashboard.py"
       - "tools/visual_agents/**"
       - "tools/audio_agents/**"
       - "tests/test_knowledge_governance.py"
       - "tests/test_knowledge_auditor.py"
+      - "tests/test_knowledge_correction_loop.py"
+      - "tests/test_knowledge_dashboard.py"
       - "tests/test_agent_knowledge_integration.py"
       - ".github/workflows/knowledge-governance-tests.yml"
 
