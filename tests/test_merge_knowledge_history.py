@@ -52,7 +52,7 @@ class KnowledgeHistoryMergeTests(unittest.TestCase):
                 "human_approved": True, "status": "approved",
                 "weighted_score_5": 4.5, "scores": {"continuity": 5},
             }
-            source.write_text(json.dumps(review) + "\\n", encoding="utf-8")
+            source.write_text(json.dumps(review) + "\n", encoding="utf-8")
             merged = merge_history(root / "history.jsonl", [source])
             self.assertEqual(len(merged), 1)
             self.assertEqual(merged[0]["event_type"], "agent_quality_review")
