@@ -84,7 +84,8 @@ def build_shot_prompts(scene_plan, project="generic", character_bible=None):
                 "face": canonical["face"],
                 "costume": canonical["costume"],
                 "continuity_locks": deepcopy(canonical["continuity_locks"]),
-                "palette": deepcopy(canonical["palette"]),
+                "palette": deepcopy(spec["palette"]),
+                "color_palette": deepcopy(canonical["palette"]),
                 "motion_personality": canonical["performance"],
                 "signature_fx": deepcopy(spec["signature_fx"]),
                 "signature_prop": {
