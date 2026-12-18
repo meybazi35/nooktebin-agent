@@ -30,13 +30,13 @@ def build_prediction_frame(source_video,frame_index,width,height,boxes_xyxy,keyp
 
 def main():
     p=argparse.ArgumentParser(description="Convert YOLO pose predictions to canonical cartoon pose JSON")
-    p.add_argument("--video",required=True);p.add_argument("--weights",required=True);p.add_argument("--output",default="cartoon-pose-predictions.json")
+    p.add_argument("--video",required=True);p.add_argument("--weights",required=True);p.add_argument("--checkpoint-contract",required=True);p.add_argument("--output",default="cartoon-pose-predictions.json")
     p.add_argument("--overlay-video");p.add_argument("--sample-fps",type=float,default=5.0);p.add_argument("--imgsz",type=int,default=640)
     p.add_argument("--confidence",type=float,default=.25);p.add_argument("--keypoint-confidence",type=float,default=.25);p.add_argument("--device",default="cpu")
     a=p.parse_args()
     video=Path(a.video);weights=Path(a.weights)
     if not video.is_file():raise SystemExit("Input video does not exist")
-    if not weights.is_file():raise SystemExit("Weights must be a local checkpoint; downloads are disabled")
+    if not weights.is_file():raise SystemExit("Weights must be a local checkpoint; downloads are disabled")\n    contract=validate_contract(a.checkpoint_contract)\n    if not contract["valid"]:raise SystemExit("Checkpoint contract rejected:\\n- "+"\\n- ".join(contract["errors"]))
     if a.sample_fps<=0:raise SystemExit("sample-fps must be positive")
     try:
         import cv2
@@ -72,7 +72,7 @@ def main():
         frame_index+=1
     cap.release()
     if writer is not None:writer.release()
-    payload={"schema_version":"1.0","model_weights":weights.name,"source_video":video.name,"sample_fps_actual":fps/stride,"frames":frames}
+    payload={"schema_version":"1.0","model_weights":weights.name,"checkpoint_contract_sha256":contract["contract_sha256"],"source_video":video.name,"sample_fps_actual":fps/stride,"frames":frames}
     Path(a.output).write_text(json.dumps(payload,ensure_ascii=False,indent=2),encoding="utf-8")
     print(json.dumps({"status":"inference_complete","sampled_frames":len(frames),"video_frames":frame_index,"sample_fps_actual":fps/stride,"output":a.output,"overlay":a.overlay_video,"identity_tracking":"not_performed"},ensure_ascii=False,indent=2))
 if __name__=="__main__":main()
