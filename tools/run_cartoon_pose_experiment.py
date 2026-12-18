@@ -48,8 +48,18 @@ def run(args):
     out.mkdir(parents=True,exist_ok=True)
     report={"schema_version":"1.0","status":"started","steps":[],"training_started":False,
             "automatic_publish":False,"requires_human_review":True}
+    source=choose_annotation_inputs(args.annotations,args.annotation_inputs,args.images_roots)
+    if source["mode"]=="merge_batches":
+        merged_annotations=out/"merged-annotations.json";merged_images=out/"merged-images"
+        merge_cmd=[sys.executable,str(TOOLS/"merge_cartoon_pose_annotations.py"),"--inputs",*map(str,source["annotations"]),
+                   "--images-roots",*map(str,source["image_roots"]),"--output",str(merged_annotations),"--images-output",str(merged_images)]
+        _run(merge_cmd,out/"merge.log")
+        annotation_path=merged_annotations;image_root=merged_images
+        report["steps"].append({"name":"merge-annotation-batches","status":"completed","annotations":str(merged_annotations),"images":str(merged_images)})
+    else:
+        annotation_path=Path(source["annotations"]).resolve();image_root=Path(args.images_root).resolve()
     prep_cmd=[sys.executable,str(TOOLS/"prepare_cartoon_pose_dataset.py"),
-      "--input",str(Path(args.annotations).resolve()),"--images-root",str(Path(args.images_root).resolve()),
+      "--input",str(annotation_path),"--images-root",str(image_root),
       "--output-dir",str(out/"prepared"),"--validation",str(args.validation),"--test",str(args.test),
       "--seed",str(args.seed),"--min-instances-per-split",str(args.min_instances_per_split),
       "--min-source-videos-per-split",str(args.min_source_videos_per_split),
