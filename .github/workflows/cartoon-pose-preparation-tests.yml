@@ -14,6 +14,9 @@ on:
     branches: [feature/cartoon-pose-dataset-preparation-pipeline]
     paths:
       - "tools/prepare_cartoon_pose_dataset.py"
+      - "tools/merge_cartoon_pose_annotations.py"
+      - "tests/test_merge_cartoon_pose_annotations.py"
+      - "docs/cartoon-pose-annotation-merge.md"
       - "tests/test_cartoon_pose_dataset_preparation.py"
       - "docs/cartoon-pose-dataset-preparation.md"
       - ".github/workflows/cartoon-pose-preparation-tests.yml"
