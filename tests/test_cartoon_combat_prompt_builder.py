@@ -39,6 +39,31 @@ class CartoonCombatPromptBuilderTests(unittest.TestCase):
         self.assertEqual(active["characters"][2]["team"], "team_b")
         self.assertEqual(result["project"], "Noktebin")
 
+    def test_preserves_explicit_winner_finisher_in_final_shot(self):
+        plan = build_match(["fire"], ["ice"], duration_seconds=21, winner="ice")
+        result = build_shot_prompts(plan)
+        finale = result["shots"][-1]
+        self.assertEqual(finale["finisher"]["character"], "ice")
+        self.assertEqual(finale["finisher"]["effect"], "crystal_confetti_release")
+        self.assertIn("Explicit harmless finale", finale["prompt"])
+        self.assertIn("unharmed", finale["prompt"])
+
+    def test_does_not_invent_winner_when_match_has_none(self):
+        plan = build_match(["shadow"], ["lightning"], duration_seconds=21)
+        result = build_shot_prompts(plan)
+        finale = result["shots"][-1]
+        self.assertIsNone(finale["finisher"])
+        self.assertEqual(finale["finisher_options"], [])
+        self.assertNotIn("Explicit harmless finale", finale["prompt"])
+
+    def test_preserves_scene_finisher_options_without_selecting_one(self):
+        plan = build_scene(["fire", "ice"])
+        finale = next(item for item in build_shot_prompts(plan)["shots"]
+                      if item["beat"] == "finisher_reveal")
+        self.assertEqual(len(finale["finisher_options"]), 2)
+        self.assertIsNone(finale["finisher"])
+        self.assertIn("do not imply a winner", finale["prompt"])
+
     def test_rejects_non_plan_input(self):
         with self.assertRaises(ValueError):
             build_shot_prompts({"rendering_status": "rendered"})
