@@ -41,8 +41,8 @@ def audit_shot_plan(plan):
         if shot.get("previous_shot_index") != expected_previous:
             errors.append(f"{label} previous_shot_index does not match shot order")
         if position == 0:
-            if not isinstance(shot.get("continuity_instruction"), str) or "Establish clear left/right staging" not in shot["continuity_instruction"]:
-                warnings.append(f"{label} does not explicitly establish opening staging")
+            if not isinstance(shot.get("continuity_instruction"), str) or not shot["continuity_instruction"].strip():
+                warnings.append(f"{label} is missing opening continuity and staging guidance")
         elif not isinstance(shot.get("continuity_instruction"), str) or "Match the previous shot" not in shot["continuity_instruction"]:
             errors.append(f"{label} is missing inter-shot continuity guidance")
 
