@@ -1,4 +1,5 @@
-import json,sys,tempfile,unittest\nfrom types import SimpleNamespace
+import json,sys,tempfile,unittest
+from types import SimpleNamespace
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"tools"))
 from run_cartoon_pose_experiment import validate_test_holdout,choose_annotation_inputs,run
