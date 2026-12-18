@@ -14,6 +14,11 @@ class MobileAnnotatorTests(unittest.TestCase):
  def test_multi_character_and_next_missing_support(self):
   self.assertIn('nextMissing',self.html);self.assertIn('character_id:cid',self.html)
   self.assertIn('missing_landmarks',self.html)
+ def test_inline_javascript_syntax(self):
+  if not shutil.which("node"): self.skipTest("Node.js is not installed")
+  script=re.search(r"<script>(.*?)</script>",self.html,re.S).group(1)
+  result=subprocess.run(["node","--check","-"],input=script,text=True,capture_output=True)
+  self.assertEqual(result.returncode,0,result.stderr)
  def test_local_only_no_network_fetch(self):
   self.assertNotIn('fetch(',self.html);self.assertNotIn('<script src=',self.html)
   self.assertIn('URL.createObjectURL',self.html)
