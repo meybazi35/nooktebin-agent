@@ -79,8 +79,8 @@ jobs:
                    "identity": "eye symbol for awareness, critical thinking and fact-checking"}
           report = review_image("noktebin-storyboard-image/storyboard.webp", storyboard, style)
           Path("noktebin-storyboard-image/qc-report.json").write_text(
-              json.dumps(report, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
-          print(json.dumps(report, ensure_ascii=False, indent=2))
+              json.dumps(report, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
+              json.dumps(report, ensure_ascii=False, indent=2) + chr(10), encoding="utf-8")
           PY
 
       - name: Upload storyboard, generation report and QC report
