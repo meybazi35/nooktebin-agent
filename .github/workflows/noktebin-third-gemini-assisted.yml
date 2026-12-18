@@ -43,8 +43,8 @@ jobs:
         id: gemini
         env:
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
-          NOKTEBIN_LLM_BASE_URL: https://defense-lights-cups-agricultural.trycloudflare.com
-          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_BASE_URL: https://donor-passenger-rooms-fridge.trycloudflare.com
+          NOKTEBIN_LLM_MODEL: gemini/gemini-3.1-flash-lite
         run: |
           python - <<'PY'
           import json, os, pathlib, re, urllib.request
@@ -60,7 +60,8 @@ jobs:
           prompt = """You are a senior Remotion/React motion-graphics engineer. The user supplied a working standalone Gemini HTML/CSS/JS motion-graphics reference. Use the design brief below as the source of visual direction and improve the current Remotion renderer.
 
           HARD RULES:
-          - Return ONLY a standard unified diff patch (git diff format) changing production-studio/src/NoktebinProduction.tsx. No markdown fences or explanation.
+          - Return ONLY a minimal standard unified diff patch (git diff format) changing production-studio/src/NoktebinProduction.tsx. Never return the whole source file. No markdown fences or explanation.
+          - Make focused visual improvements only: strengthen motion within each of the four existing scenes, improve transitions, and make the brand/CTA more legible. Keep each scene composition distinct; do not repeat or replace the approved concept.
           - Preserve the exported NoktebinProduction component and ProductionProps contract.
           - Preserve the exact 12-second four-beat Persian script and scene timing: 0-3, 3-7, 7-10, 10-12 seconds.
           - Preserve Farid narration and all three existing audio layers.
@@ -81,7 +82,7 @@ jobs:
             "temperature": 0.2,
             "max_tokens": 12000,
             "messages": [
-              {"role":"system","content":"Return only a valid unified diff. Do not change the approved script, timing, audio, or component contract."},
+              {"role":"system","content":"Output only a minimal valid git unified diff for the specified TSX file. Do not output the whole file, prose, or markdown fences. Do not change the approved script, timing, audio, or component contract."},
               {"role":"user","content":prompt}
             ]
           }
@@ -119,6 +120,12 @@ jobs:
             echo "No usable Gemini patch; retaining the known renderer."
             echo "gemini_patch_applied=false" >> "$GITHUB_OUTPUT"
           fi
+
+      - name: Require actual Gemini renderer contribution
+        if: steps.gemini.outputs.gemini_patch_applied != 'true'
+        run: |
+          echo "Gemini did not produce an applicable renderer patch; refusing to label a fallback render as Gemini-assisted." >&2
+          exit 1
 
       - name: Install Persian-capable fallback font
         run: |
