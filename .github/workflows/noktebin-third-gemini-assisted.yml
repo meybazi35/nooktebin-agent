@@ -1,0 +1,252 @@
+name: Noktebin Test 3 — Gemini Assisted Motion Render
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/noktebin-third-gemini-assisted.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: noktebin-test3-gemini-render
+  cancel-in-progress: false
+
+jobs:
+  render-test3:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout production renderer branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/noktebin-production-integration
+          persist-credentials: false
+
+      - name: Set up Python and Node
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production-studio/package.json
+
+      - name: Install renderer dependencies
+        working-directory: production-studio
+        run: npm install --no-audit --no-fund
+
+      - name: Ask Gemini to co-engineer the Remotion renderer
+        id: gemini
+        env:
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY || vars.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+        run: |
+          python - <<'PY'
+          import json, os, pathlib, re, urllib.request
+          source = pathlib.Path("production-studio/src/NoktebinProduction.tsx").read_text(encoding="utf-8")
+          reference = pathlib.Path("docs/GEMINI_MOTION_REFERENCE.md").read_text(encoding="utf-8")
+          base = os.environ.get("NOKTEBIN_LLM_BASE_URL", "").strip().rstrip("/")
+          key = os.environ.get("NOKTEBIN_LLM_API_KEY", "").strip()
+          model = os.environ.get("NOKTEBIN_LLM_MODEL", "").strip()
+          if not base or not key or not model:
+              print("Gemini assistance skipped: API base URL, key, or model is not configured in Actions.")
+              pathlib.Path("gemini-assisted.status").write_text("skipped_missing_configuration", encoding="utf-8")
+              raise SystemExit(0)
+          prompt = """You are a senior Remotion/React motion-graphics engineer. The user supplied a working standalone Gemini HTML/CSS/JS motion-graphics reference. Use the design brief below as the source of visual direction and improve the current Remotion renderer.
+
+          HARD RULES:
+          - Return ONLY a standard unified diff patch (git diff format) changing production-studio/src/NoktebinProduction.tsx. No markdown fences or explanation.
+          - Preserve the exported NoktebinProduction component and ProductionProps contract.
+          - Preserve the exact 12-second four-beat Persian script and scene timing: 0-3, 3-7, 7-10, 10-12 seconds.
+          - Preserve Farid narration and all three existing audio layers.
+          - Do not claim or display a verification result; no green verified tick for the claim.
+          - Use deterministic Remotion frame-based animation only; no setTimeout, requestAnimationFrame, DOM state, or browser-only animation loops.
+          - Use Vazirmatn font with sans-serif fallback and the reference palette.
+          - Ensure text stays within 1080x1920 safe areas and all four scenes have distinct, purposeful compositions.
+          - Keep the renderer type-safe and compatible with the current package versions.
+          - Do not add dependencies, network requests, or external image assets.
+          
+          DESIGN REFERENCE:
+          """ + reference + """
+
+          CURRENT FILE:
+          """ + source
+          payload = {
+            "model": model,
+            "temperature": 0.2,
+            "max_tokens": 12000,
+            "messages": [
+              {"role":"system","content":"Return only a valid unified diff. Do not change the approved script, timing, audio, or component contract."},
+              {"role":"user","content":prompt}
+            ]
+          }
+          url = base + ("" if base.endswith("/v1") else "/v1") + "/chat/completions"
+          req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
+              headers={"Authorization":"Bearer "+key,"Content-Type":"application/json"}, method="POST")
+          try:
+              with urllib.request.urlopen(req, timeout=150) as response:
+                  result = json.loads(response.read().decode("utf-8"))
+              content = result["choices"][0]["message"]["content"]
+              if isinstance(content, list):
+                  content = "\n".join(x.get("text","") for x in content if isinstance(x,dict))
+              content = content.strip()
+              content = re.sub(r"^\x60{3}(?:diff)?\s*", "", content)
+              content = re.sub(r"\s*\x60{3}$", "", content)
+              pathlib.Path("gemini-renderer.patch").write_text(content+"\n", encoding="utf-8")
+              if not content.startswith("diff --git ") or "NoktebinProduction.tsx" not in content:
+                  raise ValueError("Gemini response was not a usable unified diff.")
+              print("Gemini returned a renderer patch; validating before application.")
+              pathlib.Path("gemini-assisted.status").write_text("patch_received", encoding="utf-8")
+          except Exception as exc:
+              print("Gemini assistance unavailable or response invalid:", type(exc).__name__, str(exc)[:400])
+              pathlib.Path("gemini-assisted.status").write_text("request_failed_or_invalid_patch", encoding="utf-8")
+          PY
+          if [ -s gemini-renderer.patch ] && grep -q '^diff --git ' gemini-renderer.patch; then
+            if git apply --check gemini-renderer.patch; then
+              git apply gemini-renderer.patch
+              echo "Gemini code patch applied."
+              echo "gemini_patch_applied=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Gemini patch did not apply cleanly; retaining the known renderer."
+              echo "gemini_patch_applied=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "No usable Gemini patch; retaining the known renderer."
+            echo "gemini_patch_applied=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Download and install local Vazirmatn Persian font
+        run: |
+          mkdir -p production-studio/public/fonts
+          python - <<'PY'
+          import pathlib, re, urllib.request
+          css_url = "https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap"
+          req = urllib.request.Request(css_url, headers={"User-Agent":"Mozilla/5.0"})
+          with urllib.request.urlopen(req, timeout=45) as r:
+              css = r.read().decode("utf-8")
+          blocks = re.findall(r"@font-face\\s*\\{[^}]+\\}", css, flags=re.S)
+          chosen = next((b for b in blocks if "U+0600" in b or "U+06" in b), None)
+          if not chosen:
+              raise RuntimeError("Could not locate the Arabic/Persian Vazirmatn subset.")
+          match = re.search(r"url\\((https:[^)]+)\\)", chosen)
+          if not match:
+              raise RuntimeError("Vazirmatn font URL missing.")
+          font_url = match.group(1).strip("\\'\\\"")
+          with urllib.request.urlopen(font_url, timeout=45) as r:
+              data = r.read()
+          if len(data) < 10000:
+              raise RuntimeError("Downloaded Vazirmatn font file is unexpectedly small.")
+          pathlib.Path("production-studio/public/fonts/vazirmatn-arabic.woff2").write_bytes(data)
+          print("Installed local Vazirmatn Arabic/Persian subset:", len(data), "bytes")
+          PY
+
+      - name: Run offline agent pipeline and lock approved script
+        env:
+          NOKTEBIN_LLM_FREE_ONLY: "false"
+        run: |
+          cat > brief.json <<'JSON'
+          {
+            "topic": "تبلیغ نکته‌بین؛ قبل از باور محتوای وایرال مکث و بررسی کن",
+            "duration_seconds": 12,
+            "takeaway": "قبل از باور کردن محتوای وایرال، مکث کن و بررسی کن.",
+            "audience": "مخاطبان فارسی‌زبان نکته‌بین",
+            "sources": [],
+            "claims": [],
+            "keywords": [],
+            "metrics": {},
+            "posts_per_week": 2
+          }
+          JSON
+          python tools/run_pipeline.py brief.json output.json
+          python tools/build_production.py output.json production-props.json
+          python - <<'PY'
+          import json
+          p = json.load(open("production-props.json", encoding="utf-8"))
+          p["title"] = "نکته‌بین"
+          p["durationSeconds"] = 12
+          p["narrationText"] = "هرچی وایرال شد، حتماً درسته؟ قبل از باورش، مکث کن و بررسی کن. نکته‌بین؛ جایی برای نگاه دقیق‌تر. نکته‌بین رو دنبال کن."
+          p["narrationIsCompleteScript"] = True
+          p["scenes"] = [
+            {"start":0,"end":3,"heading":"هرچی وایرال شد؟","caption":"حتماً درسته؟","purpose":"هوک پرسشی و توقف اسکرول"},
+            {"start":3,"end":7,"heading":"مکث کن","caption":"قبل از باورش، بررسی کن.","purpose":"توقف، ذره‌بین و بررسی ادعا"},
+            {"start":7,"end":10,"heading":"نکته‌بین","caption":"جایی برای نگاه دقیق‌تر.","purpose":"معرفی برند و هویت بصری"},
+            {"start":10,"end":12,"heading":"نکته‌بین رو دنبال کن","caption":"دنبال کنید","purpose":"دعوت به دنبال‌کردن و پایان برند"}
+          ]
+          p["approvalStatus"] = "user_approved_script"
+          json.dump(p, open("production-props.json","w",encoding="utf-8"), ensure_ascii=False, indent=2)
+          PY
+
+      - name: Generate Farid Persian narration
+        working-directory: production-voice
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location edge-tts
+          cp ../production-props.json /tmp/production-props.json
+          python - <<'PY'
+          import json
+          p=json.load(open("/tmp/production-props.json",encoding="utf-8"))
+          open("narration.txt","w",encoding="utf-8").write(p["narrationText"])
+          PY
+          python tts.py
+
+      - name: Prepare audio and typecheck Gemini-assisted renderer
+        working-directory: production-studio
+        run: |
+          mkdir -p public/audio out
+          cp ../production-voice/narration.mp3 public/audio/farid-narration.mp3
+          cp ../production-props.json production-props.json
+          python scripts/create_production_audio.py
+          npm run typecheck
+
+      - name: Render final 12-second MP4
+        working-directory: production-studio
+        run: |
+          npx remotion render src/index.ts NoktebinProduction out/noktebin-test3-gemini-assisted.mp4 --props=production-props.json --duration-in-frames=360 --codec=h264 --crf=20 --concurrency=2
+
+      - name: Validate MP4 and create contact sheet
+        working-directory: production-studio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate -of json out/noktebin-test3-gemini-assisted.mp4 | tee out/ffprobe.json
+          python - <<'PY'
+          import json
+          p=json.load(open("out/ffprobe.json",encoding="utf-8"))
+          duration=float(p["format"]["duration"])
+          v=next(x for x in p["streams"] if x["codec_type"]=="video")
+          a=next(x for x in p["streams"] if x["codec_type"]=="audio")
+          assert abs(duration-12)<=1/30, duration
+          assert (v["width"],v["height"])==(1080,1920), v
+          assert v["r_frame_rate"]=="30/1", v
+          assert a["codec_type"]=="audio"
+          print(f"PASS {duration:.3f}s | 1080x1920 | 30fps | audio present")
+          PY
+          ffmpeg -y -i out/noktebin-test3-gemini-assisted.mp4 -vf "fps=1/2,scale=270:480,tile=2x3" -frames:v 1 out/contact-sheet.png
+          test -s out/contact-sheet.png
+
+      - name: Save Gemini response, QC evidence and MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: noktebin-test3-gemini-assisted
+          path: |
+            production-studio/out/noktebin-test3-gemini-assisted.mp4
+            production-studio/out/contact-sheet.png
+            production-studio/out/ffprobe.json
+            production-studio/public/fonts/vazirmatn-arabic.woff2
+            production-studio/production-props.json
+            production-voice/narration.mp3
+            gemini-renderer.patch
+            gemini-assisted.status
+            output.json
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Human review gate
+        run: |
+          echo "Test 3 rendered for user review only; nothing was published." >> "$GITHUB_STEP_SUMMARY"
+          echo "Gemini patch status: $(cat gemini-assisted.status 2>/dev/null || echo unknown)" >> "$GITHUB_STEP_SUMMARY"
+          echo "Approved script and exact 12-second timing were locked by the workflow." >> "$GITHUB_STEP_SUMMARY"
