@@ -45,7 +45,8 @@ jobs:
       - name: Run optional vision QC on the generated image
         env:
           NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
-          NOKTEBIN_LLM_MODEL: ${{ secrets.NOKTEBIN_LLM_MODEL }}\n          NOKTEBIN_VISION_MODEL: ${{ secrets.NOKTEBIN_VISION_MODEL }}
+          NOKTEBIN_LLM_MODEL: ${{ secrets.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_VISION_MODEL: ${{ secrets.NOKTEBIN_VISION_MODEL }}
           NOKTEBIN_LLM_BASE_URL: ${{ secrets.NOKTEBIN_LLM_BASE_URL }}
         run: |
           python - <<'PY'
