@@ -1,0 +1,38 @@
+name: Cartoon Pose Training Export Tests
+on:
+  pull_request:
+    branches: [feature/cartoon-pose-annotation-studio, feature/cartoon-pose-training-export-evaluation]
+    paths:
+      - "tools/cartoon_pose_training_export.py"
+      - "tools/cartoon_pose_evaluation.py"
+      - "tests/test_cartoon_pose_training_export.py"
+      - "tests/test_cartoon_pose_evaluation.py"
+      - "docs/cartoon-pose-training-export-evaluation.md"
+      - ".github/workflows/cartoon-pose-training-export-tests.yml"
+  push:
+    branches: [feature/cartoon-pose-training-export-evaluation]
+    paths:
+      - "tools/cartoon_pose_training_export.py"
+      - "tools/cartoon_pose_evaluation.py"
+      - "tests/test_cartoon_pose_training_export.py"
+      - "tests/test_cartoon_pose_evaluation.py"
+      - "docs/cartoon-pose-training-export-evaluation.md"
+      - ".github/workflows/cartoon-pose-training-export-tests.yml"
+permissions:
+  contents: read
+jobs:
+  pose-export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compile
+        run: python -m compileall -q tools tests
+      - name: Exporter tests
+        run: python -m unittest discover -s tests -p "test_cartoon_pose_training_export.py" -v
+      - name: Evaluation tests
+        run: python -m unittest discover -s tests -p "test_cartoon_pose_evaluation.py" -v
+      - name: Dataset toolkit regression
+        run: python -m unittest discover -s tests -p "test_cartoon_pose_dataset.py" -v
