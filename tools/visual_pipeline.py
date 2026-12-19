@@ -137,16 +137,16 @@ def write_visual_artifacts(editorial_path, visual_path, prompt_path, event_log_p
     editorial = json.loads(Path(editorial_path).read_text(encoding="utf-8"))
     visual = run_visual_pipeline(editorial, style_profile=style_profile)
     prompt = visual["outputs"][-1]["payload"]["prompt"]
-    Path(prompt_path).write_text(prompt + "\\n", encoding="utf-8")
+    Path(prompt_path).write_text(prompt + "\n", encoding="utf-8")
     event_path = Path(event_log_path) if event_log_path else Path(visual_path).parent / "knowledge-audit-events.jsonl"
     append_audit_event(event_path, visual["knowledge_audit"], project=visual["project"])
     dashboard = build_dashboard(read_audit_events(event_path))
     dashboard_base = event_path.parent / "knowledge-dashboard"
-    dashboard_base.with_suffix(".json").write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    dashboard_base.with_suffix(".json").write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     dashboard_base.with_suffix(".md").write_text(render_markdown(dashboard), encoding="utf-8")
     visual["telemetry"] = {"audit_event_log": str(event_path),
                            "dashboard_json": str(dashboard_base.with_suffix(".json")),
                            "dashboard_markdown": str(dashboard_base.with_suffix(".md")),
                            "event_written": True}
-    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
+    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return visual
