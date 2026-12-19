@@ -87,7 +87,7 @@ def main(argv=None):
         media=inspect_media(args.video)
         manifest=json.loads(args.manifest.read_text(encoding="utf-8")) if args.manifest and args.manifest.is_file() else None
         status,gaps,issues=evaluate(manifest,media)
-        report={"status":status,"media":media,"score":sum(manifest.get("category_scores",{}).values()) if isinstance(manifest,dict) and isinstance(manifest.get("category_scores"),dict) else None,
+        report={"status":status,"media":media,"score":sum(manifest["category_scores"].values()) if isinstance(manifest,dict) and isinstance(manifest.get("category_scores"),dict) and all(isinstance(x,(int,float)) and not isinstance(x,bool) for x in manifest["category_scores"].values()) else None,
                 "gaps":gaps,"issues":issues,"policy":"Elite Studio QC v2.0"}
         args.report.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps(report,ensure_ascii=False,indent=2))
