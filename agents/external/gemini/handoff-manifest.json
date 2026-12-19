@@ -1,0 +1,60 @@
+{
+  "schema_version": "1.0",
+  "agent": "gemini_manual_visual_reference",
+  "integration_mode": "manual_mobile_handoff",
+  "generation_service": "Gemini app",
+  "cost_intent": "free_tier_only_no_paid_api",
+  "batch_id": "replace-with-date-or-batch-id",
+  "status": "submitted_for_review",
+  "assets": [
+    {
+      "character": "Ember",
+      "file": "ember_reference.png",
+      "view": "multi_view_reference_sheet",
+      "background": "unknown",
+      "locked_attributes_checked": false,
+      "known_issues": [],
+      "notes": ""
+    },
+    {
+      "character": "Glacier",
+      "file": "glacier_reference.png",
+      "view": "multi_view_reference_sheet",
+      "background": "unknown",
+      "locked_attributes_checked": false,
+      "known_issues": [],
+      "notes": ""
+    },
+    {
+      "character": "Violet",
+      "file": "violet_reference.png",
+      "view": "multi_view_reference_sheet",
+      "background": "unknown",
+      "locked_attributes_checked": false,
+      "known_issues": [],
+      "notes": ""
+    },
+    {
+      "character": "Spark",
+      "file": "spark_reference.png",
+      "view": "multi_view_reference_sheet",
+      "background": "unknown",
+      "locked_attributes_checked": false,
+      "known_issues": [],
+      "notes": ""
+    }
+  ],
+  "review": {
+    "status": "not_reviewed",
+    "reviewer": "",
+    "checks": {
+      "identity_and_palette": "not_checked",
+      "costume_and_signature_effect": "not_checked",
+      "view_consistency": "not_checked",
+      "file_integrity": "not_checked",
+      "originality_and_provenance": "not_checked",
+      "animation_readiness": "not_checked"
+    },
+    "review_notes": []
+  }
+}
