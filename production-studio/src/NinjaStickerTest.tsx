@@ -16,13 +16,17 @@ const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:
  const f=useCurrentFrame();
  const local=Math.max(0,f-delay);
  const poseStep=18;
- const index=spec.order[Math.floor(local/poseStep)%spec.order.length];
+ const stepIndex=Math.floor(local/poseStep)%spec.order.length;
+ const index=spec.order[stepIndex];
+ const nextIndex=spec.order[(stepIndex+1)%spec.order.length];
+ const transition=interpolate(posePhase,[poseStep-6,poseStep-1],[0,1],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
  const bob=Math.sin(local*.12)*(hero?9:4);
  const tilt=Math.sin(local*.075)*(hero?2.2:1);
  const pulse=1+Math.sin(local*.09)*.012;
  const frame=String(index).padStart(2,"0");
  return <div style={{position:"absolute",left:x,top:y-bob,width:size,height:size,transform:`translate(-50%,-50%) rotate(${tilt}deg) scale(${pulse})`,filter:`drop-shadow(0 12px 18px #0009) drop-shadow(0 0 16px ${spec.glow}55)`}}>
-   <Img src={staticFile(`ninjas/sprites/${spec.file.replace(".png","")}/frame-${frame}.png`)} style={{width:"100%",height:"100%",objectFit:"contain"}}/>
+   <Img src={staticFile(`ninjas/sprites/${spec.file.replace(".png","")}/frame-${frame}.png`)} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",opacity:1-transition}}/>
+   <Img src={staticFile(`ninjas/sprites/${spec.file.replace(".png","")}/frame-${String(nextIndex).padStart(2,"0")}.png`)} style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",opacity:transition}}/>
  </div>;
 };
 
