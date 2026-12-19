@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "default_provider": "cloudflare_workers_ai",
+  "providers": {
+    "cloudflare_workers_ai": {
+      "enabled": true,
+      "kind": "text_to_image",
+      "model": "@cf/black-forest-labs/flux-1-schnell",
+      "endpoint_template": "https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+      "auth": {
+        "type": "bearer_token",
+        "account_id_env": "CLOUDFLARE_ACCOUNT_ID",
+        "api_token_env": "CLOUDFLARE_API_TOKEN"
+      },
+      "request": {
+        "prompt_field": "prompt",
+        "steps": 4
+      },
+      "response": {
+        "base64_image_path": "result.image",
+        "mime_type": "image/jpeg",
+        "extension": ".jpg"
+      },
+      "output_directory": "assets/generated/cloudflare"
+    }
+  }
+}
