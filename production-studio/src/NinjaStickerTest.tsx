@@ -5,10 +5,10 @@ type NinjaId = "flame" | "lightning" | "earth" | "shadow";
 type NinjaSpec = {id:NinjaId;name:string;file:string;glow:string;order:number[]};
 
 const ninjas:NinjaSpec[] = [
- {id:"flame",name:"FLAME DRAGON",file:"1797650671521.jpg",glow:"#ff8a42",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
- {id:"lightning",name:"LIGHTNING STORM",file:"1797650674522.jpg",glow:"#55dfff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
- {id:"earth",name:"EARTH JADE",file:"1797650677969.jpg",glow:"#72d69a",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
- {id:"shadow",name:"SHADOW WIND",file:"1797650680413.jpg",glow:"#b59aff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]}
+ {id:"flame",name:"FLAME DRAGON",file:"1797650671521.png",glow:"#ff8a42",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
+ {id:"lightning",name:"LIGHTNING STORM",file:"1797650674522.png",glow:"#55dfff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
+ {id:"earth",name:"EARTH JADE",file:"1797650677969.png",glow:"#72d69a",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
+ {id:"shadow",name:"SHADOW WIND",file:"1797650680413.png",glow:"#b59aff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]}
 ];
 const raw=(file:string)=>staticFile(`ninjas/${file}`);
 
@@ -20,7 +20,7 @@ const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:
  const bob=Math.sin(local*.12)* (hero?15:7);
  const tilt=Math.sin(local*.075)* (hero?5:2);
  const pulse=1+Math.sin(local*.09)*.025;
- return <div style={{position:"absolute",left:x,top:y-bob,width:size,height:size,transform:`translate(-50%,-50%) rotate(${tilt}deg) scale(${pulse})`,borderRadius:hero?30:20,overflow:"hidden",background:"#f7f5ef",border:hero?"4px solid #ffffffaa":"2px solid #ffffff55",boxShadow:`0 18px 48px #0009,0 0 34px ${spec.glow}66`}}>
+ return <div style={{position:"absolute",left:x,top:y-bob,width:size,height:size,transform:`translate(-50%,-50%) rotate(${tilt}deg) scale(${pulse})`,borderRadius:0,overflow:"visible",background:"transparent",border:"none",boxShadow:`0 12px 32px #0007,0 0 28px ${spec.glow}55`}}>
    <Img src={raw(spec.file)} style={{position:"absolute",width:"400%",height:"400%",maxWidth:"none",left:`-${col*100}%`,top:`-${row*100}%`,objectFit:"fill"}}/>
  </div>;
 };
