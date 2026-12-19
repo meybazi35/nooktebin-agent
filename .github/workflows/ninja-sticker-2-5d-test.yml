@@ -34,13 +34,24 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npm run typecheck
+      - name: Fetch original ninja reference sheets from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ninja-reference-assets
+          sparse-checkout: |
+            assets/references/ninjas
+          sparse-checkout-cone-mode: true
       - name: Stage original ninja reference sheets
         run: |
+          set -euo pipefail
           mkdir -p production-studio/public/ninjas
-          cp assets/references/ninjas/1797650671521.jpg production-studio/public/ninjas/
-          cp assets/references/ninjas/1797650674522.jpg production-studio/public/ninjas/
-          cp assets/references/ninjas/1797650677969.jpg production-studio/public/ninjas/
-          cp assets/references/ninjas/1797650680413.jpg production-studio/public/ninjas/
+          for file in 1797650671521.jpg 1797650674522.jpg 1797650677969.jpg 1797650680413.jpg; do
+            source="ninja-reference-assets/assets/references/ninjas/$file"
+            test -s "$source" || { echo "::error::Missing original ninja reference: $source"; exit 1; }
+            cp "$source" production-studio/public/ninjas/
+          done
+          echo "All four original ninja reference sheets staged successfully."
       - name: Render 30-second ninja sticker test
         working-directory: production-studio
         run: |
