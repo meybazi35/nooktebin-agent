@@ -1,0 +1,82 @@
+name: Cloudflare AI Image Generation
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Image prompt (do not include private or sensitive information)"
+        required: true
+        type: string
+      filename:
+        description: "Output filename without extension (letters, numbers, hyphens)"
+        required: true
+        default: "generated-image"
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cloudflare-image-generation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Validate inputs
+        env:
+          PROMPT: ${{ inputs.prompt }}
+          FILENAME: ${{ inputs.filename }}
+        run: |
+          test -n "$PROMPT"
+          if ! printf '%s' "$FILENAME" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$'; then
+            echo "Filename must use 1-64 letters, numbers, hyphens or underscores."
+            exit 1
+          fi
+
+      - name: Generate image with Cloudflare Workers AI
+        env:
+          CF_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROMPT: ${{ inputs.prompt }}
+          FILENAME: ${{ inputs.filename }}
+        run: |
+          set -euo pipefail
+          if [ -z "$CF_ACCOUNT_ID" ] || [ -z "$CF_API_TOKEN" ]; then
+            echo "Missing CLOUDFLARE_ACCOUNT_ID or CLOUDFLARE_API_TOKEN repository secrets."
+            exit 1
+          fi
+          payload="$(jq -n --arg prompt "$PROMPT" '{prompt:$prompt}')"
+          curl --fail-with-body --silent --show-error \
+            "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/ai/run/@cf/black-forest-labs/flux-1-schnell" \
+            -H "Authorization: Bearer ${CF_API_TOKEN}" \
+            -H "Content-Type: application/json" \
+            --data "$payload" \
+            -o /tmp/cloudflare-response.json
+          image_b64="$(jq -r '.result.image // .image // empty' /tmp/cloudflare-response.json)"
+          if [ -z "$image_b64" ]; then
+            echo "Cloudflare response did not contain an image payload."
+            jq '{success,errors,result_keys:(.result|keys?)}' /tmp/cloudflare-response.json
+            exit 1
+          fi
+          mkdir -p assets/generated/cloudflare
+          printf '%s' "$image_b64" | base64 --decode > "assets/generated/cloudflare/${FILENAME}.jpg"
+          test -s "assets/generated/cloudflare/${FILENAME}.jpg"
+          file "assets/generated/cloudflare/${FILENAME}.jpg"
+
+      - name: Commit generated image to current branch
+        env:
+          FILENAME: ${{ inputs.filename }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "assets/generated/cloudflare/${FILENAME}.jpg"
+          git commit -m "Add Cloudflare-generated image: ${FILENAME}"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
