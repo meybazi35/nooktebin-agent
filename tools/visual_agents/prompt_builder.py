@@ -2,6 +2,36 @@
 from knowledge_governance import build_knowledge_pack, attach_knowledge_receipt
 
 
+def _compact_direction(value, kind):
+    if not isinstance(value, dict):
+        return str(value).strip() if value else ""
+    parts = []
+    for key in ("families", "modules", "principles"):
+        items = value.get(key)
+        if isinstance(items, list) and items:
+            parts.append(key.replace("_", " ") + ": " + ", ".join(str(x) for x in items))
+    guidance = value.get("guidance")
+    if isinstance(guidance, list) and guidance:
+        parts.extend(str(x) for x in guidance)
+    elif isinstance(guidance, dict):
+        if kind == "performance":
+            for module, detail in guidance.items():
+                if isinstance(detail, dict):
+                    principles = detail.get("principles", [])
+                    if principles:
+                        parts.append(module.replace("_", " ") + ": " + ", ".join(str(x) for x in principles))
+                    else:
+                        parts.append(module.replace("_", " "))
+                elif isinstance(detail, list):
+                    parts.append(module.replace("_", " ") + ": " + ", ".join(str(x) for x in detail[:4]))
+        else:
+            parts.extend(str(k).replace("_", " ") for k in guidance.keys())
+    beats = value.get("timing_beats")
+    if isinstance(beats, list) and beats:
+        parts.append("timing: " + ", ".join(str(x.get("name", "")) for x in beats if isinstance(x, dict)))
+    return "; ".join(x for x in parts if x)
+
+
 def run(data):
     style = data["art_direction"]["payload"]["style_profile"]
     camera = data["art_direction"]["payload"].get("camera_language", {})
@@ -24,13 +54,27 @@ def run(data):
     p.append("2.5D RULE: For layered motion, separate foreground/midground/background and use restrained parallax and perspective. Do not call 2.5D full 3D.")
     for panel in board["panels"]:
         direction = panel.get("camera_direction", {})
-        guidance = "; ".join(direction.get("guidance", []))
-        model_camera_notes = panel.get("camera_notes", "")
-        action_direction = panel.get("action_direction", {})
-        model_action_notes = panel.get("action_notes", "")
-        performance_direction = panel.get("character_performance", {})
-        model_performance_notes = panel.get("performance_notes", "")
-        p.append(f'PANEL {panel["panel"]} ({panel["time"]}): {panel["visual"]}. Camera: {panel["camera"]}. Camera intent: {guidance}. Additional cinematography notes: {model_camera_notes}. Action choreography: {action_direction}. Additional action notes: {model_action_notes}. Character performance direction: {performance_direction}. Additional acting notes: {model_performance_notes}. Exact Persian on-screen text: «{panel["on_screen_text"]}».')
+        guidance = "; ".join(direction.get("guidance", [])) if isinstance(direction, dict) else ""
+        details = [
+            f'PANEL {panel["panel"]} ({panel["time"]}): {panel["visual"]}',
+            "Camera: " + str(panel.get("camera", "")),
+        ]
+        if guidance:
+            details.append("Camera intent: " + guidance)
+        if panel.get("camera_notes"):
+            details.append("Additional cinematography notes: " + str(panel["camera_notes"]))
+        action_text = _compact_direction(panel.get("action_direction", {}), "action")
+        if action_text:
+            details.append("Action choreography: " + action_text)
+        if panel.get("action_notes"):
+            details.append("Additional action notes: " + str(panel["action_notes"]))
+        performance_text = _compact_direction(panel.get("character_performance", {}), "performance")
+        if performance_text:
+            details.append("Character performance: " + performance_text)
+        if panel.get("performance_notes"):
+            details.append("Additional acting notes: " + str(panel["performance_notes"]))
+        details.append("Exact Persian on-screen text: «" + str(panel.get("on_screen_text", "")) + "»")
+        p.append(". ".join(details) + ".")
     p.append("Strict requirements: correct Persian spelling and RTL layout; readable text; no random glyphs; no overlap; no duplicated logo; clean panel dividers; all four panels visible; no watermark.")
     prompt = "\n\n".join(p)
     result = {"agent": "visual-prompt-builder", "status": "draft", "requires_human_review": True,
