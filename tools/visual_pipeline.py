@@ -136,7 +136,6 @@ def run_visual_pipeline(editorial_result, style_profile=None):
 def write_visual_artifacts(editorial_path, visual_path, prompt_path, event_log_path=None, style_profile=None):
     editorial = json.loads(Path(editorial_path).read_text(encoding="utf-8"))
     visual = run_visual_pipeline(editorial, style_profile=style_profile)
-    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     prompt = visual["outputs"][-1]["payload"]["prompt"]
     Path(prompt_path).write_text(prompt + "\\n", encoding="utf-8")
     event_path = Path(event_log_path) if event_log_path else Path(visual_path).parent / "knowledge-audit-events.jsonl"
