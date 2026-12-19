@@ -1,0 +1,23 @@
+name: GitHub Actions Runner Probe
+
+on:
+  push:
+    branches:
+      - feature/elite-studio-qc-v2
+    paths:
+      - ".github/workflows/runner-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runner-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Confirm hosted runner assignment
+        run: |
+          echo "RUNNER_PROBE_STARTED"
+          echo "runner_os=$RUNNER_OS"
+          echo "runner_arch=$RUNNER_ARCH"
