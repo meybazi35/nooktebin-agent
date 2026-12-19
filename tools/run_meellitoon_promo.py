@@ -59,10 +59,10 @@ def build_meellitoon_script(brief):
         "hook": "چهار نیرو؛ یک ماجراجویی تازه.",
         "takeaway": brief.get("takeaway", ""),
         "script_text": [
-            {"time": "0-3.5s", "dialogue": "چهار نیرو؛ یک ماجراجویی تازه.", "purpose": "معرفی دنیای عنصری"},
-            {"time": "3.5-7s", "dialogue": "Ember؛ شعله‌ی آغاز.", "purpose": "معرفی Ember"},
-            {"time": "7-10.5s", "dialogue": "Glacier؛ قدرت یخ.", "purpose": "معرفی Glacier"},
-            {"time": "10.5-15s", "dialogue": "Violet و Spark؛ و حالا، دنیای MeelliToon.", "purpose": "معرفی دو شخصیت و رونمایی گروهی"}
+            {"time": "0-3.5s", "dialogue": "Ember؛ شعله‌ی آغاز.", "purpose": "معرفی Ember"},
+            {"time": "3.5-7s", "dialogue": "Glacier؛ قدرت یخ.", "purpose": "معرفی Glacier"},
+            {"time": "7-10.5s", "dialogue": "Violet؛ سایه‌ای در حرکت.", "purpose": "معرفی Violet"},
+            {"time": "10.5-15s", "dialogue": "Spark؛ نیروی رعد. چهار نیرو، یک ماجراجویی؛ به دنیای MeelliToon خوش اومدی.", "purpose": "معرفی Spark و رونمایی گروهی"}
         ],
         "shot_list": [
             {"time": "0-3.5s", "visual": "Ember enters alone into a dark, elegant elemental arena; the Sunflare Orb ignites with a controlled warm flare. No other character is visible.", "camera": "low-angle medium-wide push-in"},
@@ -74,13 +74,13 @@ def build_meellitoon_script(brief):
             "The intended audience is teens and young adults; avoid preschool styling.",
             "Keep each character's supplied design and signature prop unchanged.",
             "The first three character entrances are strictly solo; the four-character group appears only in the final reveal.",
-            "This is a visual/script draft. No voice track, lip-sync, image, video or publication is produced by this run."
+            "Dialogue is synchronized to the character shown in each shot; no character is named over another character's introduction.",
+            "This is a visual/script draft. The production workflow must generate and validate a separate Persian voice track before muxing."
         ],
         "cta": "به دنیای MeelliToon خوش اومدی.",
-        "voice_style": "Persian, confident, youthful and cinematic; clear diction, energetic but not childish",
+        "voice_style": "Persian, confident, youthful and cinematic; clear diction, energetic but not childish; moderate pace with crisp consonants",
         "fact_check_queue": []
     }
-
 
 def main():
     if len(sys.argv) != 4:
