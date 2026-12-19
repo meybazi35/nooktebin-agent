@@ -1,0 +1,77 @@
+name: OmniRouter Connection Smoke Test
+
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Validate configuration and call one OpenAI-compatible completion
+        env:
+          NOKTEBIN_LLM_API_KEY: ${{ secrets.NOKTEBIN_LLM_API_KEY }}
+          NOKTEBIN_LLM_MODEL: ${{ vars.NOKTEBIN_LLM_MODEL }}
+          NOKTEBIN_LLM_BASE_URL: ${{ vars.NOKTEBIN_LLM_BASE_URL }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          from urllib.parse import urlparse
+          from urllib.request import Request, urlopen
+          from urllib.error import HTTPError, URLError
+
+          key = os.environ.get("NOKTEBIN_LLM_API_KEY", "").strip()
+          model = os.environ.get("NOKTEBIN_LLM_MODEL", "").strip()
+          base = os.environ.get("NOKTEBIN_LLM_BASE_URL", "").strip().rstrip("/")
+          if not key:
+              raise SystemExit("Missing repository secret: NOKTEBIN_LLM_API_KEY")
+          if not model:
+              raise SystemExit("Missing repository variable: NOKTEBIN_LLM_MODEL")
+          if not base:
+              raise SystemExit("Missing repository variable: NOKTEBIN_LLM_BASE_URL (set the OmniRouter OpenAI-compatible API root)")
+          parsed = urlparse(base)
+          if parsed.scheme != "https" or not parsed.netloc:
+              raise SystemExit("NOKTEBIN_LLM_BASE_URL must be a valid HTTPS URL")
+
+          body = json.dumps({
+              "model": model,
+              "temperature": 0,
+              "messages": [
+                  {"role": "system", "content": "Return exactly the JSON object {\"ok\":true}."},
+                  {"role": "user", "content": "Connection test. Return the requested JSON object."}
+              ]
+          }).encode("utf-8")
+          request = Request(
+              base + "/chat/completions",
+              data=body,
+              headers={
+                  "Authorization": "Bearer " + key,
+                  "Content-Type": "application/json"
+              },
+              method="POST"
+          )
+          try:
+              with urlopen(request, timeout=45) as response:
+                  data = json.loads(response.read().decode("utf-8"))
+          except HTTPError as exc:
+              raise SystemExit("OmniRouter-compatible endpoint rejected the request (HTTP %s)." % exc.code)
+          except (URLError, TimeoutError, OSError):
+              raise SystemExit("Could not reach the configured OmniRouter-compatible endpoint.")
+          except (UnicodeDecodeError, json.JSONDecodeError):
+              raise SystemExit("Endpoint returned an invalid JSON response.")
+
+          try:
+              content = data["choices"][0]["message"]["content"]
+          except (KeyError, IndexError, TypeError):
+              raise SystemExit("Endpoint response did not match the Chat Completions schema.")
+          if not isinstance(content, str) or not content.strip():
+              raise SystemExit("Endpoint returned an empty completion.")
+          print("OmniRouter-compatible Chat Completions test: SUCCESS")
+          print("Configured model:", model)
+          print("Provider response received; credentials and response content were not logged.")
+          PY
