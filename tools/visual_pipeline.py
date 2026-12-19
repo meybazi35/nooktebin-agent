@@ -25,7 +25,6 @@ def _apply_model(agent, topic, inputs, output):
         if not isinstance(candidate, dict):
             raise ValueError("Model returned no payload")
         if agent == "visual-art-director":
-            # The shared VIE profile is canonical and cannot be model-overwritten.
             if candidate.get("style_profile") != baseline["style_profile"]:
                 raise ValueError("Model attempted to alter the canonical style profile")
             if candidate.get("vie") != baseline["vie"]:
@@ -49,22 +48,11 @@ def _apply_model(agent, topic, inputs, output):
                     if new.get(locked) != old.get(locked):
                         raise ValueError("Model changed locked storyboard content: " + locked)
                 panel = dict(old)
-                if "visual_notes" in new:
-                    panel["visual_notes"] = new["visual_notes"]
-                if "camera_notes" in new:
-                    if not isinstance(new["camera_notes"], str):
-                        raise ValueError("camera_notes must be a string")
-                    panel["camera_notes"] = new["camera_notes"]
-                if "action_notes" in new:
-                    if not isinstance(new["action_notes"], str):
-                        raise ValueError("action_notes must be a string")
-                    panel["action_notes"] = new["action_notes"]
-                if "performance_notes" in new:
-                    if not isinstance(new["performance_notes"], str):
-                        raise ValueError("performance_notes must be a string")
-                    panel["performance_notes"] = new["performance_notes"]
-                if "transition_notes" in new:
-                    panel["transition_notes"] = new["transition_notes"]
+                for key in ("visual_notes", "camera_notes", "action_notes", "performance_notes", "transition_notes"):
+                    if key in new:
+                        if key in ("camera_notes", "action_notes", "performance_notes") and not isinstance(new[key], str):
+                            raise ValueError(key + " must be a string")
+                        panel[key] = new[key]
                 merged_panels.append(panel)
             merged = dict(baseline)
             merged["panels"] = merged_panels
@@ -75,10 +63,7 @@ def _apply_model(agent, topic, inputs, output):
             prompt = candidate.get("prompt")
             if not isinstance(prompt, str) or not prompt.strip():
                 raise ValueError("Model prompt is empty")
-            # Locked brand and storyboard strings must remain present verbatim.
-            required = [baseline["prompt"]]
-            # Require all original prompt content to survive; model may only append clarity.
-            if not all(token in prompt for token in required):
+            if baseline["prompt"] not in prompt:
                 raise ValueError("Model removed or altered locked prompt content")
             merged = dict(baseline)
             merged["prompt"] = prompt
@@ -87,7 +72,6 @@ def _apply_model(agent, topic, inputs, output):
         result["payload"] = merged
         result["execution"] = {"mode": "model_assisted", "model_used": True}
     except Exception as exc:
-        # Never leak provider response bodies or credentials into artifacts.
         result["execution"] = {"mode": "deterministic_fallback", "model_used": False}
         result["warnings"].append("مدل بصری استفاده نشد؛ خروجی پایه حفظ شد: " + str(exc))
     result["requires_human_review"] = True
@@ -102,10 +86,17 @@ def run_visual_pipeline(editorial_result, style_profile=None):
     if not script:
         raise ValueError("The central editorial pipeline did not return yt-script.")
     topic = editorial_result.get("topic", "")
-    brief = {"project": editorial_result.get("project", "Noktebin"), "topic": topic}
+    brief_data = editorial_result.get("brief", {})
+    project = editorial_result.get("project", "Noktebin")
+    brief = {"project": project, "topic": topic}
     art = run_art_direction({"brief": brief, "style_profile": style_profile})
     art = _apply_model("visual-art-director", topic, {"brief": brief}, art)
-    board = run_storyboard({"script": script, "upstream": {"visual-art-director": art}})
+    board = run_storyboard({
+        "script": script, "upstream": {"visual-art-director": art},
+        "project": project,
+        "duration_seconds": brief_data.get("duration_seconds", 12),
+        "aspect_ratio": brief_data.get("aspect_ratio", "1:1"),
+    })
     board = _apply_model("visual-storyboard", topic,
                          {"script": script, "art_direction": art["payload"]}, board)
     prompt = run_prompt_builder({"art_direction": art, "storyboard": board})
@@ -113,11 +104,11 @@ def run_visual_pipeline(editorial_result, style_profile=None):
                           {"art_direction": art["payload"], "storyboard": board["payload"]}, prompt)
     visual_agents = [art, board, prompt]
     governance = audit_pipeline(visual_agents)
-    knowledge_audit = audit_knowledge_compliance(visual_agents, project=brief["project"])
+    knowledge_audit = audit_knowledge_compliance(visual_agents, project=project)
     modes = {x["agent"]: x["execution"]["mode"] for x in visual_agents}
     model_count = sum(1 for x in visual_agents if x["execution"]["model_used"])
     result = {
-        "project": brief["project"],
+        "project": project,
         "pipeline_status": "visual_prompt_ready_for_generation" if governance["passed"] and knowledge_audit["decision"] != "blocked" else "blocked_by_knowledge_audit",
         "upstream_editorial_agents": [x.get("agent") for x in editorial_result.get("outputs", [])],
         "visual_agent_order": [x["agent"] for x in visual_agents],
@@ -132,16 +123,16 @@ def run_visual_pipeline(editorial_result, style_profile=None):
                              "knowledge_policy": "All visual agents receive mandatory versioned knowledge packs; structural receipts are audited. Semantic compliance still requires independent QC.",
                              "note": "Model output is constrained and structurally validated; fallback preserves deterministic drafts."},
         "outputs": visual_agents,
-        "generation": {"provider": "Hugging Face ZeroGPU", "submitted": False,
-                       "reason": "Prompt is prepared; image generation requires HF_TOKEN and an explicit workflow run."},
+        "generation": {"provider": None, "submitted": False,
+                       "reason": "This workflow prepares the storyboard and generation prompt only; it does not generate an image or video."},
         "requires_human_review": True
     }
     return result
 
 
-def write_visual_artifacts(editorial_path, visual_path, prompt_path, event_log_path=None):
+def write_visual_artifacts(editorial_path, visual_path, prompt_path, event_log_path=None, style_profile=None):
     editorial = json.loads(Path(editorial_path).read_text(encoding="utf-8"))
-    visual = run_visual_pipeline(editorial)
+    visual = run_visual_pipeline(editorial, style_profile=style_profile)
     Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     prompt = visual["outputs"][-1]["payload"]["prompt"]
     Path(prompt_path).write_text(prompt + "\n", encoding="utf-8")
@@ -149,14 +140,11 @@ def write_visual_artifacts(editorial_path, visual_path, prompt_path, event_log_p
     append_audit_event(event_path, visual["knowledge_audit"], project=visual["project"])
     dashboard = build_dashboard(read_audit_events(event_path))
     dashboard_base = event_path.parent / "knowledge-dashboard"
-    dashboard_base.with_suffix(".json").write_text(
-        json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    dashboard_base.with_suffix(".json").write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     dashboard_base.with_suffix(".md").write_text(render_markdown(dashboard), encoding="utf-8")
-    visual["telemetry"] = {
-        "audit_event_log": str(event_path),
-        "dashboard_json": str(dashboard_base.with_suffix(".json")),
-        "dashboard_markdown": str(dashboard_base.with_suffix(".md")),
-        "event_written": True,
-    }
+    visual["telemetry"] = {"audit_event_log": str(event_path),
+                           "dashboard_json": str(dashboard_base.with_suffix(".json")),
+                           "dashboard_markdown": str(dashboard_base.with_suffix(".md")),
+                           "event_written": True}
     Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return visual
