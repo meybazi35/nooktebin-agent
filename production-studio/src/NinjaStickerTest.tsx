@@ -16,6 +16,7 @@ const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:
  const f=useCurrentFrame();
  const local=Math.max(0,f-delay);
  const poseStep=18;
+ const posePhase=local%poseStep;
  const stepIndex=Math.floor(local/poseStep)%spec.order.length;
  const index=spec.order[stepIndex];
  const nextIndex=spec.order[(stepIndex+1)%spec.order.length];
