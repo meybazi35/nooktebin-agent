@@ -14,12 +14,12 @@ Do not put credentials in workflow inputs, source files, commits, or chat messag
 
 ## Verify the connection
 
-1. Open **Actions → OmniRouter Connection Smoke Test**.
-2. Select **Run workflow**.
+1. This workflow is currently on the draft feature branch. It will appear under **Actions → OmniRouter Connection Smoke Test** only after the PR is approved and merged into the default branch.
+2. After it becomes available, select **Run workflow**.
 3. The test makes exactly one small Chat Completions request. It does not run the six-agent pipeline or create a video.
 4. A successful run confirms that GitHub Actions can reach the configured endpoint and that it accepts the OpenAI Chat Completions request format.
 
-This is a live model request and may consume provider quota or incur charges. Run it only after confirming the selected model and provider's pricing. The test is manual-only and is not triggered by pushes or pull requests.
+This is a live model request and may consume provider quota or incur charges. Run it only after confirming the selected model and provider's pricing. The test is manual-only and is not triggered by pushes or pull requests. The draft PR has not been merged, so no connectivity result exists yet.
 
 ## Run the six-agent pipeline
 
