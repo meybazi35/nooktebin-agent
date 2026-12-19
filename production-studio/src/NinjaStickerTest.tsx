@@ -1,5 +1,5 @@
 import React from "react";
-import {AbsoluteFill, Img, interpolate, useCurrentFrame} from "remotion";
+import {AbsoluteFill, Img, interpolate, staticFile, useCurrentFrame} from "remotion";
 
 type NinjaId = "flame" | "lightning" | "earth" | "shadow";
 type NinjaSpec = {id:NinjaId;name:string;file:string;glow:string;order:number[]};
@@ -10,7 +10,7 @@ const ninjas:NinjaSpec[] = [
  {id:"earth",name:"EARTH JADE",file:"1797650677969.jpg",glow:"#72d69a",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
  {id:"shadow",name:"SHADOW WIND",file:"1797650680413.jpg",glow:"#b59aff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]}
 ];
-const raw=(file:string)=>`https://raw.githubusercontent.com/meybazi35/nooktebin-agent/main/assets/references/ninjas/${file}`;
+const raw=(file:string)=>staticFile(`ninjas/${file}`);
 
 const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:number;hero?:boolean}> = ({spec,x,y,size,delay=0,hero=false})=>{
  const f=useCurrentFrame();
