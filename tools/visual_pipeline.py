@@ -88,6 +88,9 @@ def run_visual_pipeline(editorial_result, style_profile=None):
     topic = editorial_result.get("topic", "")
     brief_data = editorial_result.get("brief", {})
     project = editorial_result.get("project", "Noktebin")
+    visual_notes = brief_data.get("visual_notes", {})
+    requested_format = str(visual_notes.get("format", ""))
+    aspect_ratio = brief_data.get("aspect_ratio") or ("9:16" if "9:16" in requested_format else "1:1")
     brief = {"project": project, "topic": topic}
     art = run_art_direction({"brief": brief, "style_profile": style_profile})
     art = _apply_model("visual-art-director", topic, {"brief": brief}, art)
@@ -95,7 +98,7 @@ def run_visual_pipeline(editorial_result, style_profile=None):
         "script": script, "upstream": {"visual-art-director": art},
         "project": project,
         "duration_seconds": brief_data.get("duration_seconds", 12),
-        "aspect_ratio": brief_data.get("aspect_ratio", "1:1"),
+        "aspect_ratio": aspect_ratio,
     })
     board = _apply_model("visual-storyboard", topic,
                          {"script": script, "art_direction": art["payload"]}, board)
@@ -133,18 +136,18 @@ def run_visual_pipeline(editorial_result, style_profile=None):
 def write_visual_artifacts(editorial_path, visual_path, prompt_path, event_log_path=None, style_profile=None):
     editorial = json.loads(Path(editorial_path).read_text(encoding="utf-8"))
     visual = run_visual_pipeline(editorial, style_profile=style_profile)
-    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     prompt = visual["outputs"][-1]["payload"]["prompt"]
-    Path(prompt_path).write_text(prompt + "\n", encoding="utf-8")
+    Path(prompt_path).write_text(prompt + "\\n", encoding="utf-8")
     event_path = Path(event_log_path) if event_log_path else Path(visual_path).parent / "knowledge-audit-events.jsonl"
     append_audit_event(event_path, visual["knowledge_audit"], project=visual["project"])
     dashboard = build_dashboard(read_audit_events(event_path))
     dashboard_base = event_path.parent / "knowledge-dashboard"
-    dashboard_base.with_suffix(".json").write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    dashboard_base.with_suffix(".json").write_text(json.dumps(dashboard, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     dashboard_base.with_suffix(".md").write_text(render_markdown(dashboard), encoding="utf-8")
     visual["telemetry"] = {"audit_event_log": str(event_path),
                            "dashboard_json": str(dashboard_base.with_suffix(".json")),
                            "dashboard_markdown": str(dashboard_base.with_suffix(".md")),
                            "event_written": True}
-    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    Path(visual_path).write_text(json.dumps(visual, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8")
     return visual
