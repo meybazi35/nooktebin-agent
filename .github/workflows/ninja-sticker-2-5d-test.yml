@@ -54,6 +54,36 @@ jobs:
           done
           printf "All four approved original reference sheets staged.\n"
           sha256sum production-studio/public/ninjas/*.jpg | tee production-studio/out/reference-sha256.txt
+      - name: Remove white sticker cards and create transparent sprite sheets
+        run: |
+          python -m pip install --quiet pillow numpy scipy
+          python - <<'PY'
+          from PIL import Image
+          import numpy as np
+          from scipy import ndimage
+          from pathlib import Path
+          folder=Path("production-studio/public/ninjas")
+          for jpg in sorted(folder.glob("*.jpg")):
+              im=Image.open(jpg).convert("RGB")
+              w,h=im.size
+              if w%4 or h%4:
+                  raise ValueError(f"{jpg.name}: expected a 4x4 sprite sheet, got {im.size}")
+              out=Image.new("RGBA",(w,h),(0,0,0,0))
+              for row in range(4):
+                  for col in range(4):
+                      cell=im.crop((col*w//4,row*h//4,(col+1)*w//4,(row+1)*h//4))
+                      a=np.asarray(cell).copy()
+                      # Identify near-white, low-saturation card/background pixels.
+                      white=(a.min(axis=2)>205)&((a.max(axis=2)-a.min(axis=2))<48)
+                      labels,n=ndimage.label(white,structure=np.ones((3,3),dtype=np.uint8))
+                      edge=np.unique(np.concatenate([labels[0,:],labels[-1,:],labels[:,0],labels[:,-1]]))
+                      bg=np.isin(labels,edge[edge!=0])
+                      rgba=np.dstack([a,np.where(bg,0,255).astype(np.uint8)])
+                      out.paste(Image.fromarray(rgba,"RGBA"),(col*w//4,row*h//4))
+              target=jpg.with_suffix(".png")
+              out.save(target,optimize=True)
+              print(f"Transparent spritesheet: {target} {out.size}")
+          PY
       - name: Render 30-second four-character main video
         working-directory: production-studio
         run: |
