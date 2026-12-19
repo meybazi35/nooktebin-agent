@@ -48,3 +48,8 @@ Without an API key, the six deterministic agents still run and pass their output
 ## Repository isolation
 
 All work stays inside this repository. No cross-repository workflows or permissions are used.
+
+
+## Mandatory video quality gate
+
+All video production and release reviews must follow the shared [Elite Studio Video Quality Policy](https://github.com/meybazi35/nooktebin-dev-assistant/blob/feature/elite-studio-qc-v2/docs/ELITE_STUDIO_QC_POLICY.md). The policy is the common release contract for MeelliToon, Noktebin, and future projects. A technically successful render is not approved delivery; missing semantic/audio evidence remains pending, and the 95/100 release threshold and correction-cycle limit are mandatory.
