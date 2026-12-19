@@ -1,0 +1,83 @@
+name: MeelliToon Promo Studio Test
+
+on:
+  push:
+    branches:
+      - feature/meellitoon-promo-studio
+    paths:
+      - 'meellitoon-promo-brief.json'
+      - 'tools/**'
+      - 'tests/**'
+      - '.github/workflows/meellitoon-promo-studio-test.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: meellitoon-promo-studio-test
+  cancel-in-progress: false
+
+jobs:
+  meellitoon-promo:
+    name: MeelliToon editorial and visual pipeline
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      OPENAI_API_KEY: ''
+      NOKTEBIN_LLM_API_KEY: ''
+      NOKTEBIN_SEARCH_API_KEY: ''
+    steps:
+      - name: Checkout feature branch
+        uses: actions/checkout@v4
+        with:
+          ref: feature/meellitoon-promo-studio
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Run repository unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Run MeelliToon-specific editorial and visual agents
+        run: |
+          python tools/run_meellitoon_promo.py \
+            meellitoon-promo-brief.json \
+            meellitoon-editorial-output.json \
+            meellitoon-visual-production.json
+      - name: Publish run summary
+        run: |
+          python - <<'PY'
+          import json, os
+          editorial = json.load(open('meellitoon-editorial-output.json', encoding='utf-8'))
+          visual = json.load(open('meellitoon-visual-production.json', encoding='utf-8'))
+          board = visual['outputs'][1]['payload']
+          lines = [
+              '# MeelliToon Promo Studio Test',
+              '',
+              f"- Audience: {editorial['brief']['audience']}",
+              f"- Editorial agents: {len(editorial.get('outputs', []))}/6",
+              f"- Visual specialists: {len(visual.get('outputs', []))}/3",
+              f"- Storyboard: {board['duration_seconds']} seconds, {board['aspect_ratio']}",
+              f"- Knowledge audit: {visual['knowledge_audit']['decision']}",
+              '- Media rendered: no',
+              '- Publishing performed: no',
+              '',
+              'Outputs are drafts and require human review.'
+          ]
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
+              f.write('\n'.join(lines) + '\n')
+          PY
+      - name: Upload MeelliToon test artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: meellitoon-promo-studio-test
+          path: |
+            meellitoon-promo-brief.json
+            meellitoon-editorial-output.json
+            meellitoon-visual-production.json
+            meellitoon-visual-prompt.txt
+            meellitoon-knowledge-audit-events.jsonl
+            knowledge-dashboard.json
+            knowledge-dashboard.md
+          if-no-files-found: error
+          retention-days: 7
