@@ -42,7 +42,7 @@ jobs:
           set +e
           python tools/video_qc_gate.py "${{ inputs.video_path }}" --manifest "${{ inputs.manifest_path }}" --report video-qc-report.json
           code=$?
-          python -c "import json; print('status=' + json.load(open('video-qc-report.json'))['status']" >> "$GITHUB_OUTPUT"
+          python -c "import json; print('status=' + json.load(open('video-qc-report.json'))['status'])" >> "$GITHUB_OUTPUT"
           exit $code
       - name: Upload QC evidence
         if: always()
