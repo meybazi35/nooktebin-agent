@@ -15,15 +15,13 @@ const raw=(file:string)=>staticFile(`ninjas/${file}`);
 const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:number;hero?:boolean}> = ({spec,x,y,size,delay=0,hero=false})=>{
  const f=useCurrentFrame();
  const local=Math.max(0,f-delay);
- const index=spec.order[Math.floor(local/5)%spec.order.length];
- const col=index%4,row=Math.floor(index/4);
- const bob=Math.sin(local*.12)* (hero?15:7);
- const tilt=Math.sin(local*.075)* (hero?5:2);
- const pulse=1+Math.sin(local*.09)*.025;
- return <div style={{position:"absolute",left:x,top:y-bob,width:size,height:size,transform:`translate(-50%,-50%) rotate(${tilt}deg) scale(${pulse})`,background:"transparent",filter:`drop-shadow(0 12px 18px #0009) drop-shadow(0 0 16px ${spec.glow}66)`}}>
-   <div style={{position:"absolute",inset:0,overflow:"hidden",background:"transparent"}}>
-     <Img src={raw(spec.file)} style={{position:"absolute",width:"400%",height:"400%",maxWidth:"none",left:`-${col*100}%`,top:`-${row*100}%`,objectFit:"fill"}}/>
-   </div>
+ const index=spec.order[Math.floor(local/8)%spec.order.length];
+ const bob=Math.sin(local*.12)*(hero?9:4);
+ const tilt=Math.sin(local*.075)*(hero?2.2:1);
+ const pulse=1+Math.sin(local*.09)*.012;
+ const frame=String(index).padStart(2,"0");
+ return <div style={{position:"absolute",left:x,top:y-bob,width:size,height:size,transform:`translate(-50%,-50%) rotate(${tilt}deg) scale(${pulse})`,filter:`drop-shadow(0 12px 18px #0009) drop-shadow(0 0 16px ${spec.glow}55)`}}>
+   <Img src={staticFile(`ninjas/sprites/${spec.file.replace(".png","")}/frame-${frame}.png`)} style={{width:"100%",height:"100%",objectFit:"contain"}}/>
  </div>;
 };
 
