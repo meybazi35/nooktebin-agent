@@ -22,8 +22,8 @@ invented elements. Do not claim to verify details that are too small or unclear.
 Return one JSON object only with: score (integer 0..100), decision (pass|revise|human_review),
 checks (array of objects with name, status (pass|issue|uncertain), evidence),
 issues (array of concise strings), revision_brief (string). Be conservative: unreadable text
-or uncertain identity must not be marked pass. A score >=85 may be pass only if no critical
-issue exists; otherwise choose revise or human_review."""
+or uncertain identity must not be marked pass. A score >=95 may be pass only when every required check is explicitly pass,
+there are no issues, and no uncertainty remains; otherwise choose revise or human_review."""
 
 def _config():
     key=os.getenv("NOKTEBIN_LLM_API_KEY","").strip()
@@ -70,7 +70,12 @@ def review_image(image_path, storyboard, style_profile=None, timeout=90):
         if report.get("decision") not in ("pass","revise","human_review"): raise ValueError()
         if not isinstance(report.get("checks"),list) or not isinstance(report.get("issues"),list): raise ValueError()
         if not isinstance(report.get("revision_brief"),str): raise ValueError()
-        if report["decision"]=="pass" and (score<85 or report["issues"]): raise ValueError()
+        checks=report["checks"]
+        all_checks_pass=bool(checks) and all(
+            isinstance(item,dict) and item.get("status")=="pass" for item in checks
+        )
+        if report["decision"]=="pass" and (score<95 or report["issues"] or not all_checks_pass):
+            raise ValueError()
         return {"status":"reviewed","image_file":path.name,"model":model,
                 "semantic_review":report,"requires_human_review":True}
     except HTTPError as exc: raise RuntimeError("Vision provider returned HTTP "+str(exc.code)) from None
