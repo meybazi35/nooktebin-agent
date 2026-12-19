@@ -35,7 +35,7 @@ class VisualQCTests(unittest.TestCase):
             with self.assertRaises(ValueError): review_image(p,{})
 
     def test_valid_vision_report_is_returned(self):
-        report={"score":91,"decision":"pass","checks":[{"name":"layout","status":"pass","evidence":"four panels"}],
+        report={"score":96,"decision":"pass","checks":[{"name":"layout","status":"pass","evidence":"four panels"}],
                 "issues":[],"revision_brief":""}
         response={"choices":[{"message":{"content":json.dumps(report)}}]}
         class FakeResponse:
@@ -49,7 +49,7 @@ class VisualQCTests(unittest.TestCase):
             with patch.dict(os.environ,env),patch("visual_agents.visual_qc.urlopen",return_value=FakeResponse()):
                 result=review_image(p,{"panels":[1,2,3,4]})
         self.assertEqual(result["status"],"reviewed")
-        self.assertEqual(result["semantic_review"]["score"],91)
+        self.assertEqual(result["semantic_review"]["score"],96)
         self.assertTrue(result["requires_human_review"])
 
     def test_pass_with_issues_is_rejected(self):

@@ -15,7 +15,7 @@ This repository is intentionally independent. It does not import, modify, or tri
 
 The agents run through `tools/pipeline.py`. The `yt-viral` agent validates supplied source metadata, links claims to source IDs, and can optionally collect live search results through Brave Search; see [docs/RESEARCH_EVIDENCE.md](docs/RESEARCH_EVIDENCE.md) and [docs/SEARCH_SETUP.md](docs/SEARCH_SETUP.md). Optional model-backed drafting is available through an OpenAI-compatible endpoint; see [docs/LLM_SETUP.md](docs/LLM_SETUP.md) and [docs/AGENTS.md](docs/AGENTS.md).
 
-## Visual production handoff\n\nThe six-agent editorial core now hands its `yt-script` output to three visual specialist stages: art direction, storyboard panel planning, and visual prompt assembly. The promo workflow runs this handoff and stores `visual-production.json` plus `noktebin-visual-prompt.txt`. Image generation is a separate optional step through Hugging Face ZeroGPU and requires an `HF_TOKEN` repository secret plus an explicit workflow input. The three visual stages are currently deterministic specialist modules, not autonomous LLM agents; the editorial six can use the configured OpenAI-compatible model. Visual image quality is not yet semantically evaluated by a vision QC agent.\n\n## Run from a phone
+## Visual production handoff\n\nThe six-agent editorial core now hands its `yt-script` output to three visual specialist stages: art direction, storyboard panel planning, and visual prompt assembly. The promo workflow runs this handoff and stores `visual-production.json` plus `noktebin-visual-prompt.txt`. Image generation is a separate optional step through Hugging Face ZeroGPU and requires an `HF_TOKEN` repository secret plus an explicit workflow input. The three visual stages are currently deterministic specialist modules, not autonomous LLM agents; the editorial six can use the configured OpenAI-compatible model. Storyboard-image semantic review is optional and requires an explicitly configured vision provider. Full rendered videos have a separate fail-closed QC gate; it decodes the complete media file and requires reviewer evidence before any delivery approval. See [docs/FULL_VIDEO_QC_GATE.md](docs/FULL_VIDEO_QC_GATE.md).\n\n## Run from a phone
 
 A manual GitHub Actions workflow is available for running the six-agent pipeline without a local computer. Follow [docs/PHONE_RUN.md](docs/PHONE_RUN.md) to configure optional secrets and start a run from the Actions tab.
 
@@ -48,3 +48,8 @@ Without an API key, the six deterministic agents still run and pass their output
 ## Repository isolation
 
 All work stays inside this repository. No cross-repository workflows or permissions are used.
+
+
+## Mandatory video quality gate
+
+All video production and release reviews must follow the shared [Elite Studio Video Quality Policy](https://github.com/meybazi35/nooktebin-dev-assistant/blob/feature/elite-studio-qc-v2/docs/ELITE_STUDIO_QC_POLICY.md). The policy is the common release contract for MeelliToon, Noktebin, and future projects. A technically successful render is not approved delivery; missing semantic/audio evidence remains pending, and the 95/100 release threshold and correction-cycle limit are mandatory.

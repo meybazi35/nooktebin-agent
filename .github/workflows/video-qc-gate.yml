@@ -1,0 +1,63 @@
+name: Elite Studio Video QC Gate
+on:
+  workflow_call:
+    inputs:
+      video_path:
+        description: Path to rendered video in the caller's checked-out workspace
+        required: true
+        type: string
+      manifest_path:
+        description: Path to the completed human/vision QC evidence JSON
+        required: true
+        type: string
+    outputs:
+      qc_status:
+        description: Final QC status
+        value: ${{ jobs.video-qc.outputs.status }}
+  push:
+    branches: [feature/elite-studio-qc-v2]
+    paths:
+      - "tools/video_qc_gate.py"
+      - "tests/test_video_qc_gate.py"
+      - ".github/workflows/video-qc-gate.yml"
+permissions:
+  contents: read
+jobs:
+  video-qc:
+    if: github.event_name == 'workflow_call'
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.gate.outputs.status }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install media tools
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Run full-video QC gate
+        id: gate
+        shell: bash
+        run: |
+          set +e
+          python tools/video_qc_gate.py "${{ inputs.video_path }}" --manifest "${{ inputs.manifest_path }}" --report video-qc-report.json
+          code=$?
+          python -c "import json; print('status=' + json.load(open('video-qc-report.json'))['status'])" >> "$GITHUB_OUTPUT"
+          exit $code
+      - name: Upload QC evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: elite-studio-video-qc-report
+          path: video-qc-report.json
+          if-no-files-found: warn
+  tests:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run video QC gate tests
+        run: python -m unittest discover -s tests -p "test_video_qc_gate.py" -v
