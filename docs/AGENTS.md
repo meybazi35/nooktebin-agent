@@ -27,3 +27,8 @@ Run from the repository root. Each output is a draft and has `requires_human_rev
 ## Important capability boundary
 
 This release is a deterministic workflow engine with explicit sequential data handoffs, not six autonomous LLMs. It validates briefs and produces structured starter drafts without a paid API, live web research, YouTube Analytics connection, or publishing credentials. Real model-backed reasoning and source retrieval can be integrated later behind the same agent interfaces. Human approval remains mandatory.
+
+
+## Mandatory video QC
+
+Every video workflow must follow the shared [Elite Studio Video Quality Policy](https://github.com/meybazi35/nooktebin-dev-assistant/blob/feature/elite-studio-qc-v2/docs/ELITE_STUDIO_QC_POLICY.md). QC is an independent release authority. A render is not a deliverable until the exact export meets the 95/100 threshold, all category floors, and zero-critical/zero-unresolved-major requirements. Missing visual/audio evidence is REVIEW_PENDING, never approval. Maximum three full correction cycles; never weaken the threshold or alter an approved scenario without user approval.
