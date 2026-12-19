@@ -15,7 +15,8 @@ const raw=(file:string)=>staticFile(`ninjas/${file}`);
 const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:number;hero?:boolean}> = ({spec,x,y,size,delay=0,hero=false})=>{
  const f=useCurrentFrame();
  const local=Math.max(0,f-delay);
- const poseStep=18;\n const posePhase=local%poseStep;\n const index=spec.order[Math.floor(local/poseStep)%spec.order.length];
+ const poseStep=18;
+ const index=spec.order[Math.floor(local/poseStep)%spec.order.length];
  const bob=Math.sin(local*.12)*(hero?9:4);
  const tilt=Math.sin(local*.075)*(hero?2.2:1);
  const pulse=1+Math.sin(local*.09)*.012;
