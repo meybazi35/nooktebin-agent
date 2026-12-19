@@ -1,0 +1,49 @@
+{
+  "project": "MeelliToon",
+  "topic": "تیزر معرفی رسمی کانال Meellitoon با تمرکز روی چهار کاراکتر اصلی Ember، Glacier، Violet و Spark",
+  "duration_seconds": 15,
+  "audience": "جوانان و نوجوانان فارسی‌زبان علاقه‌مند به انیمیشن کارتونی، محتوای سرگرمی و داستان‌های عنصری",
+  "takeaway": "چهار نیروی عنصری Ember (آتش)، Glacier (یخ)، Violet (سایه) و Spark (رعد) در دنیای Meellitoon آماده ماجراجویی و رویارویی هستند.",
+  "sources": [],
+  "claims": [],
+  "keywords": [
+    "Meellitoon",
+    "Ember",
+    "Glacier",
+    "Violet",
+    "Spark",
+    "انیمیشن کارتونی",
+    "چهار عنصر",
+    "تیزر معرفی"
+  ],
+  "metrics": {},
+  "posts_per_week": 3,
+  "style_profile": "MeelliToon",
+  "visual_notes": {
+    "characters": [
+      {
+        "name": "Ember",
+        "element": "fire",
+        "prop": "Sunflare Orb"
+      },
+      {
+        "name": "Glacier",
+        "element": "ice",
+        "prop": "Frost Prism"
+      },
+      {
+        "name": "Violet",
+        "element": "shadow",
+        "prop": "Echo Ribbon"
+      },
+      {
+        "name": "Spark",
+        "element": "lightning",
+        "prop": "Glow Loop"
+      }
+    ],
+    "tone": "playful, energetic, cinematic cartoon",
+    "format": "vertical 9:16",
+    "duration_target": "15 seconds"
+  }
+}
