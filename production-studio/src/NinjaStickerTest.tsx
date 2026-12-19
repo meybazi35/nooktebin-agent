@@ -35,11 +35,12 @@ const Title:React.FC<{tag:string;title:string;sub:string}> = ({tag,title,sub})=>
  </div>;
 };
 
-const Backdrop:React.FC<{accent:string}> = ({accent})=>{
+const Backdrop:React.FC<{accent:string;children?:React.ReactNode}> = ({accent,children})=>{
  const f=useCurrentFrame();
  return <AbsoluteFill style={{background:"radial-gradient(ellipse at 50% 42%, #30496c 0%, #14213c 48%, #080e1d 100%)",overflow:"hidden"}}>
   <div style={{position:"absolute",inset:"60% -20% -30%",transform:"rotateX(66deg)",background:"repeating-linear-gradient(90deg,transparent 0 95px,#ffffff12 97px 100px),repeating-linear-gradient(0deg,transparent 0 95px,#ffffff12 97px 100px)"}}/>
   {Array.from({length:24},(_,i)=><div key={i} style={{position:"absolute",left:(i*173)%1080,top:100+((i*97)%1500),width:4,height:4,borderRadius:"50%",background:accent,opacity:.35+Math.abs(Math.sin(f*.05+i))*.5,boxShadow:`0 0 15px ${accent}`}}/>)}
+  {children}
  </AbsoluteFill>;
 };
 
