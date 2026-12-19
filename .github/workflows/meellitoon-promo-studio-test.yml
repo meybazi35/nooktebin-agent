@@ -106,5 +106,9 @@ jobs:
             meellitoon-knowledge-audit-events.jsonl
             knowledge-dashboard.json
             knowledge-dashboard.md
+            production-voice/narration.txt
+            production-voice/narration.cleaned.txt
+            production-voice/narration.mp3
+            production-voice/narration-duration.txt
           if-no-files-found: error
           retention-days: 7
