@@ -5,17 +5,17 @@ type NinjaId = "flame" | "lightning" | "earth" | "shadow";
 type NinjaSpec = {id:NinjaId;name:string;file:string;glow:string;order:number[]};
 
 const ninjas:NinjaSpec[] = [
- {id:"flame",name:"FLAME DRAGON",file:"1797650671521.png",glow:"#ff8a42",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
- {id:"lightning",name:"LIGHTNING STORM",file:"1797650674522.png",glow:"#55dfff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
- {id:"earth",name:"EARTH JADE",file:"1797650677969.png",glow:"#72d69a",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]},
- {id:"shadow",name:"SHADOW WIND",file:"1797650680413.png",glow:"#b59aff",order:[0,1,2,3,7,11,15,14,13,12,8,4,5,6,10,9]}
+ {id:"flame",name:"FLAME DRAGON",file:"1797650671521.png",glow:"#ff8a42",order:[0,2,3,4,6,8,9,12]},
+ {id:"lightning",name:"LIGHTNING STORM",file:"1797650674522.png",glow:"#55dfff",order:[0,2,3,4,5,7,8,12]},
+ {id:"earth",name:"EARTH JADE",file:"1797650677969.png",glow:"#72d69a",order:[0,2,3,4,5,6,7,12]},
+ {id:"shadow",name:"SHADOW WIND",file:"1797650680413.png",glow:"#b59aff",order:[0,2,3,4,5,6,7,12]}
 ];
 const raw=(file:string)=>staticFile(`ninjas/${file}`);
 
 const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:number;hero?:boolean}> = ({spec,x,y,size,delay=0,hero=false})=>{
  const f=useCurrentFrame();
  const local=Math.max(0,f-delay);
- const index=spec.order[Math.floor(local/8)%spec.order.length];
+ const poseStep=18;\n const posePhase=local%poseStep;\n const index=spec.order[Math.floor(local/poseStep)%spec.order.length];
  const bob=Math.sin(local*.12)*(hero?9:4);
  const tilt=Math.sin(local*.075)*(hero?2.2:1);
  const pulse=1+Math.sin(local*.09)*.012;
