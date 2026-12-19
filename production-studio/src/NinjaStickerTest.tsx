@@ -65,7 +65,7 @@ export const NinjaStickerTest:React.FC=()=>{
   <AbsoluteFill style={{background:"linear-gradient(180deg,#07101c22,transparent 55%,#05091488)"}}/>
   {section===0&&<>
    <Title tag="FOUR CHIBI NINJAS" title="THE TEAM ARRIVES" sub="Four original characters • 16 illustrated poses each"/>
-   {ninjas.map((n,i)=><SpriteNinja key={n.id} spec={n} x={150+i*260} y={1170+(i%2)*35} size={245} delay={i*8}/>)}
+   {ninjas.map((n,i)=><SpriteNinja key={n.id} spec={n} x={135+i*270} y={1120+(i%2)*28} size={300} delay={i*8}/>)}
   </>}
   {section===1&&<><Ring color={ninjas[0].glow}/><Title tag="01 / FLAME DRAGON" title="FLAME AWAKENS" sub="A lively entrance and a confident hero pose"/><SpriteNinja spec={ninjas[0]} x={540} y={1080} size={520} hero/></>}
   {section===2&&<><Ring color={ninjas[1].glow}/><Title tag="02 / LIGHTNING STORM" title="A SPARK OF ENERGY" sub="Quick pose changes, turns and a bright electric aura"/><SpriteNinja spec={ninjas[1]} x={540} y={1080} size={520} hero/></>}
@@ -73,7 +73,7 @@ export const NinjaStickerTest:React.FC=()=>{
   {section===4&&<><Ring color={ninjas[3].glow}/><Title tag="04 / SHADOW WIND" title="THE WIND MOVES" sub="A smooth entrance, turns and a flowing final pose"/><SpriteNinja spec={ninjas[3]} x={540} y={1080} size={520} hero/></>}
   {section===5&&<>
    <Ring color="#fff0a0"/><Title tag="ONE TEAM" title="FOUR NINJAS • ONE SQUAD" sub="Original reference sheets preserved"/>
-   {ninjas.map((n,i)=><SpriteNinja key={n.id} spec={n} x={150+i*260} y={1150+(i%2)*25} size={245} delay={i*7}/>)}
+   {ninjas.map((n,i)=><SpriteNinja key={n.id} spec={n} x={135+i*270} y={1100+(i%2)*25} size={300} delay={i*7}/>)}
   </>}
   <div style={{position:"absolute",bottom:45,left:0,right:0,textAlign:"center",fontFamily:"Arial,sans-serif",fontSize:18,letterSpacing:4,color:"#c4d5ef"}}>REFERENCE-BASED 2D SPRITES  ×  2.5D MOTION</div>
  </Backdrop>;
