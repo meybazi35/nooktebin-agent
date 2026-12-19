@@ -69,6 +69,31 @@ jobs:
           with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:
               f.write('\n'.join(lines) + '\n')
           PY
+      - name: Generate Persian promo narration
+        run: |
+          python -m pip install --disable-pip-version-check --no-warn-script-location edge-tts
+          mkdir -p production-voice
+          python - <<'PY'
+          import json
+          data = json.load(open('meellitoon-editorial-output.json', encoding='utf-8'))
+          script = next(x for x in data['outputs'] if x.get('agent') == 'yt-script')['payload']
+          lines = [x['dialogue'] for x in script['script_text'] if x.get('dialogue')]
+          open('production-voice/narration.txt', 'w', encoding='utf-8').write('\\n'.join(lines) + '\\n')
+          PY
+          (cd production-voice && python ../production-voice/tts.py)
+          test -s production-voice/narration.mp3
+      - name: Install FFmpeg and validate narration
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ffprobe -v error -show_entries format=duration -of default=noprint_wrappers=1:nokey=1 production-voice/narration.mp3 | tee production-voice/narration-duration.txt
+          python - <<'PY'
+          from pathlib import Path
+          duration = float(Path('production-voice/narration-duration.txt').read_text().strip())
+          if duration > 15.0:
+              raise SystemExit(f'Persian narration is too long for the 15-second promo: {duration:.2f}s')
+          print(f'PASS: Persian narration duration {duration:.2f}s')
+          PY
       - name: Upload MeelliToon test artifacts
         uses: actions/upload-artifact@v4
         with:
