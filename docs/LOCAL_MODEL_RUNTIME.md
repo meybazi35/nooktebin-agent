@@ -54,3 +54,31 @@ role-conditioned passes, not eight independent models.
 The runner does not browse the web, does not create the final script, and
 never sets `user_approved` to true. If any role fails, the Discovery Brief is
 forced to `discovery_incomplete` and the script remains locked.
+
+
+## Run the Discovery Room from a local terminal
+
+Create an input JSON file:
+
+```json
+{
+  "project_id": "my-project",
+  "topic": "The subject to investigate",
+  "known_answers": {},
+  "user_constraints": ["Preserve the user's premise"]
+}
+```
+
+Set the local endpoint and exact model identifier, then run:
+
+```bash
+export NOKTEBIN_LLM_BASE_URL=http://127.0.0.1:1234/v1
+export NOKTEBIN_LLM_MODEL=your-local-model-id
+python tools/run_discovery.py input.json discovery-output.json
+```
+
+The output contains all specialist proposals, role failures, the Discovery
+Brief, and its approval state. A successful discovery round is still
+unapproved; the user must review and explicitly approve it before the script
+can be unlocked. On Android/Termux, the same CLI can be used if a compatible
+local model server is already running and accessible through loopback.
