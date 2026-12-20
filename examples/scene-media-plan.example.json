@@ -1,0 +1,20 @@
+[
+  {
+    "scene_id": "01-opening",
+    "query": "industrial water heater exterior",
+    "visual_purpose": "Establish the subject and setting",
+    "must_verify": "Do not identify a specific manufacturer or model unless the source confirms it"
+  },
+  {
+    "scene_id": "02-component",
+    "query": "copper heat exchanger close up",
+    "visual_purpose": "Illustrative close-up of a heat exchanger",
+    "must_verify": "Treat as illustrative unless the exact part and model are verified"
+  },
+  {
+    "scene_id": "03-research",
+    "query": "technical product specification document close up",
+    "visual_purpose": "Show how specifications are reviewed",
+    "must_verify": "Do not use a generic document as evidence for a specific product"
+  }
+]
