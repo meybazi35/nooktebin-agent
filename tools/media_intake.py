@@ -15,7 +15,10 @@ from core.media_acquisition import (  # noqa: E402
     download_candidate,
     search_commons,
 )
-from core.scene_media_plan import (  # noqa: E402\n    build_scene_media_tasks,\n    scene_plan_from_approved_discovery_data,\n)
+from core.scene_media_plan import (  # noqa: E402
+    build_scene_media_tasks,
+    scene_plan_from_approved_discovery_data,
+)
 
 
 def _collect_for_query(query: str, assets_dir: Path, limit: int) -> dict:
