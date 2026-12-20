@@ -72,6 +72,9 @@ def scene_plan_from_approved_discovery_data(data: dict) -> list[dict[str, Any]]:
     """Validate a serialized DiscoveryBrief before creating media search tasks."""
     if not isinstance(data, dict):
         raise TypeError("discovery data must be an object")
+    # Discovery CLI output wraps the serialized brief with specialist outputs.
+    if isinstance(data.get("brief"), dict):
+        data = data["brief"]
     if data.get("status") != "discovery_complete" or data.get("user_approved") is not True:
         raise ValueError("serialized discovery brief must be complete and explicitly approved")
     requirements = data.get("scene_media_requirements")
