@@ -109,21 +109,34 @@ def build_package(query: str, output_dir: Path, limit: int = 5, scene_plan=None)
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query", help="Single media search phrase")
-    parser.add_argument("--scene-plan", help="JSON file containing an array of scenes")\n    parser.add_argument("--approved-discovery", help="JSON file containing a complete, user-approved Discovery Brief")
+    parser.add_argument("--scene-plan", help="JSON file containing an array of scenes")
+    parser.add_argument(
+        "--approved-discovery",
+        help="JSON file containing a complete, user-approved Discovery Brief",
+    )
     parser.add_argument("--output", default="media-output", help="Output directory")
     parser.add_argument("--limit", type=int, default=5, choices=range(1, 11))
     args = parser.parse_args()
-    if bool(args.query) == bool(args.scene_plan):
-        parser.error("provide exactly one of --query or --scene-plan")
+
+    selected = [bool(args.query), bool(args.scene_plan), bool(args.approved_discovery)]
+    if sum(selected) != 1:
+        parser.error("provide exactly one of --query, --scene-plan, or --approved-discovery")
+
     try:
         plan = None
         query = args.query or ""
         if args.scene_plan:
             plan = json.loads(Path(args.scene_plan).read_text(encoding="utf-8"))
+        elif args.approved_discovery:
+            brief_data = json.loads(
+                Path(args.approved_discovery).read_text(encoding="utf-8")
+            )
+            plan = scene_plan_from_approved_discovery_data(brief_data)
         summary = build_package(query, Path(args.output), args.limit, scene_plan=plan)
     except (MediaAcquisitionError, OSError, ValueError, json.JSONDecodeError) as exc:
         print(json.dumps({"error": str(exc)}, ensure_ascii=False))
         return 2
+
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     print(f"Package: {Path(args.output) / 'media-package.zip'}")
     return 0
