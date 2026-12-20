@@ -11,12 +11,17 @@ on:
         options:
           - single_query
           - scene_plan
+          - approved_discovery
       query:
         description: "عبارت جست‌وجو برای حالت تکی"
         required: false
         type: string
       scene_plan:
         description: "JSON آرایه صحنه‌ها؛ هر صحنه باید scene_id و query داشته باشد"
+        required: false
+        type: string
+      approved_discovery:
+        description: "JSON خروجی Discovery Brief کامل و تأییدشده توسط کاربر"
         required: false
         type: string
       limit:
@@ -66,6 +71,23 @@ jobs:
               json.dump(json.loads(os.environ["SCENE_PLAN_JSON"]), f, ensure_ascii=False)
           PY
           python tools/media_intake.py --scene-plan scene-plan.json --limit "$MEDIA_LIMIT" --output media-output
+
+      - name: Collect media from approved Discovery Brief
+        if: ${{ inputs.mode == 'approved_discovery' }}
+        env:
+          APPROVED_DISCOVERY_JSON: ${{ inputs.approved_discovery }}
+          MEDIA_LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -z "$APPROVED_DISCOVERY_JSON" ]; then
+            echo "approved_discovery is required in approved_discovery mode"
+            exit 2
+          fi
+          python - <<'PY'
+          import json, os
+          with open("approved-discovery.json", "w", encoding="utf-8") as f:
+              json.dump(json.loads(os.environ["APPROVED_DISCOVERY_JSON"]), f, ensure_ascii=False)
+          PY
+          python tools/media_intake.py --approved-discovery approved-discovery.json --limit "$MEDIA_LIMIT" --output media-output
       - name: Upload media package
         uses: actions/upload-artifact@v4
         with:
