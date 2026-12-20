@@ -6,6 +6,8 @@ project-neutral brief; it does not call an LLM or invent missing research.
 from dataclasses import asdict, dataclass, field
 from typing import Any, Iterable
 
+from core.research_evidence import normalize_research_findings
+
 
 SPECIALIST_ROLES = (
     "hook_specialist",
@@ -61,6 +63,7 @@ class DiscoveryBrief:
     skeptical_objections: list[str] = field(default_factory=list)
     unresolved_facts: list[str] = field(default_factory=list)
     scene_media_requirements: list[dict] = field(default_factory=list)
+    research_findings: list[dict] = field(default_factory=list)
     participating_roles: list[str] = field(default_factory=list)
     missing_fields: list[str] = field(default_factory=list)
     status: str = "discovery_incomplete"
@@ -108,6 +111,12 @@ def build_discovery_brief(
         for scalar in ("purpose", "audience", "hook", "central_question", "tone", "visual_style"):
             if not getattr(brief, scalar) and isinstance(item.get(scalar), str):
                 setattr(brief, scalar, item[scalar].strip())
+
+    research_findings = []
+    for item in notes:
+        if item.get("role") == "researcher":
+            research_findings.extend(normalize_research_findings(item.get("research_findings", [])))
+    brief.research_findings = normalize_research_findings(research_findings)
 
     media_requirements = []
     seen_scene_ids = set()
