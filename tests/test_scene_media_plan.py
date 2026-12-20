@@ -78,6 +78,22 @@ class SceneMediaPlanTests(unittest.TestCase):
         tasks = scene_plan_from_approved_discovery_data(data)
         self.assertEqual(tasks[0]["query"], "studio")
 
+    def test_discovery_cli_envelope_is_accepted_only_after_nested_approval(self):
+        data = {
+            "brief": {
+                "status": "discovery_complete",
+                "user_approved": False,
+                "scene_media_requirements": [{"scene_id": "s1", "query": "opening scene"}],
+            },
+            "contributions": [],
+            "script_unlocked": False,
+        }
+        with self.assertRaises(ValueError):
+            scene_plan_from_approved_discovery_data(data)
+        data["brief"]["user_approved"] = True
+        tasks = scene_plan_from_approved_discovery_data(data)
+        self.assertEqual(tasks[0]["query"], "opening scene")
+
     def test_rejects_non_list_plan(self):
         with self.assertRaises(ValueError):
             build_scene_media_tasks({"scene": "one"})
