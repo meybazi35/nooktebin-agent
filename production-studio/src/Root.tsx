@@ -11,7 +11,7 @@ export const Root:React.FC=()=>(
   <Composition id="InflationExplainer" component={InflationExplainer} durationInFrames={1080} fps={30} width={1080} height={1920}/>
   <Composition id="TwoDInThreeD" component={TwoDInThreeD} durationInFrames={450} fps={30} width={1080} height={1920}/>
   <Composition id="CameraAngles2D3D" component={CameraAngles2D3D} durationInFrames={540} fps={30} width={1080} height={1920}/>
-  <Composition id="NinjaStickerTest" component={NinjaStickerTest} durationInFrames={900} fps={30} width={1080} height={1920}/>
+  <Composition id="NinjaStickerTest" component={NinjaStickerTest} durationInFrames={450} fps={30} width={1080} height={1920}/>
   <Composition id="FlameDragonSolo" component={FlameDragonSolo} durationInFrames={450} fps={30} width={1080} height={1920}/>
  </>
 );
