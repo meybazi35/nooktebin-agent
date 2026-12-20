@@ -201,16 +201,36 @@ def import_external_media_zip(
             if info.file_size > MAX_ASSET_BYTES + 1024 * 1024:
                 raise MediaGatewayError("archive entry exceeds size limit")
 
-        if "media-manifest.json" not in names:
-            raise MediaGatewayError("media-manifest.json is required at ZIP root")
+        if "media-manifest.json" not in names or "request.json" not in names:
+            raise MediaGatewayError("request.json and media-manifest.json are required at ZIP root")
         try:
+            request = json.loads(archive.read("request.json").decode("utf-8"))
             manifest = json.loads(archive.read("media-manifest.json").decode("utf-8"))
         except (UnicodeDecodeError, json.JSONDecodeError, KeyError):
             raise MediaGatewayError("media manifest is invalid JSON") from None
 
         if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
             raise MediaGatewayError("unsupported media manifest schema")
+        if not isinstance(request, dict) or request.get("schema_version") != 1:
+            raise MediaGatewayError("original request.json is invalid")
         project_id = safe_slug(manifest.get("project_id", ""), "project_id")
+        if safe_slug(request.get("project_id", ""), "request project_id") != project_id:
+            raise MediaGatewayError("request and manifest project_id do not match")
+        required_files = request.get("required_files")
+        if not isinstance(required_files, list) or not required_files:
+            raise MediaGatewayError("request.json has no required_files")
+        requested_scenes = {
+            safe_slug(item.get("scene_id", ""), "requested scene_id")
+            for item in required_files if isinstance(item, dict)
+        }
+        if not requested_scenes or len(requested_scenes) != len(required_files):
+            raise MediaGatewayError("request.json contains invalid or duplicate scenes")
+        missing_scenes = manifest.get("missing_scenes", [])
+        if not isinstance(missing_scenes, list):
+            raise MediaGatewayError("missing_scenes must be a list")
+        missing_scenes = {safe_slug(item, "missing scene_id") for item in missing_scenes}
+        if not missing_scenes.issubset(requested_scenes):
+            raise MediaGatewayError("missing_scenes contains an unrequested scene")
         if expected_project_id and project_id != safe_slug(expected_project_id, "expected_project_id"):
             raise MediaGatewayError("ZIP project_id does not match the active project")
         assets = manifest.get("assets")
@@ -222,6 +242,8 @@ def import_external_media_zip(
             if not isinstance(asset, dict):
                 raise MediaGatewayError("asset manifest entries must be objects")
             scene_id = safe_slug(asset.get("scene_id", ""), "scene_id")
+            if scene_id not in requested_scenes or scene_id in missing_scenes:
+                raise MediaGatewayError("asset scene_id is not an available requested scene")
             filename = asset.get("file")
             if not isinstance(filename, str) or Path(filename).name != filename:
                 raise MediaGatewayError("asset filename must be a plain filename")
@@ -258,11 +280,26 @@ def import_external_media_zip(
                 "origin": "external_zip_import",
             }))
 
-        allowed = {"media-manifest.json"}
+        imported_scenes = {item[2]["scene_id"] for item in validated}
+        if imported_scenes | missing_scenes != requested_scenes:
+            raise MediaGatewayError("each requested scene must have an asset or be listed in missing_scenes")
+        allowed = {"media-manifest.json", "request.json"}
         allowed.update(expected_paths)
         extra_files = {name for name in names if not name.endswith("/")} - allowed
         if extra_files:
             raise MediaGatewayError("archive contains unlisted files: " + ", ".join(sorted(extra_files)[:5]))
+
+        provenance_path = root / "projects" / project_id / "media" / "media-manifest.json"
+        existing = []
+        if provenance_path.exists():
+            try:
+                existing = json.loads(provenance_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                raise MediaGatewayError("existing project media manifest is invalid") from None
+            if not isinstance(existing, list):
+                raise MediaGatewayError("existing project media manifest is invalid")
+        if any((root / item[0]).exists() for item in validated):
+            raise MediaGatewayError("one or more destination files already exist; refusing to overwrite")
 
         # Validation completes before any file is written.
         imported = []
@@ -271,18 +308,10 @@ def import_external_media_zip(
             if root not in destination.parents:
                 raise MediaGatewayError("destination escapes repository root")
             destination.parent.mkdir(parents=True, exist_ok=True)
-            if destination.exists():
-                raise MediaGatewayError("destination already exists; refusing to overwrite: " + zip_path)
             destination.write_bytes(raw)
             imported.append({**record, "repository_path": zip_path, "bytes": len(raw)})
 
-        provenance_path = root / "projects" / project_id / "media" / "media-manifest.json"
         provenance_path.parent.mkdir(parents=True, exist_ok=True)
-        existing = []
-        if provenance_path.exists():
-            existing = json.loads(provenance_path.read_text(encoding="utf-8"))
-            if not isinstance(existing, list):
-                raise MediaGatewayError("existing project media manifest is invalid")
         existing.extend(imported)
         provenance_path.write_text(json.dumps(existing, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
