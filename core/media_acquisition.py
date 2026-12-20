@@ -55,8 +55,8 @@ def _metadata_value(metadata: dict, key: str) -> str:
 def is_reusable_license(license_name: str) -> bool:
     normalized = re.sub(r"\s+", " ", (license_name or "").strip().lower())
     return bool(
-        re.match(r"^cc0(?:\\s|$)", normalized)
-        or re.match(r"^cc by(?:-sa)?(?:\\s+\\d|$)", normalized)
+        re.match(r"^cc0(?:\s|$)", normalized)
+        or re.match(r"^cc by(?:-sa)?(?:\s+\\d|$)", normalized)
         or normalized.startswith("public domain")
         or normalized == "pd"
         or normalized.startswith("pd-")
