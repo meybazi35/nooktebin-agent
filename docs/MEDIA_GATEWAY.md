@@ -94,6 +94,19 @@ Run from a checked-out repository:
 python tools/import_external_media.py returned-media.zip --request-zip external-media-request.zip --project-id noktebin-demo
 ```
 
+The CLI now routes through the dedicated `core/media_package_extractor.py`
+service. This is the ZIP extraction/compiler component: it loads the trusted
+request metadata from the original request ZIP, checks the returned archive
+limit, and delegates to the canonical validator/importer. It does **not**
+blindly call ZIP extract-all. Only validated, manifest-listed image bytes are
+written to their exact project/scene folders. The service is transport-neutral,
+so a future Telegram bot or web dashboard can call the same function after
+receiving an upload; neither client needs its own extraction implementation.
+
+The extractor returns a structured result with imported paths, manifest path,
+and `imported_pending_review` status. The dashboard/bot can display that result
+to the user and notify the production orchestrator.
+
 The importer writes assets to the exact deterministic project paths:
 `projects/<project_id>/media/scenes/<scene_id>/assets/<filename>`.
 It writes provenance records to
