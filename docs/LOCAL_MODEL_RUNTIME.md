@@ -107,3 +107,19 @@ python tools/media_intake.py --approved-discovery approved-discovery.json --limi
 Review the discovery proposals and approve them only when they are acceptable.
 The media package still requires a separate human review of relevance,
 license, attribution, and evidence suitability.
+
+
+## Draft the script after approval
+
+Once `approved-discovery.json` exists, run:
+
+```bash
+python tools/run_script_draft.py approved-discovery.json script-draft.json
+```
+
+This stage refuses unapproved or incomplete Discovery Briefs before calling
+the model. It validates that the model returns a title, hook, and structured
+scenes. It carries forward scene-media requirements and creates a fact-check
+queue for all research findings not explicitly verified. The output is always
+`script_draft`, never approved; a separate human review/approval step is still
+required before production or publication.
