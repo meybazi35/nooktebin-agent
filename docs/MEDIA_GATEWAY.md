@@ -27,10 +27,12 @@ Offer the choice only after:
 4. Per-scene visual requirements are available for the central path.
 
 The dashboard asks one direct question and shows both routes. There is no
-default selection and no automatic fallback. If central internet intake is
-unavailable, the external ZIP route remains available. The choice contract
-returns the exact scene plan for central intake or the external request
-specification for ZIP creation.
+default selection. The central route is marked eligible when its scene
+requirements exist; this does not claim the internet service is currently
+reachable. If central intake later fails, `media_delivery_after_central_failure`
+returns a second explicit offer to switch to external ZIP. It never switches
+automatically. The choice contract returns the exact scene plan for central
+intake or the external request specification for ZIP creation.
 
 ### Create the external request ZIP
 
