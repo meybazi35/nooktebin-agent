@@ -136,7 +136,7 @@ def run_pipeline(brief):
         outputs.append(result)
 
     if llm_active:
-        execution_mode = "hybrid_external_model"
+        execution_mode = "hybrid_local_model" if llm_decision and llm_decision.provider_id == "configured_llm" and llm_endpoint.startswith(("http://localhost", "http://127.0.0.1", "http://[::1]")) else "hybrid_external_model"
     elif llm_configured or fallback_events:
         execution_mode = "offline_fallback"
     else:
