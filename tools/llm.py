@@ -20,15 +20,29 @@ class LLMRequestError(RuntimeError):
     pass
 
 
+def _base_url():
+    return (os.getenv("NOKTEBIN_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
+
+
+def _is_loopback_url(value):
+    parsed = urlparse(value)
+    return parsed.scheme == "http" and parsed.hostname in ("localhost", "127.0.0.1", "::1")
+
+
 def is_enabled():
-    return bool(os.getenv("NOKTEBIN_LLM_API_KEY", "").strip())
+    # A local OpenAI-compatible runtime may run without any API credential.
+    return bool(os.getenv("NOKTEBIN_LLM_MODEL", "").strip()) and (
+        bool(os.getenv("NOKTEBIN_LLM_API_KEY", "").strip())
+        or _is_loopback_url(_base_url())
+    )
 
 
 def _configuration():
     api_key = os.getenv("NOKTEBIN_LLM_API_KEY", "").strip()
     model = os.getenv("NOKTEBIN_LLM_MODEL", "").strip()
-    base_url = (os.getenv("NOKTEBIN_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1").rstrip("/")
-    if not api_key:
+    base_url = _base_url()
+    local_endpoint = _is_loopback_url(base_url)
+    if not api_key and not local_endpoint:
         return None
     if not model:
         raise LLMConfigurationError("NOKTEBIN_LLM_MODEL is required when an API key is configured")
@@ -77,10 +91,13 @@ def enhance_draft(agent, topic, stage_input, draft, timeout=60):
             {"role": "user", "content": json.dumps(user_prompt, ensure_ascii=False)}
         ]
     }, ensure_ascii=False).encode("utf-8")
+    headers = {"Content-Type": "application/json"}
+    if api_key:
+        headers["Authorization"] = "Bearer " + api_key
     request = Request(
         base_url + "/chat/completions",
         data=body,
-        headers={"Authorization": "Bearer " + api_key, "Content-Type": "application/json"},
+        headers=headers,
         method="POST"
     )
     try:
