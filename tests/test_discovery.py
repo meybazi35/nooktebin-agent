@@ -78,6 +78,35 @@ class DiscoveryTests(unittest.TestCase):
         self.assertEqual(len(brief.scene_media_requirements), 1)
         self.assertEqual(brief.scene_media_requirements[0]["query"], "city skyline")
 
+
+    def test_researcher_findings_keep_source_provenance_and_review_gate(self):
+        brief = build_discovery_brief(
+            "project-a", "topic",
+            [
+                {
+                    "role": "researcher",
+                    "research_findings": [
+                        {
+                            "claim": "Claim requiring verification",
+                            "source_url": "https://example.org/source",
+                            "source_title": "Primary source",
+                        },
+                        {"claim": "Unsupported claim"},
+                    ],
+                },
+                {
+                    "role": "scriptwriter",
+                    "research_findings": [
+                        {"claim": "Must not be treated as researcher evidence"}
+                    ],
+                },
+            ],
+            known_answers=self.complete_answers(),
+        )
+        self.assertEqual(len(brief.research_findings), 2)
+        self.assertEqual(brief.research_findings[0]["review_status"], "pending_human_review")
+        self.assertEqual(brief.research_findings[1]["review_status"], "needs_source")
+
     def test_invalid_identity_is_rejected(self):
         with self.assertRaises(ValueError):
             build_discovery_brief("", "topic", [])
