@@ -15,7 +15,7 @@ from core.media_acquisition import (  # noqa: E402
     download_candidate,
     search_commons,
 )
-from core.scene_media_plan import build_scene_media_tasks, tasks_as_dicts  # noqa: E402
+from core.scene_media_plan import (  # noqa: E402\n    build_scene_media_tasks,\n    scene_plan_from_approved_discovery_data,\n)
 
 
 def _collect_for_query(query: str, assets_dir: Path, limit: int) -> dict:
@@ -106,7 +106,7 @@ def build_package(query: str, output_dir: Path, limit: int = 5, scene_plan=None)
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--query", help="Single media search phrase")
-    parser.add_argument("--scene-plan", help="JSON file containing an array of scenes")
+    parser.add_argument("--scene-plan", help="JSON file containing an array of scenes")\n    parser.add_argument("--approved-discovery", help="JSON file containing a complete, user-approved Discovery Brief")
     parser.add_argument("--output", default="media-output", help="Output directory")
     parser.add_argument("--limit", type=int, default=5, choices=range(1, 11))
     args = parser.parse_args()
