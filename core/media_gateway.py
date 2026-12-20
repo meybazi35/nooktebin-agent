@@ -11,6 +11,7 @@ import zipfile
 from pathlib import Path, PurePosixPath
 
 MAX_ARCHIVE_BYTES = 500 * 1024 * 1024
+MAX_TOTAL_UNCOMPRESSED_BYTES = 400 * 1024 * 1024
 MAX_FILES = 250
 MAX_ASSET_BYTES = 30 * 1024 * 1024
 ALLOWED_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp"}
@@ -189,6 +190,8 @@ def import_external_media_zip(
         infos = archive.infolist()
         if len(infos) > MAX_FILES:
             raise MediaGatewayError("archive contains too many files")
+        if sum(item.file_size for item in infos) > MAX_TOTAL_UNCOMPRESSED_BYTES:
+            raise MediaGatewayError("archive expands beyond the total uncompressed size limit")
         names = [item.filename for item in infos]
         if len(names) != len(set(names)):
             raise MediaGatewayError("archive contains duplicate paths")
@@ -263,8 +266,14 @@ def import_external_media_zip(
             if len(raw) > MAX_ASSET_BYTES:
                 raise MediaGatewayError("asset exceeds size limit")
             media_type = _image_type(raw)
-            if media_type is None or media_type != asset.get("media_type"):
-                raise MediaGatewayError("image signature does not match declared media_type")
+            expected_type = {
+                ".png": "image/png",
+                ".jpg": "image/jpeg",
+                ".jpeg": "image/jpeg",
+                ".webp": "image/webp",
+            }[suffix]
+            if media_type is None or media_type != asset.get("media_type") or media_type != expected_type:
+                raise MediaGatewayError("image signature, extension, and declared media_type must match")
             digest = hashlib.sha256(raw).hexdigest()
             if asset.get("sha256") != digest:
                 raise MediaGatewayError("SHA256 mismatch for " + filename)
