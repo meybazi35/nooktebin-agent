@@ -82,3 +82,24 @@ local/offline path.
   or use a clearly labelled local/deterministic fallback.
 - The system never labels deterministic output as model-generated.
 - No production/publishing action happens without the user's approval.
+
+
+## Runtime provider gate (implemented)
+
+The existing Noktebin pipeline now evaluates providers before any network call:
+- A loopback OpenAI-compatible model endpoint (`localhost`, `127.0.0.1`, or
+  `::1`) is classified as local and can run without an API key.
+- A remote LLM endpoint is classified as unknown and blocked by the default
+  zero-cost policy, even if an API key is present.
+- The current Brave Search adapter is remote and credentialed, so it is
+  blocked by default. A configured key does not override the cost policy.
+- Credentials are blocked by the default runtime policy. The local model path
+  is intended to run without them.
+- Pipeline output records each provider decision and the reason for blocking.
+  Deterministic agents continue with a clearly labelled fallback.
+
+This is a deliberately conservative first gate. It does not yet discover or
+install local model runtimes, download model weights, or guarantee that the
+device has enough RAM/VRAM. The user must install and start a compatible local
+server and model separately. The pipeline only connects to a server already
+running on loopback.
