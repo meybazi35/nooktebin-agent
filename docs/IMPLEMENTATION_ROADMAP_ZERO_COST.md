@@ -33,15 +33,16 @@ This does not yet retrofit every legacy tool in the repository.
    script and character bibles, including the exact project/scene folder tree.
 5. An external image tool returns a ZIP preserving the original trusted
    `request.json` and adding a media manifest.
-6. The offline importer validates the returned request against the original,
-   plus paths, project/scene IDs, image signatures, checksums, archive limits,
-   and provenance fields before importing.
+6. The dedicated `core/media_package_extractor.py` service loads the original
+   trusted request, validates the returned ZIP through the canonical importer,
+   and places only approved manifest-listed image payloads into exact
+   project/scene folders. It never blindly extracts the archive.
 7. Imported files land in
    `projects/<project_id>/media/scenes/<scene_id>/assets/`; all assets begin
    in pending human review.
-8. The CLI currently writes into a checked-out repository. A live dashboard
-   ZIP upload and authenticated GitHub commit/push adapter are still future
-   work, not implemented.
+8. The CLI now calls the transport-neutral Media Package Extractor. A live
+   Telegram/dashboard upload endpoint and authenticated GitHub commit/push
+   adapter are still future work, not implemented.
 
 ## Implemented Discovery-to-script path
 
