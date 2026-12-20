@@ -24,6 +24,8 @@ def build_scene_media_tasks(scene_plan: Iterable[dict], max_scenes: int = 20) ->
         raise ValueError("max_scenes must be between 1 and 50")
     if not isinstance(scene_plan, list):
         raise ValueError("scene_plan must be a list")
+    if not scene_plan:
+        raise ValueError("scene_plan must contain at least one scene")
     if len(scene_plan) > max_scenes:
         raise ValueError(f"scene plan exceeds limit of {max_scenes} scenes")
 
