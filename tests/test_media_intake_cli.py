@@ -1,10 +1,11 @@
 import json
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from tools.media_intake import build_package
+from tools.media_intake import build_package, main
 
 
 class MediaIntakeCliTests(unittest.TestCase):
@@ -70,6 +71,27 @@ class MediaIntakeCliTests(unittest.TestCase):
             self.assertTrue((Path(temp) / "media-package.zip").exists())
             self.assertEqual([x["scene_id"] for x in summary["manifest"]],
                              ["01-opening", "02-detail"])
+
+
+    @patch("tools.media_intake.build_package")
+    @patch("tools.media_intake.scene_plan_from_approved_discovery_data")
+    def test_cli_accepts_approved_discovery_json(self, convert, package):
+        convert.return_value = [{"scene_id": "01", "query": "opening scene"}]
+        package.return_value = {"assets_downloaded": 0}
+        with tempfile.TemporaryDirectory() as temp:
+            brief = Path(temp) / "brief.json"
+            brief.write_text(json.dumps({
+                "status": "discovery_complete",
+                "user_approved": True,
+                "scene_media_requirements": [{"scene_id": "01", "query": "opening scene"}],
+            }), encoding="utf-8")
+            with patch.object(sys, "argv", [
+                "media_intake.py", "--approved-discovery", str(brief),
+                "--output", str(Path(temp) / "out"),
+            ]):
+                self.assertEqual(main(), 0)
+        convert.assert_called_once()
+        package.assert_called_once()
 
     def test_scene_plan_rejects_empty_plan(self):
         with tempfile.TemporaryDirectory() as temp:
