@@ -23,17 +23,23 @@ This does not yet retrofit every legacy tool in the repository.
 
 ## Implemented dual-path Media Gateway
 
-1. The central path uses the optional Commons adapter and remains subject to
+1. After script and character-bible approval, `core/media_delivery.py`
+   presents an explicit choice between central internet intake and external ZIP.
+2. The central path uses the optional Commons adapter and remains subject to
    internet availability, runner quotas, and human license/relevance review.
-2. The external path creates a scene-specific prompt ZIP from an explicitly
-   approved script and character bibles.
-3. An external image tool returns a ZIP preserving the request and a manifest.
-4. The offline importer validates paths, project/scene IDs, image signatures,
-   checksums, archive limits, and provenance fields before importing.
-5. Imported files land in
+3. If central intake fails, the system can offer the external ZIP path again;
+   no automatic fallback or provider switch occurs.
+4. The external path creates a scene-specific prompt ZIP from the approved
+   script and character bibles, including the exact project/scene folder tree.
+5. An external image tool returns a ZIP preserving the original trusted
+   `request.json` and adding a media manifest.
+6. The offline importer validates the returned request against the original,
+   plus paths, project/scene IDs, image signatures, checksums, archive limits,
+   and provenance fields before importing.
+7. Imported files land in
    `projects/<project_id>/media/scenes/<scene_id>/assets/`; all assets begin
    in pending human review.
-6. The CLI currently writes into a checked-out repository. A live dashboard
+8. The CLI currently writes into a checked-out repository. A live dashboard
    ZIP upload and authenticated GitHub commit/push adapter are still future
    work, not implemented.
 
