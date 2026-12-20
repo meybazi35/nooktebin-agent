@@ -1,0 +1,30 @@
+{
+  "project_id": "example-project",
+  "topic": "Example topic",
+  "purpose": "Explain the topic accurately",
+  "audience": "General viewers",
+  "hook": "A clear opening question",
+  "central_question": "What does the available evidence show?",
+  "tone": "Calm and evidence-led",
+  "visual_style": "Editorial documentary",
+  "status": "discovery_complete",
+  "user_approved": true,
+  "research_findings": [
+    {
+      "claim": "Example claim that still needs checking",
+      "source_url": "https://example.org/source",
+      "source_title": "Example source",
+      "publisher": "Example publisher",
+      "claim_type": "factual",
+      "review_status": "pending_human_review"
+    }
+  ],
+  "scene_media_requirements": [
+    {
+      "scene_id": "01-opening",
+      "query": "wide establishing image relevant to the topic",
+      "visual_purpose": "Introduce the setting",
+      "must_verify": "Confirm the image is relevant and do not treat it as proof"
+    }
+  ]
+}

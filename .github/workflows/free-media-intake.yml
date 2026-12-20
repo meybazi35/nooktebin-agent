@@ -1,0 +1,97 @@
+name: Free Media Intake
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "روش دریافت رسانه"
+        required: true
+        default: "single_query"
+        type: choice
+        options:
+          - single_query
+          - scene_plan
+          - approved_discovery
+      query:
+        description: "عبارت جست‌وجو برای حالت تکی"
+        required: false
+        type: string
+      scene_plan:
+        description: "JSON آرایه صحنه‌ها؛ هر صحنه باید scene_id و query داشته باشد"
+        required: false
+        type: string
+      approved_discovery:
+        description: "JSON خروجی Discovery Brief کامل و تأییدشده توسط کاربر"
+        required: false
+        type: string
+      limit:
+        description: "حداکثر تعداد تصاویر برای هر صحنه (۱ تا ۱۰)"
+        required: true
+        default: "5"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Collect media for a single query
+        if: ${{ inputs.mode == 'single_query' }}
+        env:
+          MEDIA_QUERY: ${{ inputs.query }}
+          MEDIA_LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -z "$MEDIA_QUERY" ]; then
+            echo "query is required in single_query mode"
+            exit 2
+          fi
+          python tools/media_intake.py --query "$MEDIA_QUERY" --limit "$MEDIA_LIMIT" --output media-output
+      - name: Collect media for scene plan
+        if: ${{ inputs.mode == 'scene_plan' }}
+        env:
+          SCENE_PLAN_JSON: ${{ inputs.scene_plan }}
+          MEDIA_LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -z "$SCENE_PLAN_JSON" ]; then
+            echo "scene_plan is required in scene_plan mode"
+            exit 2
+          fi
+          python - <<'PY'
+          import json, os
+          with open("scene-plan.json", "w", encoding="utf-8") as f:
+              json.dump(json.loads(os.environ["SCENE_PLAN_JSON"]), f, ensure_ascii=False)
+          PY
+          python tools/media_intake.py --scene-plan scene-plan.json --limit "$MEDIA_LIMIT" --output media-output
+
+      - name: Collect media from approved Discovery Brief
+        if: ${{ inputs.mode == 'approved_discovery' }}
+        env:
+          APPROVED_DISCOVERY_JSON: ${{ inputs.approved_discovery }}
+          MEDIA_LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -z "$APPROVED_DISCOVERY_JSON" ]; then
+            echo "approved_discovery is required in approved_discovery mode"
+            exit 2
+          fi
+          python - <<'PY'
+          import json, os
+          with open("approved-discovery.json", "w", encoding="utf-8") as f:
+              json.dump(json.loads(os.environ["APPROVED_DISCOVERY_JSON"]), f, ensure_ascii=False)
+          PY
+          python tools/media_intake.py --approved-discovery approved-discovery.json --limit "$MEDIA_LIMIT" --output media-output
+      - name: Upload media package
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-media-package
+          path: media-output/media-package.zip
+          if-no-files-found: error
+          retention-days: 3
