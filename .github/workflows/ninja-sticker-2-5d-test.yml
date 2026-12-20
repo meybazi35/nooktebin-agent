@@ -97,11 +97,11 @@ jobs:
 
         working-directory: production-studio
         run: |
-          npx remotion render src/index.ts NinjaStickerTest out/ninja-four-character-motion-graphics-15s.mp4 --duration-in-frames=450 --codec=h264 --crf=18 --concurrency=2
+          npx remotion render src/index.ts NinjaStickerTest out/ninja-four-character-motion-graphics-15s.mp4 --codec=h264 --crf=18 --concurrency=2
       - name: Validate video and build visual contact sheet
         working-directory: production-studio
         run: |
-          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate,codec_name -of json out/ninja-four-character-main-30s.mp4 | tee out/ffprobe.json
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate,codec_name -of json out/ninja-four-character-motion-graphics-15s.mp4 | tee out/ffprobe.json
           python - <<'PY'
           import json
           p=json.load(open("out/ffprobe.json",encoding="utf-8"))
@@ -113,8 +113,8 @@ jobs:
           assert v["codec_name"]=="h264",v
           print(f"PASS: {d:.2f}s, 1080x1920, 30fps, H.264")
           PY
-          ffmpeg -y -i out/ninja-four-character-main-30s.mp4 -vf "fps=1/2.5,scale=216:384,tile=3x2" -frames:v 1 out/ninja-main-contact-sheet.png
-          test -s out/ninja-main-contact-sheet.png
+          ffmpeg -y -i out/ninja-four-character-motion-graphics-15s.mp4 -vf "fps=1/2.5,scale=216:384,tile=3x2" -frames:v 1 out/ninja-motion-graphics-contact-sheet.png
+          test -s out/ninja-motion-graphics-contact-sheet.png
       - name: Apply fail-closed production QC gate
         working-directory: production-studio
         run: |
@@ -158,8 +158,8 @@ jobs:
         with:
           name: ninja-four-character-motion-graphics-15s
           path: |
-            production-studio/out/ninja-four-character-main-30s.mp4
-            production-studio/out/ninja-main-contact-sheet.png
+            production-studio/out/ninja-four-character-motion-graphics-15s.mp4
+            production-studio/out/ninja-motion-graphics-contact-sheet.png
             production-studio/out/ffprobe.json
             production-studio/out/reference-sha256.txt
             production-studio/out/sprite-qc.txt
