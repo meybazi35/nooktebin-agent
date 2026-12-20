@@ -1,4 +1,5 @@
-"""Six-agent Noktebin pipeline with automatic external-to-offline fallback."""
+"""Six-agent Noktebin pipeline with zero-cost provider gating."""
+import os
 from agents import run_viral, run_script, run_package, run_plan, run_audit, run_seo
 from llm import (
     enhance_draft, is_enabled,
