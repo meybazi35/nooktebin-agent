@@ -1,0 +1,73 @@
+import unittest
+
+from core.discovery import (
+    SPECIALIST_ROLES,
+    approve_discovery,
+    build_discovery_brief,
+)
+
+
+class DiscoveryTests(unittest.TestCase):
+    def complete_answers(self):
+        return {
+            "purpose": "Explain a topic accurately",
+            "audience": "General viewers",
+            "hook": "A clear opening question",
+            "central_question": "What does the evidence show?",
+            "tone": "Calm documentary",
+            "visual_style": "Realistic editorial",
+        }
+
+    def test_all_eight_roles_are_registered(self):
+        self.assertEqual(len(SPECIALIST_ROLES), 8)
+
+    def test_incomplete_brief_keeps_script_locked(self):
+        brief = build_discovery_brief("project-a", "topic", [])
+        self.assertEqual(brief.status, "discovery_incomplete")
+        self.assertFalse(brief.script_unlocked)
+        with self.assertRaises(ValueError):
+            approve_discovery(brief, True)
+
+    def test_complete_brief_requires_explicit_approval(self):
+        brief = build_discovery_brief(
+            "project-a", "topic",
+            [{"role": "researcher", "source_plan": ["Official documentation"]}],
+            known_answers=self.complete_answers(),
+        )
+        self.assertEqual(brief.status, "discovery_complete")
+        self.assertFalse(brief.script_unlocked)
+        approve_discovery(brief, True)
+        self.assertTrue(brief.script_unlocked)
+
+    def test_contributions_are_deduplicated(self):
+        brief = build_discovery_brief(
+            "project-a", "topic",
+            [
+                {"role": "researcher", "research_scope": ["Verify claim", "Compare models"]},
+                {"role": "skeptical_viewer", "research_scope": ["verify claim", "Check counterexamples"]},
+            ],
+            known_answers=self.complete_answers(),
+        )
+        self.assertEqual(
+            brief.research_scope,
+            ["Verify claim", "Compare models", "Check counterexamples"],
+        )
+
+    def test_user_constraints_are_preserved(self):
+        brief = build_discovery_brief(
+            "meellitoon", "story",
+            [], known_answers=self.complete_answers(),
+            user_constraints=["Do not change the story", "No background music"],
+        )
+        self.assertIn("Do not change the story", brief.user_constraints)
+        self.assertIn("No background music", brief.user_constraints)
+
+    def test_invalid_identity_is_rejected(self):
+        with self.assertRaises(ValueError):
+            build_discovery_brief("", "topic", [])
+        with self.assertRaises(ValueError):
+            build_discovery_brief("project-a", " ", [])
+
+
+if __name__ == "__main__":
+    unittest.main()
