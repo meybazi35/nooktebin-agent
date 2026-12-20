@@ -25,11 +25,19 @@ explicitly approves it. Only then may a downstream script-writing stage begin.
 
 ## Implementation boundary
 
-`core/discovery.py` currently supplies the data contract, deterministic
-deduplication, missing-field detection, and approval gate. It does not yet
-run eight independent language models, conduct research, or create a script.
-Those capabilities will be connected later through the zero-cost provider
-policy and offline/local adapters.
+- `core/discovery.py` supplies the data contract, deterministic
+  deduplication, missing-field detection, and approval gate.
+- `core/local_model_client.py` connects without credentials to an
+  OpenAI-compatible server on loopback only.
+- `core/discovery_runner.py` executes the eight specialist seats as distinct
+  prompts, in sequence, using one configured local model. It does not imply
+  eight separate models or independent agents.
+- The researcher seat does not browse. Any source details it proposes remain
+  unverified and require human review.
+- If any specialist seat fails, the brief is forced to
+  `discovery_incomplete`; it cannot unlock the script.
+- The runner does not write the final script. It returns an unapproved brief
+  for review. The script remains locked until the user explicitly approves it.
 
 
 ## Research evidence ledger
