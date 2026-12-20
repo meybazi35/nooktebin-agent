@@ -1,5 +1,5 @@
 import unittest
-from core.scene_media_plan import build_scene_media_tasks, tasks_as_dicts, scene_plan_from_approved_discovery
+from core.scene_media_plan import build_scene_media_tasks, tasks_as_dicts, scene_plan_from_approved_discovery, scene_plan_from_approved_discovery_data
 from core.discovery import build_discovery_brief, approve_discovery
 
 
@@ -64,6 +64,19 @@ class SceneMediaPlanTests(unittest.TestCase):
         approve_discovery(brief, True)
         with self.assertRaises(ValueError):
             scene_plan_from_approved_discovery(brief)
+
+
+    def test_serialized_discovery_requires_explicit_approval(self):
+        data = {
+            "status": "discovery_complete",
+            "user_approved": False,
+            "scene_media_requirements": [{"scene_id": "s1", "query": "studio"}],
+        }
+        with self.assertRaises(ValueError):
+            scene_plan_from_approved_discovery_data(data)
+        data["user_approved"] = True
+        tasks = scene_plan_from_approved_discovery_data(data)
+        self.assertEqual(tasks[0]["query"], "studio")
 
     def test_rejects_non_list_plan(self):
         with self.assertRaises(ValueError):
