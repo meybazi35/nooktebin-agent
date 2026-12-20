@@ -1,0 +1,43 @@
+# Local model runtime connection
+
+The existing Noktebin pipeline can now connect to an OpenAI-compatible model
+server already running on the same device. The connection is local-only and
+does not require an API key.
+
+## Environment
+
+Set these variables in the process that launches the pipeline:
+
+- `NOKTEBIN_LLM_BASE_URL=http://127.0.0.1:1234/v1`
+- `NOKTEBIN_LLM_MODEL=<the exact model identifier reported by the server>`
+- Leave `NOKTEBIN_LLM_API_KEY` unset.
+
+The endpoint must resolve to `localhost`, `127.0.0.1`, or `::1`. Remote
+endpoints are classified as unknown and blocked by the zero-cost policy,
+even when a key is configured. Brave Search is also remote and remains
+blocked by default.
+
+## Current limitations
+
+- The model server and model weights must already be installed and running.
+- The repository does not download model weights or start a model server.
+- Compatibility requires an OpenAI-style `/chat/completions` endpoint that
+  returns a JSON object in the assistant message.
+- The six existing Noktebin agents still begin with deterministic Python
+  drafts; the local model improves those drafts in sequence. This is not yet
+  the eight-role Discovery Room runtime.
+- Hardware capacity, response speed, and model quality depend on the device.
+- The local connection path is covered by configuration and mocked pipeline
+  tests; an actual model-server end-to-end run has not yet been performed.
+
+## Direct CLI
+
+From the repository root:
+
+```bash
+python tools/run_pipeline.py brief.json output.json
+```
+
+The pipeline output includes `llm_policy` and `search_policy` decisions.
+If the local server is unavailable, the pipeline falls back to deterministic
+agents and records the fallback. It never approves publication automatically.
