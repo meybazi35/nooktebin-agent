@@ -33,7 +33,7 @@ const SpriteNinja:React.FC<{spec:NinjaSpec;x:number;y:number;size:number;delay?:
 
 const Title:React.FC<{tag:string;title:string;sub:string}> = ({tag,title,sub})=>{
  const f=useCurrentFrame();
- const opacity=interpolate(f%150,[0,12,138,150],[0,1,1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
+ const opacity=interpolate(f%75,[0,8,67,75],[0,1,1,0],{extrapolateLeft:"clamp",extrapolateRight:"clamp"});
  return <div style={{position:"absolute",top:105,left:40,right:40,textAlign:"center",fontFamily:"Arial,sans-serif",color:"#fff",opacity,textShadow:"0 4px 18px #000"}}>
   <div style={{fontSize:25,letterSpacing:6,color:"#9feaff",fontWeight:800}}>{tag}</div>
   <div style={{fontSize:58,fontWeight:900,marginTop:16}}>{title}</div>
@@ -58,7 +58,7 @@ const Ring:React.FC<{color:string}> = ({color})=>{
 
 export const NinjaStickerTest:React.FC=()=>{
  const f=useCurrentFrame();
- const section=Math.min(5,Math.floor(f/150));
+ const section=Math.min(5,Math.floor(f/75));
  const active=section===1?ninjas[0]:section===2?ninjas[1]:section===3?ninjas[2]:section===4?ninjas[3]:null;
  const accent=active?.glow??"#9be8ff";
  return <Backdrop accent={accent}>
