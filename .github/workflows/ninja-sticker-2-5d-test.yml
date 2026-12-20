@@ -1,0 +1,168 @@
+name: Mythic Ninja Sticker 2.5D Main Video
+# Rebuild after the character pose crossfade fix.
+
+on:
+  push:
+    branches: [feature/ninja-sticker-2-5d-test]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  render-ninja-main:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: production-studio/package.json
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Install and typecheck
+        working-directory: production-studio
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+      - name: Fetch all four approved reference sheets from main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: ninja-reference-assets
+          sparse-checkout: |
+            assets/references/ninjas
+          sparse-checkout-cone-mode: true
+      - name: Stage and verify original character sheets
+        run: |
+          set -euo pipefail
+          mkdir -p production-studio/public/ninjas production-studio/out
+          files=(
+            "1797650671521.jpg"
+            "1797650674522.jpg"
+            "1797650677969.jpg"
+            "1797650680413.jpg"
+          )
+          for file in "${files[@]}"; do
+            source="ninja-reference-assets/assets/references/ninjas/$file"
+            test -s "$source" || { echo "::error::Missing approved character sheet: $file"; exit 1; }
+            cp "$source" "production-studio/public/ninjas/$file"
+            test -s "production-studio/public/ninjas/$file"
+          done
+          printf "All four approved original reference sheets staged.\n"
+          sha256sum production-studio/public/ninjas/*.jpg | tee production-studio/out/reference-sha256.txt
+      - name: Extract 64 isolated transparent character poses
+        run: |
+          python -m pip install --quiet pillow numpy scipy
+          python - <<'PY'
+          from PIL import Image
+          import numpy as np
+          from scipy import ndimage
+          from pathlib import Path
+          folder=Path("production-studio/public/ninjas")
+          report=[]
+          for jpg in sorted(folder.glob("*.jpg")):
+              im=Image.open(jpg).convert("RGB")
+              w,h=im.size
+              if w%4 or h%4:
+                  raise ValueError(f"{jpg.name}: expected a 4x4 sheet, got {im.size}")
+              outdir=folder/"sprites"/jpg.stem
+              outdir.mkdir(parents=True,exist_ok=True)
+              for row in range(4):
+                  for col in range(4):
+                      cell=im.crop((col*w//4,row*h//4,(col+1)*w//4,(row+1)*h//4))
+                      a=np.asarray(cell).copy()
+                      white=(a.min(axis=2)>205)&((a.max(axis=2)-a.min(axis=2))<48)
+                      labels,n=ndimage.label(white,structure=np.ones((3,3),dtype=np.uint8))
+                      edge=np.unique(np.concatenate([labels[0,:],labels[-1,:],labels[:,0],labels[:,-1]]))
+                      bg=np.isin(labels,edge[edge!=0])
+                      rgba=np.dstack([a,np.where(bg,0,255).astype(np.uint8)])
+                      idx=row*4+col
+                      target=outdir/f"frame-{idx:02d}.png"
+                      Image.fromarray(rgba,"RGBA").save(target,optimize=True)
+                      alpha=np.asarray(Image.open(target).getchannel("A"))
+                      ys,xs=np.where(alpha>0)
+                      if len(xs)==0: raise ValueError(f"Empty extracted pose: {target}")
+                      report.append((jpg.stem,idx,cell.size,int(xs.min()),int(ys.min()),int(xs.max()),int(ys.max())))
+          assert len(report)==64, f"Expected 64 isolated poses, got {len(report)}"
+          with open("production-studio/out/sprite-qc.txt","w") as f:
+              for row in report: f.write("|".join(map(str,row))+"\n")
+          print("PASS: 64 individual RGBA poses extracted and checked.")
+          PY
+      - name: Render 15-second motion-graphics test
+
+        working-directory: production-studio
+        run: |
+          npx remotion render src/index.ts NinjaStickerTest out/ninja-four-character-motion-graphics-15s.mp4 --codec=h264 --crf=18 --concurrency=2
+      - name: Validate video and build visual contact sheet
+        working-directory: production-studio
+        run: |
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_type,width,height,r_frame_rate,codec_name -of json out/ninja-four-character-motion-graphics-15s.mp4 | tee out/ffprobe.json
+          python - <<'PY'
+          import json
+          p=json.load(open("out/ffprobe.json",encoding="utf-8"))
+          d=float(p["format"]["duration"])
+          v=next(x for x in p["streams"] if x["codec_type"]=="video")
+          assert abs(d-15.0)<=1/30, d
+          assert (int(v["width"]),int(v["height"]))==(1080,1920),v
+          assert v["r_frame_rate"]=="30/1",v
+          assert v["codec_name"]=="h264",v
+          print(f"PASS: {d:.2f}s, 1080x1920, 30fps, H.264")
+          PY
+          ffmpeg -y -i out/ninja-four-character-motion-graphics-15s.mp4 -vf "fps=1/2.5,scale=216:384,tile=3x2" -frames:v 1 out/ninja-motion-graphics-contact-sheet.png
+          test -s out/ninja-motion-graphics-contact-sheet.png
+      - name: Apply fail-closed production QC gate
+        working-directory: production-studio
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          rows=[line.split("|") for line in Path("out/sprite-qc.txt").read_text().splitlines() if line.strip()]
+          assert len(rows)==64, f"Expected 64 extracted poses, got {len(rows)}"
+          counts={}
+          edge_touches=[]
+          for row in rows:
+              stem,idx,dimensions,x0,y0,x1,y1=row
+              counts[stem]=counts.get(stem,0)+1
+              w,h=map(int,dimensions.strip("()").split(","))
+              x0,y0,x1,y1=map(int,(x0,y0,x1,y1))
+              assert 0<=x0<=x1<w and 0<=y0<=y1<h, f"Invalid bounds: {row}"
+              if x0==0 or y0==0 or x1>=w-1 or y1>=h-1:
+                  edge_touches.append({"character":stem,"pose":idx,"bounds":[x0,y0,x1,y1],"cell":[w,h]})
+          assert len(counts)==4 and all(v==16 for v in counts.values()), counts
+          probe=json.loads(Path("out/ffprobe.json").read_text())
+          video=next(x for x in probe["streams"] if x["codec_type"]=="video")
+          technical={"duration_seconds":float(probe["format"]["duration"]),"width":int(video["width"]),"height":int(video["height"]),"fps":video["r_frame_rate"],"codec":video["codec_name"]}
+          assert technical["width"]==1080 and technical["height"]==1920
+          assert technical["fps"]=="30/1" and technical["codec"]=="h264"
+          assert abs(technical["duration_seconds"]-15.0)<=1/30
+          gate={
+            "technical_qc":"PASS",
+            "sprite_extraction_qc":"PASS_WITH_WARNINGS" if edge_touches else "PASS",
+            "edge_touch_warnings":edge_touches,
+            "character_visual_qc":"PENDING_HUMAN_REVIEW",
+            "release_status":"BLOCKED",
+            "release_reason":"No vision-model review is configured; technical checks cannot certify professional animation quality.",
+            "character_pose_count":64,
+            "characters":counts,
+            "technical":technical
+          }
+          Path("out/qc-gate.json").write_text(json.dumps(gate,indent=2))
+          print(json.dumps(gate,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ninja-four-character-motion-graphics-15s
+          path: |
+            production-studio/out/ninja-four-character-motion-graphics-15s.mp4
+            production-studio/out/ninja-motion-graphics-contact-sheet.png
+            production-studio/out/ffprobe.json
+            production-studio/out/reference-sha256.txt
+            production-studio/out/sprite-qc.txt
+            production-studio/out/qc-gate.json
+          if-no-files-found: error
+          retention-days: 7
