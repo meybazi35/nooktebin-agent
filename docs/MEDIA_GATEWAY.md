@@ -52,6 +52,10 @@ The request ZIP contains:
 - `request.json`: machine-readable project, scene and ZIP contract.
 - `PROMPTS.md`: per-scene prompts with character continuity constraints.
 - `media-manifest.template.json`: starting manifest for the external provider.
+- The exact empty project/scene/asset folder structure as ZIP directory entries.
+
+Keep the original request ZIP. It is required during import so a returned
+package cannot silently change the project ID, scene IDs, or requested paths.
 
 The user supplies this ZIP to any external image-capable AI/service of their
 choice. The external service returns a new ZIP; it must retain `request.json`
@@ -85,7 +89,7 @@ or be explicitly marked missing.
 Run from a checked-out repository:
 
 ```bash
-python tools/import_external_media.py returned-media.zip --project-id noktebin-demo
+python tools/import_external_media.py returned-media.zip --request-zip external-media-request.zip --project-id noktebin-demo
 ```
 
 The importer writes assets to the exact deterministic project paths:
@@ -93,7 +97,7 @@ The importer writes assets to the exact deterministic project paths:
 It writes provenance records to
 `projects/<project_id>/media/media-manifest.json`.
 
-The importer validates the original request, project ID, exact scene set,
+The importer compares the returned `request.json` with the original trusted request ZIP, then validates project ID, exact scene set,
 file paths, duplicate names, ZIP traversal/symlinks, archive/file size limits,
 image signatures, extensions, media types, and SHA-256 checksums. It refuses
 to overwrite existing assets. Validation completes before asset writes begin.
