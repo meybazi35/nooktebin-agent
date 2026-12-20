@@ -1,5 +1,6 @@
 import unittest
-from core.scene_media_plan import build_scene_media_tasks, tasks_as_dicts
+from core.scene_media_plan import build_scene_media_tasks, tasks_as_dicts, scene_plan_from_approved_discovery
+from core.discovery import build_discovery_brief, approve_discovery
 
 
 class SceneMediaPlanTests(unittest.TestCase):
@@ -29,6 +30,40 @@ class SceneMediaPlanTests(unittest.TestCase):
     def test_rejects_too_many_scenes(self):
         with self.assertRaises(ValueError):
             build_scene_media_tasks([{"query": "x"}] * 3, max_scenes=2)
+
+
+    def test_discovery_must_be_approved_before_scene_media_plan(self):
+        answers = {
+            "purpose": "Explain a topic",
+            "audience": "General viewers",
+            "hook": "A clear hook",
+            "central_question": "What is true?",
+            "tone": "Neutral",
+            "visual_style": "Documentary",
+        }
+        contribution = {"role": "art_director", "scene_media_requirements": [
+            {"scene_id": "01", "query": "factory exterior"}
+        ]}
+        brief = build_discovery_brief("project", "topic", [contribution], known_answers=answers)
+        with self.assertRaises(ValueError):
+            scene_plan_from_approved_discovery(brief)
+        approve_discovery(brief, True)
+        tasks = scene_plan_from_approved_discovery(brief)
+        self.assertEqual(tasks[0]["query"], "factory exterior")
+
+    def test_approved_discovery_without_explicit_media_requirements_is_rejected(self):
+        answers = {
+            "purpose": "Explain a topic",
+            "audience": "General viewers",
+            "hook": "A clear hook",
+            "central_question": "What is true?",
+            "tone": "Neutral",
+            "visual_style": "Documentary",
+        }
+        brief = build_discovery_brief("project", "topic", [], known_answers=answers)
+        approve_discovery(brief, True)
+        with self.assertRaises(ValueError):
+            scene_plan_from_approved_discovery(brief)
 
     def test_rejects_non_list_plan(self):
         with self.assertRaises(ValueError):
