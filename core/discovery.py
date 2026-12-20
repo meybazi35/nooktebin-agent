@@ -60,6 +60,7 @@ class DiscoveryBrief:
     user_constraints: list[str] = field(default_factory=list)
     skeptical_objections: list[str] = field(default_factory=list)
     unresolved_facts: list[str] = field(default_factory=list)
+    scene_media_requirements: list[dict] = field(default_factory=list)
     participating_roles: list[str] = field(default_factory=list)
     missing_fields: list[str] = field(default_factory=list)
     status: str = "discovery_incomplete"
@@ -107,6 +108,22 @@ def build_discovery_brief(
         for scalar in ("purpose", "audience", "hook", "central_question", "tone", "visual_style"):
             if not getattr(brief, scalar) and isinstance(item.get(scalar), str):
                 setattr(brief, scalar, item[scalar].strip())
+
+    media_requirements = []
+    seen_scene_ids = set()
+    for item in notes:
+        value = item.get("scene_media_requirements", [])
+        if isinstance(value, list):
+            for requirement in value:
+                if not isinstance(requirement, dict):
+                    continue
+                scene_id = requirement.get("scene_id")
+                if isinstance(scene_id, str) and scene_id.strip():
+                    key = scene_id.strip().casefold()
+                    if key not in seen_scene_ids:
+                        seen_scene_ids.add(key)
+                        media_requirements.append(dict(requirement))
+    brief.scene_media_requirements = media_requirements
 
     for field_name in LIST_FIELDS:
         collected = list(getattr(brief, field_name))
