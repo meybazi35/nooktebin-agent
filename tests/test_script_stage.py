@@ -1,7 +1,11 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from core.discovery import SPECIALIST_ROLES
 from core.script_stage import ScriptStageError, draft_script_from_approved_discovery
+from tools.run_script_draft import main as run_script_draft_cli
 
 
 class FakeScriptClient:
@@ -72,6 +76,22 @@ class ScriptStageTests(unittest.TestCase):
         with self.assertRaises(ScriptStageError):
             draft_script_from_approved_discovery(client, data)
         self.assertEqual(client.calls, 0)
+
+    def test_cli_writes_reviewable_script_draft(self):
+        class CliClient(FakeScriptClient):
+            def __init__(self, base_url, model):
+                super().__init__()
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "approved.json"
+            output = Path(temp) / "script.json"
+            source.write_text(json.dumps(self.approved_wrapper()), encoding="utf-8")
+            code = run_script_draft_cli(
+                [str(source), str(output)], client_factory=CliClient,
+            )
+            self.assertEqual(code, 0)
+            result = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(result["status"], "script_draft")
+        self.assertFalse(result["script_approved"])
 
     def test_malformed_script_output_is_rejected(self):
         class BadClient:
