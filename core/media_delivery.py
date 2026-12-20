@@ -34,13 +34,13 @@ def media_delivery_choices(approved_production: dict) -> dict:
             {
                 "id": "central_internet",
                 "label": "Use the central internet media service",
-                "available": central_available,
+                "eligible": central_available,
                 "description": central_reason,
             },
             {
                 "id": "external_zip",
                 "label": "Generate images externally and import a ZIP",
-                "available": True,
+                "eligible": True,
                 "description": (
                     "Create a scene-by-scene prompt package. An external AI or image tool "
                     "creates the images; the returned ZIP is validated and imported into "
@@ -60,7 +60,7 @@ def select_media_delivery(approved_production: dict, choice: str) -> dict:
     """Resolve the user's explicit choice; never silently choose a provider."""
     options = media_delivery_choices(approved_production)
     if choice == "central_internet":
-        if not options["choices"][0]["available"]:
+        if not options["choices"][0]["eligible"]:
             raise MediaGatewayError("central internet intake is unavailable for this production")
         return {
             "status": "central_intake_selected",
@@ -76,3 +76,27 @@ def select_media_delivery(approved_production: dict, choice: str) -> dict:
             "requires_user_confirmation": True,
         }
     raise MediaGatewayError("user must explicitly choose central_internet or external_zip")
+
+
+
+def media_delivery_after_central_failure(approved_production: dict, failure_summary: dict) -> dict:
+    """Offer external ZIP as a user-approved fallback after central intake fails."""
+    options = media_delivery_choices(approved_production)
+    if not isinstance(failure_summary, dict) or not failure_summary:
+        raise MediaGatewayError("a central intake failure summary is required")
+    return {
+        "status": "central_intake_failed",
+        "project_id": options["project_id"],
+        "message": (
+            "Central media intake did not complete successfully. "
+            "Would you like to prepare an external image-generation ZIP instead?"
+        ),
+        "failure_summary": failure_summary,
+        "fallback_choice": {
+            "id": "external_zip",
+            "eligible": True,
+            "request": options["external_request"],
+        },
+        "user_choice_required": True,
+        "automatic_fallback": False,
+    }
