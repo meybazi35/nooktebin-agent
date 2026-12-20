@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +40,41 @@ class MediaIntakeCliTests(unittest.TestCase):
             summary = build_package("test", Path(temp), limit=1)
             self.assertEqual(summary["assets_downloaded"], 0)
             self.assertEqual(summary["failures"][0]["reason"], "blocked")
+
+    @patch("tools.media_intake.download_candidate")
+    @patch("tools.media_intake.search_commons")
+    def test_scene_plan_creates_separate_scene_folders(self, search, download):
+        search.side_effect = [
+            [{"title": "File:opening.jpg"}],
+            [{"title": "File:detail.jpg"}],
+        ]
+
+        def fake_download(candidate, assets_dir):
+            assets_dir.mkdir(parents=True, exist_ok=True)
+            name = candidate["title"].split(":")[1]
+            (assets_dir / name).write_bytes(b"image")
+            return {"local_file": name, "source_page": "https://commons.wikimedia.org/example"}
+
+        download.side_effect = fake_download
+        plan = [
+            {"scene_id": "01-opening", "query": "opening exterior"},
+            {"scene_id": "02-detail", "query": "technical closeup"},
+        ]
+        with tempfile.TemporaryDirectory() as temp:
+            summary = build_package("", Path(temp), limit=1, scene_plan=plan)
+            self.assertEqual(summary["mode"], "scene_plan")
+            self.assertEqual(summary["scene_count"], 2)
+            self.assertEqual(summary["assets_downloaded"], 2)
+            self.assertTrue((Path(temp) / "scenes/01-opening/assets/opening.jpg").exists())
+            self.assertTrue((Path(temp) / "scenes/02-detail/assets/detail.jpg").exists())
+            self.assertTrue((Path(temp) / "media-package.zip").exists())
+            self.assertEqual([x["scene_id"] for x in summary["manifest"]],
+                             ["01-opening", "02-detail"])
+
+    def test_scene_plan_rejects_empty_plan(self):
+        with tempfile.TemporaryDirectory() as temp:
+            with self.assertRaises(ValueError):
+                build_package("", Path(temp), scene_plan=[])
 
 
 if __name__ == "__main__":
