@@ -63,45 +63,39 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(seo["title_reference"], package["title_options"][0])
         self.assertIn("yt-script", seo["handoff_sources"])
 
-    def test_pipeline_injects_search_results_only_when_search_is_enabled(self):
-        found = [{
-            "source_id": "brave-001", "url": "https://research.example/item",
-            "title": "نتیجه جست‌وجو", "publisher": "research.example",
-            "published_at": None, "retrieved_at": "2026-12-16T10:00:00+00:00",
-            "snippet": "خلاصه", "checked_by_human": False,
-        }]
-        meta = {"enabled": True, "provider": "brave", "query": "امنیت دیجیتال",
-                "result_count": 1, "performed_at": "2026-12-16T10:00:00+00:00"}
+    def test_pipeline_blocks_remote_search_under_zero_cost_policy(self):
         with (
             patch("pipeline.search_is_enabled", return_value=True),
-            patch("pipeline.search_topic", return_value=(found, meta)),
+            patch("pipeline.search_topic") as mocked,
         ):
             result = run_pipeline(BRIEF)
-        viral = result["outputs"][0]
-        self.assertTrue(result["search_enabled"])
-        self.assertEqual(viral["payload"]["search_run"]["result_count"], 1)
-        self.assertEqual(viral["payload"]["source_register"][-1]["url"], found[0]["url"])
-        self.assertEqual(result["outputs"][1]["payload"]["research_handoff"]["source_count"], 2)
+        self.assertFalse(result["search_enabled"])
+        self.assertEqual(result["search_run"]["mode"], "blocked_by_zero_cost_policy")
+        self.assertFalse(result["search_policy"]["allowed"])
+        mocked.assert_not_called()
 
 
-    def test_pipeline_falls_back_offline_when_model_provider_fails(self):
-        with patch("pipeline.is_enabled", return_value=True), \
-             patch("pipeline.enhance_draft", side_effect=llm.LLMRequestError("provider unavailable")):
+    def test_pipeline_blocks_remote_llm_under_zero_cost_policy(self):
+        with patch.dict("os.environ", {}, clear=True), \
+             patch("pipeline.is_enabled", return_value=True), \
+             patch("pipeline.enhance_draft") as mocked:
             result = run_pipeline(BRIEF)
         self.assertEqual(len(result["outputs"]), 6)
         self.assertEqual(result["execution_mode"], "offline_fallback")
         self.assertFalse(result["llm_enabled"])
-        self.assertEqual(result["fallback_events"][0]["service"], "llm")
+        self.assertFalse(result["llm_policy"]["allowed"])
+        self.assertEqual(result["fallback_events"][0]["reason"], "blocked_by_zero_cost_policy")
+        mocked.assert_not_called()
         self.assertFalse(result["publication_approved"])
 
-    def test_pipeline_falls_back_without_search_when_search_provider_fails(self):
-        from search import SearchRequestError
+    def test_pipeline_does_not_call_remote_search_even_with_configured_key(self):
         with patch("pipeline.search_is_enabled", return_value=True), \
-             patch("pipeline.search_topic", side_effect=SearchRequestError("search unavailable")):
+             patch("pipeline.search_topic") as mocked:
             result = run_pipeline(BRIEF)
         self.assertEqual(len(result["outputs"]), 6)
-        self.assertEqual(result["search_run"]["mode"], "offline_fallback")
+        self.assertEqual(result["search_run"]["mode"], "blocked_by_zero_cost_policy")
         self.assertEqual(result["fallback_events"][0]["service"], "search")
+        mocked.assert_not_called()
 
     def test_pipeline_does_not_search_when_search_is_disabled(self):
         with (
@@ -126,7 +120,10 @@ class AgentTests(unittest.TestCase):
             revised['payload']['model_reviewed'] = True
             return revised
 
-        with patch('pipeline.is_enabled', return_value=True), patch('pipeline.enhance_draft', side_effect=fake_enhance) as mocked:
+        env = {"NOKTEBIN_LLM_BASE_URL": "http://127.0.0.1:1234/v1", "NOKTEBIN_LLM_MODEL": "local-model"}
+        with patch.dict("os.environ", env, clear=True), \
+             patch('pipeline.is_enabled', return_value=True), \
+             patch('pipeline.enhance_draft', side_effect=fake_enhance) as mocked:
             result = run_pipeline(BRIEF)
         self.assertTrue(result['llm_enabled'])
         self.assertEqual(mocked.call_count, 6)
