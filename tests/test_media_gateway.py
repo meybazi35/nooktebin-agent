@@ -31,12 +31,12 @@ def production():
     }
 
 
-def make_return_zip(path, request, assets=None, missing=None, corrupt_hash=False, extra=None):
+def make_return_zip(path, request, assets=None, missing=None, corrupt_hash=False, extra=None, returned_request=None):
     assets = [{"scene_id": "01-opening", "file": "opening.png"}] if assets is None else assets
     missing = missing if missing is not None else ["02-detail"]
     manifest_assets = []
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
-        archive.writestr("request.json", json.dumps(request))
+        archive.writestr("request.json", json.dumps(request if returned_request is None else returned_request))
         for item in assets:
             raw = item.get("data", PNG)
             scene_id = item["scene_id"]
@@ -108,6 +108,17 @@ class MediaGatewayTests(unittest.TestCase):
             self.assertTrue(result["review_required"])
             provenance = json.loads((root / result["manifest_path"]).read_text())
             self.assertEqual(provenance[0]["review_status"], "pending")
+
+    def test_returned_request_cannot_be_tampered_with(self):
+        with tempfile.TemporaryDirectory() as temp:
+            request = build_external_media_request(production())
+            altered = dict(request)
+            altered["project_id"] = "other-project"
+            package = Path(temp) / "return.zip"
+            make_return_zip(package, request, returned_request=altered)
+            with self.assertRaises(MediaGatewayError):
+                import_external_media_zip(package, temp, expected_request=request)
+            self.assertFalse((Path(temp) / "projects").exists())
 
     def test_project_mismatch_rejected(self):
         with tempfile.TemporaryDirectory() as temp:
