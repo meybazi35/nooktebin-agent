@@ -1,6 +1,10 @@
 import unittest
 
-from core.media_delivery import media_delivery_choices, select_media_delivery
+from core.media_delivery import (
+    media_delivery_after_central_failure,
+    media_delivery_choices,
+    select_media_delivery,
+)
 from core.media_gateway import MediaGatewayError
 
 
@@ -41,14 +45,14 @@ class MediaDeliveryChoiceTests(unittest.TestCase):
         )
         self.assertIsNone(result["default_choice"])
         self.assertTrue(result["user_choice_required"])
-        self.assertTrue(all(item["available"] for item in result["choices"]))
+        self.assertTrue(all(item["eligible"] for item in result["choices"]))
 
     def test_external_path_works_without_central_internet_plan(self):
         data = approved_production()
         data["scene_media_requirements"] = []
         result = media_delivery_choices(data)
-        self.assertFalse(result["choices"][0]["available"])
-        self.assertTrue(result["choices"][1]["available"])
+        self.assertFalse(result["choices"][0]["eligible"])
+        self.assertTrue(result["choices"][1]["eligible"])
         selected = select_media_delivery(data, "external_zip")
         self.assertEqual(selected["status"], "external_zip_selected")
 
@@ -56,6 +60,17 @@ class MediaDeliveryChoiceTests(unittest.TestCase):
         result = select_media_delivery(approved_production(), "central_internet")
         self.assertEqual(result["status"], "central_intake_selected")
         self.assertEqual(result["scene_plan"][0]["query"], "wide establishing image")
+
+    def test_central_failure_offers_external_zip_without_auto_switching(self):
+        result = media_delivery_after_central_failure(
+            approved_production(),
+            {"reason": "network_unavailable", "downloaded": 0},
+        )
+        self.assertEqual(result["status"], "central_intake_failed")
+        self.assertTrue(result["fallback_choice"]["eligible"])
+        self.assertTrue(result["user_choice_required"])
+        self.assertFalse(result["automatic_fallback"])
+        self.assertEqual(result["fallback_choice"]["id"], "external_zip")
 
     def test_invalid_or_unavailable_choice_is_rejected(self):
         data = approved_production()
