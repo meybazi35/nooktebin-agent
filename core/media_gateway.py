@@ -237,8 +237,8 @@ def import_external_media_zip(
         if expected_project_id and project_id != safe_slug(expected_project_id, "expected_project_id"):
             raise MediaGatewayError("ZIP project_id does not match the active project")
         assets = manifest.get("assets")
-        if not isinstance(assets, list) or not assets:
-            raise MediaGatewayError("manifest must contain at least one asset")
+        if not isinstance(assets, list):
+            raise MediaGatewayError("manifest assets must be a list")
 
         expected_paths, validated = set(), []
         for asset in assets:
