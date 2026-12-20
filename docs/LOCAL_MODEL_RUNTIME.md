@@ -82,3 +82,28 @@ Brief, and its approval state. A successful discovery round is still
 unapproved; the user must review and explicitly approve it before the script
 can be unlocked. On Android/Termux, the same CLI can be used if a compatible
 local model server is already running and accessible through loopback.
+
+
+## Explicit approval and media handoff
+
+After reviewing the Discovery Room output, the user must explicitly run:
+
+```bash
+python tools/approve_discovery.py --approve discovery-output.json approved-discovery.json
+```
+
+The approval command refuses to proceed unless all eight specialist roles
+completed, there are no failed roles, and the brief is marked
+`discovery_complete`. It does not write or approve a final script; it records
+the user's explicit approval of the discovery brief and unlocks the next
+production stage.
+
+The resulting wrapper can be handed directly to the media intake tool:
+
+```bash
+python tools/media_intake.py --approved-discovery approved-discovery.json --limit 5
+```
+
+Review the discovery proposals and approve them only when they are acceptable.
+The media package still requires a separate human review of relevance,
+license, attribution, and evidence suitability.
