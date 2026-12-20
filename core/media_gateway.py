@@ -148,6 +148,8 @@ def create_request_zip(production: dict, output_zip: str | Path) -> dict:
         archive.writestr("request.json", json.dumps(request, ensure_ascii=False, indent=2))
         archive.writestr("PROMPTS.md", "\n".join(readme))
         archive.writestr("media-manifest.template.json", json.dumps(template, ensure_ascii=False, indent=2))
+        for item in request["required_files"]:
+            archive.writestr(item["zip_prefix"].format(project_id=request["project_id"]), "")
     return {"project_id": request["project_id"], "scene_count": len(request["required_files"]), "zip_path": str(destination)}
 
 
@@ -173,9 +175,12 @@ def _validate_archive_path(name: str) -> PurePosixPath:
 def import_external_media_zip(
     archive_path: str | Path,
     repository_root: str | Path,
+    expected_request: dict,
     expected_project_id: str | None = None,
 ) -> dict:
     """Validate all archive entries, then import into deterministic project folders."""
+    if not isinstance(expected_request, dict) or expected_request.get("schema_version") != 1:
+        raise MediaGatewayError("the original trusted request.json is required")
     archive_path = Path(archive_path)
     root = Path(repository_root).resolve()
     if not archive_path.is_file() or archive_path.stat().st_size > MAX_ARCHIVE_BYTES:
@@ -214,8 +219,8 @@ def import_external_media_zip(
 
         if not isinstance(manifest, dict) or manifest.get("schema_version") != 1:
             raise MediaGatewayError("unsupported media manifest schema")
-        if not isinstance(request, dict) or request.get("schema_version") != 1:
-            raise MediaGatewayError("original request.json is invalid")
+        if not isinstance(request, dict) or request != expected_request:
+            raise MediaGatewayError("returned ZIP request.json does not match the original request")
         project_id = safe_slug(manifest.get("project_id", ""), "project_id")
         if safe_slug(request.get("project_id", ""), "request project_id") != project_id:
             raise MediaGatewayError("request and manifest project_id do not match")
