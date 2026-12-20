@@ -19,10 +19,18 @@ access.
 
 ### When it becomes available
 
+The shared choice contract is implemented in `core/media_delivery.py`.
 Offer the choice only after:
 1. Discovery questions and constraints have been reviewed and accepted.
 2. The script is complete and explicitly approved.
-3. Character bibles and per-scene visual requirements are ready.
+3. Character bibles are complete.
+4. Per-scene visual requirements are available for the central path.
+
+The dashboard asks one direct question and shows both routes. There is no
+default selection and no automatic fallback. If central internet intake is
+unavailable, the external ZIP route remains available. The choice contract
+returns the exact scene plan for central intake or the external request
+specification for ZIP creation.
 
 ### Create the external request ZIP
 
