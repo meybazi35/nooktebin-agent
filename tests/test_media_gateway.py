@@ -32,7 +32,7 @@ def production():
 
 
 def make_return_zip(path, request, assets=None, missing=None, corrupt_hash=False, extra=None):
-    assets = assets or [{"scene_id": "01-opening", "file": "opening.png"}]
+    assets = [{"scene_id": "01-opening", "file": "opening.png"}] if assets is None else assets
     missing = missing if missing is not None else ["02-detail"]
     manifest_assets = []
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -154,6 +154,16 @@ class MediaGatewayTests(unittest.TestCase):
             import_external_media_zip(package, root)
             with self.assertRaises(MediaGatewayError):
                 import_external_media_zip(package, root)
+
+    def test_all_missing_scenes_can_be_reported_without_fabricated_assets(self):
+        with tempfile.TemporaryDirectory() as temp:
+            request = build_external_media_request(production())
+            package = Path(temp) / "return.zip"
+            make_return_zip(package, request, assets=[], missing=["01-opening", "02-detail"])
+            result = import_external_media_zip(package, temp)
+            self.assertEqual(result["assets_imported"], 0)
+            self.assertTrue(result["review_required"])
+            self.assertFalse((Path(temp) / "projects/noktebin-demo/media/scenes").exists())
 
     def test_each_scene_must_be_imported_or_explicitly_missing(self):
         with tempfile.TemporaryDirectory() as temp:
