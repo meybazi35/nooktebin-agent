@@ -76,7 +76,12 @@ class AgentTests(unittest.TestCase):
 
 
     def test_pipeline_blocks_remote_llm_under_zero_cost_policy(self):
-        with patch.dict("os.environ", {}, clear=True), \
+        env = {
+            "NOKTEBIN_LLM_BASE_URL": "https://api.example.com/v1",
+            "NOKTEBIN_LLM_MODEL": "remote-model",
+            "NOKTEBIN_LLM_API_KEY": "test-key",
+        }
+        with patch.dict("os.environ", env, clear=True), \
              patch("pipeline.is_enabled", return_value=True), \
              patch("pipeline.enhance_draft") as mocked:
             result = run_pipeline(BRIEF)
@@ -89,7 +94,8 @@ class AgentTests(unittest.TestCase):
         self.assertFalse(result["publication_approved"])
 
     def test_pipeline_does_not_call_remote_search_even_with_configured_key(self):
-        with patch("pipeline.search_is_enabled", return_value=True), \
+        with patch.dict("os.environ", {"NOKTEBIN_SEARCH_API_KEY": "test-key"}, clear=True), \
+             patch("pipeline.search_is_enabled", return_value=True), \
              patch("pipeline.search_topic") as mocked:
             result = run_pipeline(BRIEF)
         self.assertEqual(len(result["outputs"]), 6)
