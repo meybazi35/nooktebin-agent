@@ -52,3 +52,17 @@ def build_scene_media_tasks(scene_plan: Iterable[dict], max_scenes: int = 20) ->
 
 def tasks_as_dicts(tasks: list[SceneMediaTask]) -> list[dict[str, Any]]:
     return [asdict(task) for task in tasks]
+
+
+def scene_plan_from_approved_discovery(brief) -> list[dict[str, Any]]:
+    """Create media tasks only from explicit requirements in an approved brief."""
+    from core.discovery import DiscoveryBrief
+
+    if not isinstance(brief, DiscoveryBrief):
+        raise TypeError("brief must be a DiscoveryBrief")
+    if not brief.script_unlocked:
+        raise ValueError("discovery brief must be complete and explicitly approved")
+    requirements = brief.scene_media_requirements
+    if not requirements:
+        raise ValueError("approved brief contains no explicit scene media requirements")
+    return tasks_as_dicts(build_scene_media_tasks(requirements, max_scenes=20))
