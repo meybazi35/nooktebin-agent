@@ -132,6 +132,18 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(all(item['payload']['model_reviewed'] for item in result['outputs']))
         self.assertTrue(all(item['requires_human_review'] for item in result['outputs']))
 
+    def test_pipeline_falls_back_when_allowed_local_model_fails(self):
+        env = {"NOKTEBIN_LLM_BASE_URL": "http://127.0.0.1:1234/v1", "NOKTEBIN_LLM_MODEL": "local-model"}
+        with patch.dict("os.environ", env, clear=True), \
+             patch("pipeline.is_enabled", return_value=True), \
+             patch("pipeline.enhance_draft", side_effect=llm.LLMRequestError("local model unavailable")) as mocked:
+            result = run_pipeline(BRIEF)
+        self.assertEqual(len(result["outputs"]), 6)
+        self.assertEqual(result["execution_mode"], "offline_fallback")
+        self.assertFalse(result["llm_enabled"])
+        self.assertEqual(result["fallback_events"][0]["reason"], "provider_unavailable_or_rejected_request")
+        self.assertEqual(mocked.call_count, 1)
+
     def test_llm_adapter_is_disabled_without_api_key(self):
         with patch.dict('os.environ', {}, clear=True):
             self.assertFalse(llm.is_enabled())
