@@ -49,3 +49,18 @@ along with source/license metadata and an intake summary.
 - Images are candidates, not evidence. Verify each file page, license,
   attribution requirements, subject identity, and relevance before publication.
 - No paid image/video generation API is called.
+
+
+## Option C — from an approved Discovery Brief
+
+Choose `approved_discovery` and paste the serialized Discovery Brief JSON
+into the `approved_discovery` field. The brief must contain:
+
+- `status`: `discovery_complete`
+- `user_approved`: `true`
+- `scene_media_requirements`: a non-empty array; each entry has a unique
+  `scene_id` and an explicit `query`
+
+This route enforces the human approval gate before media collection. An
+incomplete or unapproved brief is rejected. A brief without explicit scene
+media requirements is also rejected; no search terms are invented.
