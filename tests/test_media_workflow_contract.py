@@ -18,6 +18,8 @@ class MediaWorkflowContractTests(unittest.TestCase):
         self.assertEqual(inputs["query"]["required"], "false")
         self.assertIn("scene_plan", inputs)
         self.assertEqual(inputs["scene_plan"]["required"], "false")
+        self.assertIn("approved_discovery", inputs)
+        self.assertEqual(inputs["approved_discovery"]["required"], "false")
         self.assertEqual(inputs["limit"]["default"], "5")
         self.assertEqual(workflow["permissions"]["contents"], "read")
 
@@ -25,6 +27,7 @@ class MediaWorkflowContractTests(unittest.TestCase):
         text = (ROOT / ".github" / "workflows" / "free-media-intake.yml").read_text(encoding="utf-8")
         self.assertNotIn("secrets.", text)
         self.assertIn("python tools/media_intake.py --scene-plan", text)
+        self.assertIn("python tools/media_intake.py --approved-discovery", text)
         self.assertIn("actions/upload-artifact@v4", text)
 
     def test_user_input_is_passed_through_environment_not_shell_interpolation(self):
