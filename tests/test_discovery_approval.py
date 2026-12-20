@@ -1,5 +1,9 @@
+import subprocess
+import sys
 import unittest
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
 from core.discovery import SPECIALIST_ROLES
 from tools.approve_discovery import approve_document
 
@@ -38,6 +42,14 @@ class DiscoveryApprovalCLITests(unittest.TestCase):
         data["brief"]["status"] = "discovery_incomplete"
         with self.assertRaises(ValueError):
             approve_document(data)
+
+    def test_approval_cli_runs_directly_from_tools_directory(self):
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "tools" / "approve_discovery.py"), "--help"],
+            capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--approve", result.stdout)
 
     def test_already_approved_document_is_not_reapproved(self):
         data = self.valid_document()
