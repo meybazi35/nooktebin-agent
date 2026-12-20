@@ -66,3 +66,15 @@ def scene_plan_from_approved_discovery(brief) -> list[dict[str, Any]]:
     if not requirements:
         raise ValueError("approved brief contains no explicit scene media requirements")
     return tasks_as_dicts(build_scene_media_tasks(requirements, max_scenes=20))
+
+
+def scene_plan_from_approved_discovery_data(data: dict) -> list[dict[str, Any]]:
+    """Validate a serialized DiscoveryBrief before creating media search tasks."""
+    if not isinstance(data, dict):
+        raise TypeError("discovery data must be an object")
+    if data.get("status") != "discovery_complete" or data.get("user_approved") is not True:
+        raise ValueError("serialized discovery brief must be complete and explicitly approved")
+    requirements = data.get("scene_media_requirements")
+    if not isinstance(requirements, list) or not requirements:
+        raise ValueError("approved brief contains no explicit scene media requirements")
+    return tasks_as_dicts(build_scene_media_tasks(requirements, max_scenes=20))
