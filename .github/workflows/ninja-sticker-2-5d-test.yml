@@ -93,11 +93,11 @@ jobs:
               for row in report: f.write("|".join(map(str,row))+"\n")
           print("PASS: 64 individual RGBA poses extracted and checked.")
           PY
-      - name: Render 30-second four-character main video
+      - name: Render 15-second motion-graphics test
 
         working-directory: production-studio
         run: |
-          npx remotion render src/index.ts NinjaStickerTest out/ninja-four-character-main-30s.mp4 --duration-in-frames=900 --codec=h264 --crf=18 --concurrency=2
+          npx remotion render src/index.ts NinjaStickerTest out/ninja-four-character-motion-graphics-15s.mp4 --duration-in-frames=450 --codec=h264 --crf=18 --concurrency=2
       - name: Validate video and build visual contact sheet
         working-directory: production-studio
         run: |
@@ -107,13 +107,13 @@ jobs:
           p=json.load(open("out/ffprobe.json",encoding="utf-8"))
           d=float(p["format"]["duration"])
           v=next(x for x in p["streams"] if x["codec_type"]=="video")
-          assert abs(d-30.0)<=1/30, d
+          assert abs(d-15.0)<=1/30, d
           assert (int(v["width"]),int(v["height"]))==(1080,1920),v
           assert v["r_frame_rate"]=="30/1",v
           assert v["codec_name"]=="h264",v
           print(f"PASS: {d:.2f}s, 1080x1920, 30fps, H.264")
           PY
-          ffmpeg -y -i out/ninja-four-character-main-30s.mp4 -vf "fps=1/3,scale=216:384,tile=3x4" -frames:v 1 out/ninja-main-contact-sheet.png
+          ffmpeg -y -i out/ninja-four-character-main-30s.mp4 -vf "fps=1/2.5,scale=216:384,tile=3x2" -frames:v 1 out/ninja-main-contact-sheet.png
           test -s out/ninja-main-contact-sheet.png
       - name: Apply fail-closed production QC gate
         working-directory: production-studio
@@ -139,7 +139,7 @@ jobs:
           technical={"duration_seconds":float(probe["format"]["duration"]),"width":int(video["width"]),"height":int(video["height"]),"fps":video["r_frame_rate"],"codec":video["codec_name"]}
           assert technical["width"]==1080 and technical["height"]==1920
           assert technical["fps"]=="30/1" and technical["codec"]=="h264"
-          assert abs(technical["duration_seconds"]-30.0)<=1/30
+          assert abs(technical["duration_seconds"]-15.0)<=1/30
           gate={
             "technical_qc":"PASS",
             "sprite_extraction_qc":"PASS_WITH_WARNINGS" if edge_touches else "PASS",
@@ -156,7 +156,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ninja-four-character-main-video
+          name: ninja-four-character-motion-graphics-15s
           path: |
             production-studio/out/ninja-four-character-main-30s.mp4
             production-studio/out/ninja-main-contact-sheet.png
