@@ -126,6 +126,8 @@ class AgentTests(unittest.TestCase):
              patch('pipeline.enhance_draft', side_effect=fake_enhance) as mocked:
             result = run_pipeline(BRIEF)
         self.assertTrue(result['llm_enabled'])
+        self.assertEqual(result['execution_mode'], 'hybrid_local_model')
+        self.assertTrue(result['llm_policy']['allowed'])
         self.assertEqual(mocked.call_count, 6)
         self.assertTrue(all(item['payload']['model_reviewed'] for item in result['outputs']))
         self.assertTrue(all(item['requires_human_review'] for item in result['outputs']))
