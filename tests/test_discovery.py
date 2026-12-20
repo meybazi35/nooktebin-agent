@@ -62,6 +62,22 @@ class DiscoveryTests(unittest.TestCase):
         self.assertIn("Do not change the story", brief.user_constraints)
         self.assertIn("No background music", brief.user_constraints)
 
+
+    def test_scene_media_requirements_are_preserved_and_deduplicated(self):
+        requirements = [
+            {"scene_id": "01-opening", "query": "city skyline", "visual_purpose": "Establish location"}
+        ]
+        brief = build_discovery_brief(
+            "project-a", "topic",
+            [
+                {"role": "art_director", "scene_media_requirements": requirements},
+                {"role": "director_of_photography", "scene_media_requirements": requirements},
+            ],
+            known_answers=self.complete_answers(),
+        )
+        self.assertEqual(len(brief.scene_media_requirements), 1)
+        self.assertEqual(brief.scene_media_requirements[0]["query"], "city skyline")
+
     def test_invalid_identity_is_rejected(self):
         with self.assertRaises(ValueError):
             build_discovery_brief("", "topic", [])
