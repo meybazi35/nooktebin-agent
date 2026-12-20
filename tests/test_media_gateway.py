@@ -98,7 +98,7 @@ class MediaGatewayTests(unittest.TestCase):
             request = build_external_media_request(production())
             package = Path(temp) / "return.zip"
             make_return_zip(package, request)
-            result = import_external_media_zip(package, root, "noktebin-demo")
+            result = import_external_media_zip(package, root, expected_request=request, expected_project_id="noktebin-demo")
             expected = root / "projects/noktebin-demo/media/scenes/01-opening/assets/opening.png"
             self.assertTrue(expected.is_file())
             self.assertEqual(result["assets_imported"], 1)
@@ -115,7 +115,7 @@ class MediaGatewayTests(unittest.TestCase):
             package = Path(temp) / "return.zip"
             make_return_zip(package, request)
             with self.assertRaises(MediaGatewayError):
-                import_external_media_zip(package, temp, "another-project")
+                import_external_media_zip(package, temp, expected_request=request, expected_project_id="another-project")
 
     def test_checksum_mismatch_writes_nothing(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -123,7 +123,7 @@ class MediaGatewayTests(unittest.TestCase):
             package = Path(temp) / "return.zip"
             make_return_zip(package, request, corrupt_hash=True)
             with self.assertRaises(MediaGatewayError):
-                import_external_media_zip(package, temp)
+                import_external_media_zip(package, temp, expected_request=request)
             self.assertFalse((Path(temp) / "projects").exists())
 
     def test_unlisted_file_rejected(self):
@@ -132,7 +132,7 @@ class MediaGatewayTests(unittest.TestCase):
             package = Path(temp) / "return.zip"
             make_return_zip(package, request, extra={"unrelated.txt": "extra"})
             with self.assertRaises(MediaGatewayError):
-                import_external_media_zip(package, temp)
+                import_external_media_zip(package, temp, expected_request=request)
             self.assertFalse((Path(temp) / "projects").exists())
 
     def test_path_traversal_rejected(self):
@@ -141,7 +141,7 @@ class MediaGatewayTests(unittest.TestCase):
             package = Path(temp) / "return.zip"
             make_return_zip(package, request, extra={"../escape.txt": "bad"})
             with self.assertRaises(MediaGatewayError):
-                import_external_media_zip(package, temp)
+                import_external_media_zip(package, temp, expected_request=request)
             self.assertFalse((Path(temp).parent / "escape.txt").exists())
 
     def test_duplicate_import_does_not_overwrite_existing_files(self):
@@ -151,16 +151,16 @@ class MediaGatewayTests(unittest.TestCase):
             make_return_zip(package, request)
             root = Path(temp) / "repo"
             root.mkdir()
-            import_external_media_zip(package, root)
+            import_external_media_zip(package, root, expected_request=request)
             with self.assertRaises(MediaGatewayError):
-                import_external_media_zip(package, root)
+                import_external_media_zip(package, root, expected_request=request)
 
     def test_all_missing_scenes_can_be_reported_without_fabricated_assets(self):
         with tempfile.TemporaryDirectory() as temp:
             request = build_external_media_request(production())
             package = Path(temp) / "return.zip"
             make_return_zip(package, request, assets=[], missing=["01-opening", "02-detail"])
-            result = import_external_media_zip(package, temp)
+            result = import_external_media_zip(package, temp, expected_request=request)
             self.assertEqual(result["assets_imported"], 0)
             self.assertTrue(result["review_required"])
             self.assertFalse((Path(temp) / "projects/noktebin-demo/media/scenes").exists())
@@ -171,7 +171,7 @@ class MediaGatewayTests(unittest.TestCase):
             package = Path(temp) / "return.zip"
             make_return_zip(package, request, missing=[])
             with self.assertRaises(MediaGatewayError):
-                import_external_media_zip(package, temp)
+                import_external_media_zip(package, temp, expected_request=request)
             self.assertFalse((Path(temp) / "projects").exists())
 
 
