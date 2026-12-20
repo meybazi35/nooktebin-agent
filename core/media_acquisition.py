@@ -53,14 +53,21 @@ def _metadata_value(metadata: dict, key: str) -> str:
 
 
 def is_reusable_license(license_name: str) -> bool:
-    normalized = re.sub(r"\s+", " ", (license_name or "").strip().lower())
-    return bool(
-        re.match(r"^cc0(?:\s|$)", normalized)
-        or re.match(r"^cc by(?:-sa)?(?:\s+\d|$)", normalized)
-        or normalized.startswith("public domain")
-        or normalized == "pd"
-        or normalized.startswith("pd-")
-    )
+    normalized = re.sub(r"\\s+", " ", (license_name or "").strip().lower())
+    if normalized == "cc0" or normalized.startswith("cc0 "):
+        return True
+    if normalized.startswith("public domain") or normalized == "pd" or normalized.startswith("pd-"):
+        return True
+    parts = normalized.split()
+    if len(parts) < 3 or parts[0] != "cc":
+        return False
+    if parts[1] == "by":
+        version_index = 2
+    elif parts[1] == "by-sa":
+        version_index = 2
+    else:
+        return False
+    return bool(re.match(r"^\\d", parts[version_index]))
 
 
 def search_commons(query: str, limit: int = 8) -> list[dict]:
