@@ -6,7 +6,7 @@ This roadmap applies to the shared studio core, not to one channel.
 |---|---|---|---|
 | 0 | Cost policy and provider inventory | Core policy implemented; Noktebin LLM/search calls are gated before use | Audit remaining legacy integrations and prove no paid provider is selected by default |
 | 1 | Production Discovery Room | Eight specialist prompts, local runner, serialized brief, and explicit approval CLI implemented | Run against a real local model; verify all eight roles and user approval flow |
-| 2 | Shared media acquisition | Commons intake, license metadata, per-scene packaging, and approved-brief handoff implemented | Run the workflow and inspect a real downloaded artifact and its provenance |
+| 2 | Shared media acquisition | Central Commons intake plus offline external request-ZIP generation and validated ZIP import implemented | Run both paths; inspect real assets, provenance, and dashboard-to-GitHub delivery |
 | 3 | Offline production adapters | Loopback-only model client and approval-gated script draft implemented; existing media/QC tools inventoried | Validate a local model and complete an offline media/rendering pass |
 | 4 | Phone/cloud orchestration | Termux-friendly CLIs and manual GitHub Actions workflow documented | Complete a full Android-started run and retrieve artifacts on phone |
 | 5 | End-to-end test | Not started | Complete one small project within free/local resources and review all outputs |
@@ -20,6 +20,22 @@ providers. The default Noktebin pipeline now classifies configured LLM and
 search endpoints before calling them: only loopback model endpoints are
 eligible, while remote/unknown endpoints are blocked by the zero-cost policy.
 This does not yet retrofit every legacy tool in the repository.
+
+## Implemented dual-path Media Gateway
+
+1. The central path uses the optional Commons adapter and remains subject to
+   internet availability, runner quotas, and human license/relevance review.
+2. The external path creates a scene-specific prompt ZIP from an explicitly
+   approved script and character bibles.
+3. An external image tool returns a ZIP preserving the request and a manifest.
+4. The offline importer validates paths, project/scene IDs, image signatures,
+   checksums, archive limits, and provenance fields before importing.
+5. Imported files land in
+   `projects/<project_id>/media/scenes/<scene_id>/assets/`; all assets begin
+   in pending human review.
+6. The CLI currently writes into a checked-out repository. A live dashboard
+   ZIP upload and authenticated GitHub commit/push adapter are still future
+   work, not implemented.
 
 ## Implemented Discovery-to-script path
 
