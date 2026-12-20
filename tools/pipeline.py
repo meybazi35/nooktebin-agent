@@ -8,6 +8,7 @@ from search import (
     search_topic, is_enabled as search_is_enabled,
     SearchConfigurationError, SearchRequestError,
 )
+from core.provider_runtime import evaluate_runtime_endpoint
 
 AGENT_ORDER = ("yt-viral", "yt-script", "yt-package", "yt-plan", "yt-audit", "yt-seo")
 
@@ -45,13 +46,35 @@ def run_pipeline(brief):
     outputs = []
     llm_configured = is_enabled()
     search_configured = search_is_enabled()
-    llm_active = llm_configured
-    search_active = search_configured
+    llm_endpoint = os.getenv("NOKTEBIN_LLM_BASE_URL", "").strip() or "https://api.openai.com/v1"
+    search_endpoint = "https://api.search.brave.com/res/v1/web/search"
+    llm_decision = evaluate_runtime_endpoint(
+        "configured_llm", llm_endpoint, "text",
+        requires_credentials=bool(os.getenv("NOKTEBIN_LLM_API_KEY", "").strip()),
+    ) if llm_configured else None
+    search_decision = evaluate_runtime_endpoint(
+        "brave_search", search_endpoint, "web_search", requires_credentials=True,
+    ) if search_configured else None
+    llm_active = bool(llm_configured and llm_decision and llm_decision.allowed)
+    search_active = bool(search_configured and search_decision and search_decision.allowed)
     fallback_events = []
+    if llm_configured and not llm_active:
+        fallback_events.append({
+            "service": "llm",
+            "reason": "blocked_by_zero_cost_policy",
+            "fallback": "use_deterministic_agents",
+        })
+    if search_configured and not search_active:
+        fallback_events.append({
+            "service": "search",
+            "reason": "blocked_by_zero_cost_policy",
+            "fallback": "continue_without_live_search",
+        })
 
     search_metadata = {
         "enabled": False, "provider": None, "query": topic.strip(),
-        "result_count": 0, "mode": "offline_no_live_search",
+        "result_count": 0,
+        "mode": "blocked_by_zero_cost_policy" if search_configured and not search_active else "offline_no_live_search",
     }
     if search_active:
         try:
@@ -128,7 +151,15 @@ def run_pipeline(brief):
         "handoff_mode": "sequential_full_output",
         "llm_configured": llm_configured,
         "llm_enabled": llm_active,
+        "llm_policy": (
+            {"allowed": llm_decision.allowed, "reason": llm_decision.reason}
+            if llm_decision else {"allowed": False, "reason": "not_configured"}
+        ),
         "search_configured": search_configured,
+        "search_policy": (
+            {"allowed": search_decision.allowed, "reason": search_decision.reason}
+            if search_decision else {"allowed": False, "reason": "not_configured"}
+        ),
         "search_enabled": bool(search_metadata.get("enabled")),
         "search_run": search_metadata,
         "fallback_events": fallback_events,
