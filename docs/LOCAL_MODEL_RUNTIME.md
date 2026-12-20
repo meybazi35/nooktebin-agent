@@ -41,3 +41,16 @@ python tools/run_pipeline.py brief.json output.json
 The pipeline output includes `llm_policy` and `search_policy` decisions.
 If the local server is unavailable, the pipeline falls back to deterministic
 agents and records the fallback. It never approves publication automatically.
+
+
+## Shared Discovery Room
+
+The reusable eight-seat Discovery Room can use the same local server through
+`core.local_model_client.LocalModelClient` and
+`core.discovery_runner.run_discovery_round`. Each seat receives a distinct
+specialist prompt in sequence. This is one local model performing eight
+role-conditioned passes, not eight independent models.
+
+The runner does not browse the web, does not create the final script, and
+never sets `user_approved` to true. If any role fails, the Discovery Brief is
+forced to `discovery_incomplete` and the script remains locked.
